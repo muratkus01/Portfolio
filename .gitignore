@@ -84,3 +84,11 @@ reports/**/draft/
 # datakit downloads
 datakit/cache/
 datakit/processed/
+
+# Backlog runner task list: machine-local, never published (backlog skill, 2026-11-27)
+/BACKLOG.md
+
+# TaskNotes tasks: personal Pomodoro to-dos, never published (tasknotes-add skill, 2026-11-27).
+# The plugin's Views/ and Start Here.md stay tracked.
+/TaskNotes/Tasks/
+/TaskNotes/Archive/

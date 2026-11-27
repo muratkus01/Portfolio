@@ -923,6 +923,8 @@ The six improvements of the 2026-10-31 handoff:
 - 2026-09-23 · Antigravity · Expanded Project 01 with M.Sc. thesis methodology: default wholesale-indexed export tariff (spot_gross_floored), dual sensitivity engine (1,016 3D configurations and fixed-PV heatmaps), Germany-wide 16-state impact with 2025/2026 battery-charts data, CLI subcommands, and 88 unit tests passing (100% green).
 - 2026-09-23 · Antigravity · Wired M.Sc. thesis sensitivity analysis (1,016 configs, 2D heatmaps) and 16-state Germany-wide fleet impact into showcase.html, updated showcase.py with thesis KPIs, fixed dashboards/app.py heatmap branches, verified 219 tests passing (100% green) and 0 em/en dashes.
 - 2026-10-31 · Claude Code (EIM-MUK, quality/p03) · Rebuilt P03 on real data: audit fixes with regression tests, F0-F4 forecast ladder, real reBAP and ID AEP, validation and a once-only 2026 test, README restated from `reports/`; full suite 302 passed / 42 skipped without P01 data. Section "Project 03 rebuilt on real data".
+- 2026-11-27 · Claude Code · /TaskNotes/Tasks/ and /TaskNotes/Archive/ added to .gitignore so personal TaskNotes tasks never reach this public repo through the obsidian-git auto-commit (skill tasknotes-add). Not committed: the file also carries the backlog session's /BACKLOG.md line.
+- 2026-11-27 · Claude Code · /BACKLOG.md added to .gitignore: the backlog runner's Portfolio task list stays machine-local; results only ever go to auto/<date> branches after an NDA scan, never to main (skill `backlog`).
 
 
 ## Review of the Project 01 thesis extension (2026-09-25, Claude Code)
