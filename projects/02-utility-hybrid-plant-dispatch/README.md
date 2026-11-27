@@ -56,12 +56,12 @@ which licence.
 B2 knows prices and generation in advance, so its figures are upper bounds.
 
 - **The battery's own value** (B2 minus B2 without a battery) rises with every step of
-  connection size in both years: from 1,094,990 EUR at 20 MW to 1,240,768 EUR at 60 MW in
-  2024, and from 1,298,361 to 1,462,929 EUR in 2025. Curtailing at low prices, which needs no
-  battery, adds 124,552 to 139,331 EUR in 2024 and 138,351 to 150,355 EUR in 2025.
+  connection size in both years: from 1,094,988 EUR at 20 MW to 1,240,765 EUR at 60 MW in
+  2024, and from 1,298,352 to 1,462,920 EUR in 2025. Curtailing at low prices, which needs no
+  battery, adds 124,551 to 139,330 EUR in 2024 and 138,338 to 150,338 EUR in 2025.
 - **The 60 MW connection never binds** on national profiles, in either year. There, B1 earns
   exactly what B0 earns, and the connection limit changes the battery's value by 0. A 30 MW
-  connection changes it by -32,376 EUR in 2024 and -37,755 EUR in 2025 (-2.7 % and -2.6 % of
+  connection changes it by -32,376 EUR in 2024 and -37,754 EUR in 2025 (-2.7 % and -2.6 % of
   the battery's value at 30 MW). On these data the battery's value is arbitrage, storing
   energy that would be curtailed at negative prices included.
 - **B3**, the rolling MPC, recovers 94.1 % (January 2025) and 95.4 % (July 2025) of the gain
@@ -73,10 +73,10 @@ B2 knows prices and generation in advance, so its figures are upper bounds.
 - **Every tightening of the negative-price rule** lowers B0's revenue and raises the energy
   B2 chooses to curtail, for both vintages in both years. Under the rule of the newest
   plants, a counterfactual before 25 February 2025, B2 curtails 6,715 MWh in 2024 and
-  8,155 MWh in 2025 at the default plant.
+  8,154 MWh in 2025 at the default plant.
 - **The blended premium rate understates what a rule removes.** Paid per technology, as the
-  law pays, B0 at the default plant loses 144,002 EUR to that rule in 2024 and 128,716 EUR in
-  2025; the blended rate, which every table settles on, takes 116,440 and 62,246 EUR.
+  law pays, B0 at the default plant loses 144,001 EUR to that rule in 2024 and 128,693 EUR in
+  2025; the blended rate, which every table settles on, takes 116,439 and 62,232 EUR.
 - **No row of any table** breaks a plant limit, settles any imbalance or buys grid energy:
   each is 0 in every row.
 
@@ -110,6 +110,16 @@ How each table is made (the commands `report` ran, as `run_meta.csv` records the
 | [`ladder_2025-01-01_30d.csv`](reports/ladder_2025-01-01_30d.csv) | 1 to 30 January 2025 | `python -m hybrid.cli ladder --year 2025 --start 01-01 --days 30` |
 | [`ladder_2025-07-01_30d.csv`](reports/ladder_2025-07-01_30d.csv) | 1 to 30 July 2025 | `python -m hybrid.cli ladder --year 2025 --start 07-01 --days 30` |
 | [`b3_ablation_synthetic_demo.csv`](reports/b3_ablation_synthetic_demo.csv) | 3 synthetic days | `python -m hybrid.cli b3-ablation --synthetic-demo` |
+| [`afrr_2024_fast.csv`](reports/afrr_2024_fast.csv) | calendar year 2024 | `python -m hybrid.cli afrr --year 2024 --full-year --fast` |
+| [`afrr_2025_fast.csv`](reports/afrr_2025_fast.csv) | calendar year 2025 | `python -m hybrid.cli afrr --year 2025 --full-year --fast` |
+| [`afrr_2024_fast_up-hours-1.csv`](reports/afrr_2024_fast_up-hours-1.csv) | calendar year 2024 | `python -m hybrid.cli afrr --year 2024 --full-year --fast --up-hours 1` |
+| [`afrr_2025_fast_up-hours-1.csv`](reports/afrr_2025_fast_up-hours-1.csv) | calendar year 2025 | `python -m hybrid.cli afrr --year 2025 --full-year --fast --up-hours 1` |
+| [`afrr_2025_fast_basis-average.csv`](reports/afrr_2025_fast_basis-average.csv) | calendar year 2025 | `python -m hybrid.cli afrr --year 2025 --full-year --fast --basis average` |
+| [`afrr_2025_fast_basis-marginal.csv`](reports/afrr_2025_fast_basis-marginal.csv) | calendar year 2025 | `python -m hybrid.cli afrr --year 2025 --full-year --fast --basis marginal` |
+| [`afrr_2025-01-01_30d.csv`](reports/afrr_2025-01-01_30d.csv) | 1 to 30 January 2025 | `python -m hybrid.cli afrr --year 2025 --start 01-01 --days 30` |
+| [`afrr_2025-07-01_30d.csv`](reports/afrr_2025-07-01_30d.csv) | 1 to 30 July 2025 | `python -m hybrid.cli afrr --year 2025 --start 07-01 --days 30` |
+| [`afrr_2024-01-01_30d.csv`](reports/afrr_2024-01-01_30d.csv) | 1 to 30 January 2024 | `python -m hybrid.cli afrr --year 2024 --start 01-01 --days 30` |
+| [`afrr_2024-07-01_30d.csv`](reports/afrr_2024-07-01_30d.csv) | 1 to 30 July 2024 | `python -m hybrid.cli afrr --year 2024 --start 07-01 --days 30` |
 
 A calendar year runs from midnight on 1 January to midnight on the next 1 January, Berlin
 time. The ladder tables also read 2024: B3's price-forecast error is sized on the 2024
@@ -131,6 +141,8 @@ Windows of the tables ([`window_stats.csv`](reports/window_stats.csv)):
 | 1 to 30 January 2025 | 2,880 | 113.24 | 56 | 35.3 | 0.442 | 60 | 0 |
 | 1 to 30 July 2025 | 2,880 | 87.87 | 48 | 25.4 | 0.318 | 60 | 0 |
 | 3 synthetic days | 288 | 70.14 | 2 | 79.9 | 0.999 | 40 | 183 |
+| 1 to 30 January 2024 | 2,880 | 76.59 | 64 | 40.0 | 0.500 | 60 | 0 |
+| 1 to 30 July 2024 | 2,880 | 67.31 | 324 | 28.5 | 0.356 | 60 | 0 |
 
 ### 0.1 Connection size: the battery and curtailing at low prices (RQ2)
 
@@ -145,21 +157,21 @@ Connection sweep, calendar year 2024 ([`sizing_2024.csv`](reports/sizing_2024.cs
 
 | Connection MW | Overbuild | B0 EUR | B1 EUR | B2 EUR | The battery's own value EUR | Curtailing at low prices EUR | B0 forced curtailment MWh |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 20 | 4.00 | 7,343,890 | 7,520,155 | 8,563,432 | 1,094,990 | 124,552 | 9,525 |
-| 25 | 3.20 | 7,602,732 | 7,673,426 | 8,909,720 | 1,171,509 | 135,479 | 3,701 |
-| 30 | 2.67 | 7,713,324 | 7,739,659 | 9,060,224 | 1,208,392 | 138,508 | 1,079 |
-| 40 | 2.00 | 7,761,498 | 7,761,820 | 9,137,629 | 1,236,800 | 139,331 | 6 |
-| 60 | 1.33 | 7,761,582 | 7,761,582 | 9,141,681 | 1,240,768 | 139,331 | 0 |
+| 20 | 4.00 | 7,343,844 | 7,520,102 | 8,563,383 | 1,094,988 | 124,551 | 9,525 |
+| 25 | 3.20 | 7,602,683 | 7,673,373 | 8,909,667 | 1,171,507 | 135,478 | 3,701 |
+| 30 | 2.67 | 7,713,273 | 7,739,608 | 9,060,170 | 1,208,390 | 138,507 | 1,079 |
+| 40 | 2.00 | 7,761,446 | 7,761,769 | 9,137,574 | 1,236,798 | 139,330 | 6 |
+| 60 | 1.33 | 7,761,531 | 7,761,531 | 9,141,626 | 1,240,765 | 139,330 | 0 |
 
 Connection sweep, calendar year 2025 ([`sizing_2025.csv`](reports/sizing_2025.csv)):
 
 | Connection MW | Overbuild | B0 EUR | B1 EUR | B2 EUR | The battery's own value EUR | Curtailing at low prices EUR | B0 forced curtailment MWh |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 20 | 4.00 | 7,334,501 | 7,485,124 | 8,771,213 | 1,298,361 | 138,351 | 5,458 |
-| 25 | 3.20 | 7,475,060 | 7,523,341 | 9,004,543 | 1,383,379 | 146,104 | 1,675 |
-| 30 | 2.67 | 7,515,130 | 7,524,704 | 9,090,011 | 1,425,174 | 149,708 | 292 |
-| 40 | 2.00 | 7,521,764 | 7,521,764 | 9,129,478 | 1,457,359 | 150,355 | 0 |
-| 60 | 1.33 | 7,521,764 | 7,521,764 | 9,135,049 | 1,462,929 | 150,355 | 0 |
+| 20 | 4.00 | 7,334,127 | 7,484,699 | 8,770,817 | 1,298,352 | 138,338 | 5,457 |
+| 25 | 3.20 | 7,474,651 | 7,522,917 | 9,004,110 | 1,383,371 | 146,088 | 1,674 |
+| 30 | 2.67 | 7,514,714 | 7,524,284 | 9,089,571 | 1,425,166 | 149,691 | 292 |
+| 40 | 2.00 | 7,521,348 | 7,521,348 | 9,129,035 | 1,457,350 | 150,338 | 0 |
+| 60 | 1.33 | 7,521,348 | 7,521,348 | 9,134,605 | 1,462,920 | 150,338 | 0 |
 
 The battery's own value rises with every step of connection size in both years: a tight
 connection holds back the battery's discharge along with the plant's export, and that costs
@@ -178,10 +190,10 @@ The battery's value by connection ([`decompose_2024.csv`](reports/decompose_2024
 
 | Year | Connection as built MW | The battery's value as built EUR | The battery's value at 200 MW EUR | Connection limit's effect EUR | Share of the value as built |
 |---|---:|---:|---:|---:|---:|
-| 2024 | 60 | 1,240,768 | 1,240,768 | 0 | 0.0 % |
-| 2024 | 30 | 1,208,392 | 1,240,768 | -32,376 | -2.7 % |
-| 2025 | 60 | 1,462,929 | 1,462,929 | 0 | 0.0 % |
-| 2025 | 30 | 1,425,174 | 1,462,929 | -37,755 | -2.6 % |
+| 2024 | 60 | 1,240,765 | 1,240,765 | 0 | 0.0 % |
+| 2024 | 30 | 1,208,390 | 1,240,765 | -32,376 | -2.7 % |
+| 2025 | 60 | 1,462,920 | 1,462,920 | 0 | 0.0 % |
+| 2025 | 30 | 1,425,166 | 1,462,920 | -37,754 | -2.6 % |
 
 At 60 MW the effect is 0: in 2025 the plant's peak generation plus the battery's full 20 MW
 stays below 60 MW, so it is 0 by construction, and in 2024 B2 loses nothing measurable to
@@ -189,7 +201,7 @@ the limit. 30 MW is the widest connection of the sweep that the plant's generati
 both years, and there the effect is negative. On national profiles the battery earns from
 arbitrage, not from storing spill. That arbitrage includes storing energy that would
 otherwise be curtailed at negative prices: at 60 MW, B2 curtails 6,715 MWh in 2024 against
-9,896 MWh without the battery, and 8,155 against 11,900 MWh in 2025. Forecast-error
+9,896 MWh without the battery, and 8,154 against 11,899 MWh in 2025. Forecast-error
 management, the third source in H1, needs a schedule settled at reBAP, which no rung commits.
 
 ### 0.3 The negative-price rule by vintage (RQ4)
@@ -238,21 +250,21 @@ Negative-price rule, calendar year 2024 ([`negprice_2024.csv`](reports/negprice_
 
 | Rule | Vintage that carries it | Recent: B0 EUR | Recent: B2 EUR | Recent: B2 chosen curtailment MWh | Older: B0 EUR | Older: B2 EUR | Older: B2 chosen curtailment MWh |
 |---|---|---:|---:|---:|---:|---:|---:|
-| `none` | before 2016 | 7,878,022 | 9,176,077 | 1,982 | 10,318,068 | 11,543,553 | 377 |
-| `six_hour` | 2016-2020 | 7,808,365 | 9,157,002 | 4,762 | 10,090,622 | 11,429,260 | 4,632 |
-| `four_hour` | 2021-2022 | 7,777,455 | 9,144,622 | 6,387 | 9,992,663 | 11,372,768 | 6,387 |
-| `three_hour` | 2023 to 24 Feb 2025 | 7,768,887 | 9,142,287 | 6,660 | 9,964,021 | 11,362,787 | 6,660 |
-| `new_2025` | from 25 Feb 2025 (counterfactual in 2024) | 7,761,582 | 9,141,681 | 6,715 | 9,940,599 | 11,360,790 | 6,715 |
+| `none` | before 2016 | 7,877,970 | 9,176,021 | 1,982 | 10,317,999 | 11,543,480 | 377 |
+| `six_hour` | 2016-2020 | 7,808,313 | 9,156,947 | 4,762 | 10,090,554 | 11,429,188 | 4,632 |
+| `four_hour` | 2021-2022 | 7,777,402 | 9,144,567 | 6,387 | 9,992,596 | 11,372,698 | 6,387 |
+| `three_hour` | 2023 to 24 Feb 2025 | 7,768,835 | 9,142,232 | 6,660 | 9,963,954 | 11,362,717 | 6,660 |
+| `new_2025` | from 25 Feb 2025 (counterfactual in 2024) | 7,761,531 | 9,141,626 | 6,715 | 9,940,533 | 11,360,720 | 6,715 |
 
 Negative-price rule, calendar year 2025 ([`negprice_2025.csv`](reports/negprice_2025.csv)):
 
 | Rule | Vintage that carries it | Recent: B0 EUR | Recent: B2 EUR | Recent: B2 chosen curtailment MWh | Older: B0 EUR | Older: B2 EUR | Older: B2 chosen curtailment MWh |
 |---|---|---:|---:|---:|---:|---:|---:|
-| `none` | before 2016 | 7,584,010 | 9,143,413 | 3,208 | 9,655,042 | 11,140,539 | 223 |
-| `six_hour` | 2016-2020 | 7,539,912 | 9,137,448 | 6,829 | 9,336,133 | 10,956,994 | 6,506 |
-| `four_hour` | 2021-2022 | 7,527,595 | 9,135,679 | 7,856 | 9,242,621 | 10,911,640 | 7,792 |
-| `three_hour` | 2023 to 24 Feb 2025 | 7,523,655 | 9,135,125 | 8,113 | 9,216,531 | 10,903,216 | 8,053 |
-| `new_2025` | from 25 Feb 2025 | 7,521,764 | 9,135,049 | 8,155 | 9,205,646 | 10,902,358 | 8,074 |
+| `none` | before 2016 | 7,583,580 | 9,142,966 | 3,208 | 9,654,490 | 11,139,976 | 223 |
+| `six_hour` | 2016-2020 | 7,539,491 | 9,137,003 | 6,828 | 9,335,617 | 10,956,453 | 6,505 |
+| `four_hour` | 2021-2022 | 7,527,177 | 9,135,236 | 7,855 | 9,242,119 | 10,911,111 | 7,791 |
+| `three_hour` | 2023 to 24 Feb 2025 | 7,523,238 | 9,134,682 | 8,112 | 9,216,033 | 10,902,689 | 8,052 |
+| `new_2025` | from 25 Feb 2025 | 7,521,348 | 9,134,605 | 8,154 | 9,205,149 | 10,901,832 | 8,073 |
 
 B1 equals B0 in every row, because the 60 MW connection never binds, so the tables leave it
 out. Each row runs one rule on both vintages, as a sensitivity. Under the statute the older
@@ -277,14 +289,14 @@ B0's loss of premium from `none`, at the blended rate and paid per technology ([
 
 | Year | Vintage | Paid | `six_hour` EUR | `four_hour` EUR | `three_hour` EUR | `new_2025` EUR |
 |---|---|---|---:|---:|---:|---:|
-| 2024 | AW 73.5 (recent onshore) | at the blended rate | 69,657 | 100,568 | 109,135 | 116,440 |
-| 2024 | AW 73.5 (recent onshore) | per technology | 86,089 | 122,229 | 133,469 | 144,002 |
-| 2024 | AW 95.0 (older vintage) | at the blended rate | 227,446 | 325,405 | 354,048 | 377,470 |
-| 2024 | AW 95.0 (older vintage) | per technology | 236,529 | 339,438 | 369,659 | 395,516 |
-| 2025 | AW 73.5 (recent onshore) | at the blended rate | 44,098 | 56,415 | 60,355 | 62,246 |
-| 2025 | AW 73.5 (recent onshore) | per technology | 78,567 | 113,918 | 124,213 | 128,716 |
-| 2025 | AW 95.0 (older vintage) | at the blended rate | 318,908 | 412,421 | 438,511 | 449,396 |
-| 2025 | AW 95.0 (older vintage) | per technology | 357,560 | 476,636 | 508,885 | 522,542 |
+| 2024 | AW 73.5 (recent onshore) | at the blended rate | 69,657 | 100,567 | 109,135 | 116,439 |
+| 2024 | AW 73.5 (recent onshore) | per technology | 86,089 | 122,229 | 133,470 | 144,001 |
+| 2024 | AW 95.0 (older vintage) | at the blended rate | 227,445 | 325,403 | 354,045 | 377,466 |
+| 2024 | AW 95.0 (older vintage) | per technology | 236,528 | 339,435 | 369,656 | 395,511 |
+| 2025 | AW 73.5 (recent onshore) | at the blended rate | 44,089 | 56,403 | 60,342 | 62,232 |
+| 2025 | AW 73.5 (recent onshore) | per technology | 78,553 | 113,899 | 124,192 | 128,693 |
+| 2025 | AW 95.0 (older vintage) | at the blended rate | 318,874 | 412,371 | 438,458 | 449,341 |
+| 2025 | AW 95.0 (older vintage) | per technology | 357,521 | 476,579 | 508,823 | 522,479 |
 
 B2's export cannot be paid per technology in this model: the battery mixes wind and PV
 energy, and the settlement does not track whose energy it holds, as § 19 (3) EEG 2023 would
@@ -310,13 +322,13 @@ B3 on 30 days of Energy-Charts data, with synthetic forecasts ([`ladder_2025-01-
 
 | Window, Berlin time | B0 EUR | B1 EUR | B2 EUR | B3 EUR | B3's share of the B1-to-B2 gain | Premium settled on EUR/MWh | Premium B3 planned on EUR/MWh |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 1 to 30 January 2025 | 909,598 | 909,598 | 1,001,522 | 996,142 | 94.1 % | 1.48 | 0.00 |
-| 1 to 30 July 2025 | 554,183 | 554,183 | 656,969 | 652,211 | 95.4 % | 8.74 | 27.34 |
+| 1 to 30 January 2025 | 909,588 | 909,588 | 1,001,511 | 996,131 | 94.1 % | 1.48 | 0.00 |
+| 1 to 30 July 2025 | 554,137 | 554,137 | 656,922 | 652,164 | 95.4 % | 8.74 | 27.34 |
 
 The connection never binds in either window, so B1, which only stores spill, earns exactly
 what B0 earns, and the gain from B1 to B2 is really the gain from B0 to B2. B3 recovers most
 of it, although in July it plans on a premium far above the one it is settled on. B3's solve
-times are in the CSVs (`b3_solve_time_*`); four runs shared a 4-core laptop, so they give an
+times are in the CSVs (`b3_solve_time_*`); ten runs shared one laptop, so they give an
 order of magnitude only.
 
 ### 0.5 B3 against a terminal value, on synthetic inputs

@@ -2089,10 +2089,10 @@
                 <tr><th>Controller Rung</th><th>1 to 30 January 2025</th><th>1 to 30 July 2025</th></tr>
               </thead>
               <tbody>
-                <tr><td>B0 No Battery</td><td>909,598 EUR</td><td>554,183 EUR</td></tr>
-                <tr><td>B1 Rule-Based: Stores Spill</td><td>909,598 EUR</td><td>554,183 EUR</td></tr>
-                <tr><td>B2 Perfect-Foresight LP (Upper Bound)</td><td class="ceiling">1,001,522 EUR</td><td class="ceiling">656,969 EUR</td></tr>
-                <tr><td>B3 Rolling LP-MPC (24 h)</td><td>996,142 EUR</td><td>652,211 EUR</td></tr>
+                <tr><td>B0 No Battery</td><td>909,588 EUR</td><td>554,137 EUR</td></tr>
+                <tr><td>B1 Rule-Based: Stores Spill</td><td>909,588 EUR</td><td>554,137 EUR</td></tr>
+                <tr><td>B2 Perfect-Foresight LP (Upper Bound)</td><td class="ceiling">1,001,511 EUR</td><td class="ceiling">656,922 EUR</td></tr>
+                <tr><td>B3 Rolling LP-MPC (24 h)</td><td>996,131 EUR</td><td>652,164 EUR</td></tr>
                 <tr><td>B3's Share of the B1-to-B2 Gain</td><td class="highlight">94.1%</td><td class="highlight">95.4%</td></tr>
                 <tr><td>Premium Settled on / B3 Planned on</td><td>1.48 / 0.00 EUR/MWh</td><td>8.74 / 27.34 EUR/MWh</td></tr>
               </tbody>
@@ -2139,7 +2139,7 @@
               <h4>EEG Market Premium and the Negative-Price Rule by Vintage</h4>
               <p>Under EEG direct marketing the law pays each technology max(0, applicable value - market value) on its own export, wherever the premium is payable: against the monthly market value for plants commissioned or awarded before 2023, against the annual value from 2023 on (EEG 2023 Anlage 1 Nr. 2). The model pays the plant one blended rate per period, the two premiums weighted by its own available generation. The market values are computed proxies, the day-ahead price weighted by national feed-in; the values the TSOs publish, which the premium is legally settled on, are not loaded. The default plant takes the Bundesnetzagentur's ceilings for the 2025 tenders, 73.5 EUR/MWh for wind and 68.0 for PV, not an award, and is paid against the annual value.</p>
               <p><strong>EEG §51, as implemented by vintage:</strong> no rule before 2016; six hours (2016-2020) or four hours (2021-2022) of negative prices remove the premium for the whole run; for the vintage from 2023 to 24 February 2025 the threshold falls by calendar year, three hours in 2024 and 2025; from 25 February 2025 (Solarspitzengesetz) the premium goes in every negative period. Runs are counted in calendar hours, and an hour counts as negative when the mean of its quarter-hour prices is negative. Not modelled: the §51a extension of the support period and the small-plant exemptions.</p>
-              <p><strong>Result:</strong> every tightening of the rule lowers B0's revenue and raises the energy B2 chooses to curtail, for both vintages in both years. Under the rule of the newest plants, a counterfactual before 25 February 2025, B2 curtails 6,715 MWh in 2024 and 8,155 MWh in 2025 at the default plant. Paid per technology, as the law pays, B0 loses 144,002 EUR of premium to that rule in 2024 and 128,716 EUR in 2025; the blended rate, which every table settles on, takes 116,440 and 62,246 EUR, so it understates what a rule removes. Sources: <code>reports/negprice_2024.csv</code> and <code>reports/negprice_2025.csv</code>.</p>
+              <p><strong>Result:</strong> every tightening of the rule lowers B0's revenue and raises the energy B2 chooses to curtail, for both vintages in both years. Under the rule of the newest plants, a counterfactual before 25 February 2025, B2 curtails 6,715 MWh in 2024 and 8,154 MWh in 2025 at the default plant. Paid per technology, as the law pays, B0 loses 144,001 EUR of premium to that rule in 2024 and 128,693 EUR in 2025; the blended rate, which every table settles on, takes 116,439 and 62,232 EUR, so it understates what a rule removes. Sources: <code>reports/negprice_2024.csv</code> and <code>reports/negprice_2025.csv</code>.</p>
               <p><strong>Not modelled:</strong> intraday trading, a day-ahead schedule settled at reBAP, and Redispatch 2.0. aFRR participation by the battery is not built yet: its settings in <code>MarketConfig</code> are inert.</p>
             </div>
 
@@ -2158,7 +2158,7 @@
               <p>&bull; <strong>B0 No Battery:</strong> the same generation without a battery. It curtails only what the connection forces, and sells through negative prices.</p>
               <p>&bull; <strong>B1 Rule-Based Storage:</strong> stores what the connection would spill and discharges into headroom. It reads no prices, so it equals B0 wherever the connection never binds.</p>
               <p>&bull; <strong>B2 Perfect-Foresight LP:</strong> one LP over the whole window on the realised premium, the ceiling of the ladder. "B2 no battery" is B2 with the battery taken out, perfect foresight that can only curtail; it splits B2's gain over B0 into the battery's own value and the value of curtailing at low prices.</p>
-              <p>&bull; <strong>B3 Rolling LP-MPC:</strong> re-solves the LP every quarter-hour over the next 24 hours and applies the first step. Its forecasts are synthetic: wind and PV are the truth times (1 + 0.15 &middot; AR(1)) with a step-to-step correlation of 0.8, and in the 2025 windows the price forecast adds 15% of the 2024 day-ahead price's standard deviation times such an error. One error series serves every issue time, so the error does not grow with lead time; a forecast layer is not built. B3 plans each month on the previous month's realised premium and puts no value on the energy left at the end of a plan. It takes 0.23 s per solve on average in both 2025 windows (<code>b3_solve_time_mean_s</code>); four runs shared a 4-core laptop, so that is an order of magnitude only.</p>
+              <p>&bull; <strong>B3 Rolling LP-MPC:</strong> re-solves the LP every quarter-hour over the next 24 hours and applies the first step. Its forecasts are synthetic: wind and PV are the truth times (1 + 0.15 &middot; AR(1)) with a step-to-step correlation of 0.8, and in the 2025 windows the price forecast adds 15% of the 2024 day-ahead price's standard deviation times such an error. One error series serves every issue time, so the error does not grow with lead time; a forecast layer is not built. B3 plans each month on the previous month's realised premium and puts no value on the energy left at the end of a plan. Its solve times are in the ladder tables (<code>b3_solve_time_mean_s</code>, <code>b3_solve_time_max_s</code>); ten runs shared one laptop, so they give an order of magnitude only.</p>
               <p>&bull; <strong>RL:</strong> not implemented; see "Project 02 stops at B3" above.</p>
             </div>
           </div>
@@ -2168,7 +2168,7 @@
             <button class="btn-copy" onclick="copyDynamicText('p02-cli-text')">Copy Command</button>
           </div>
           <p style="font-size: 0.76rem; color: var(--text-muted); line-height: 1.5; margin-top: 8px;">
-            Prints the connection sweep of 2024: the battery's own value and the value of curtailing at low prices by connection size, as in <code>reports/sizing_2024.csv</code>; add <code>--out PATH</code> to write the CSV. Install the project first, with <code>pip install -e ".[dev]"</code> in its folder. The data come from Energy-Charts through the repository's <code>datakit</code>, which caches every response; no key is needed, but on a fresh clone the first run downloads the year's data. The run takes minutes: <code>reports/run_meta.csv</code> records 526 s for it, on a 4-core laptop shared with three other runs. <code>python -m hybrid.cli report</code> reruns every published table into <code>reports/</code>, in series in about an hour.
+            Prints the connection sweep of 2024: the battery's own value and the value of curtailing at low prices by connection size, as in <code>reports/sizing_2024.csv</code>; add <code>--out PATH</code> to write the CSV. Install the project first, with <code>pip install -e ".[dev]"</code> in its folder. The data come from Energy-Charts through the repository's <code>datakit</code>, which caches every response; no key is needed, but on a fresh clone the first run downloads the year's data. The run takes minutes: <code>reports/run_meta.csv</code> records 92 s for it, on a laptop shared with nine other runs. <code>python -m hybrid.cli report</code> reruns every published table into <code>reports/</code>, in series in about an hour.
           </p>
         </div>
       </div>
@@ -2187,11 +2187,11 @@
               <tr><th>Connection</th><th>Overbuild</th><th>2024: Battery's Own Value</th><th>2024: Curtailing at Low Prices</th><th>2025: Battery's Own Value</th><th>2025: Curtailing at Low Prices</th></tr>
             </thead>
             <tbody>
-              <tr><td>20 MW</td><td>4.00</td><td>1,094,990 EUR</td><td>124,552 EUR</td><td>1,298,361 EUR</td><td>138,351 EUR</td></tr>
-              <tr><td>25 MW</td><td>3.20</td><td>1,171,509 EUR</td><td>135,479 EUR</td><td>1,383,379 EUR</td><td>146,104 EUR</td></tr>
-              <tr><td>30 MW</td><td>2.67</td><td>1,208,392 EUR</td><td>138,508 EUR</td><td>1,425,174 EUR</td><td>149,708 EUR</td></tr>
-              <tr><td>40 MW</td><td>2.00</td><td>1,236,800 EUR</td><td>139,331 EUR</td><td>1,457,359 EUR</td><td>150,355 EUR</td></tr>
-              <tr><td>60 MW (as built)</td><td>1.33</td><td>1,240,768 EUR</td><td>139,331 EUR</td><td>1,462,929 EUR</td><td>150,355 EUR</td></tr>
+              <tr><td>20 MW</td><td>4.00</td><td>1,094,988 EUR</td><td>124,551 EUR</td><td>1,298,352 EUR</td><td>138,338 EUR</td></tr>
+              <tr><td>25 MW</td><td>3.20</td><td>1,171,507 EUR</td><td>135,478 EUR</td><td>1,383,371 EUR</td><td>146,088 EUR</td></tr>
+              <tr><td>30 MW</td><td>2.67</td><td>1,208,390 EUR</td><td>138,507 EUR</td><td>1,425,166 EUR</td><td>149,691 EUR</td></tr>
+              <tr><td>40 MW</td><td>2.00</td><td>1,236,798 EUR</td><td>139,330 EUR</td><td>1,457,350 EUR</td><td>150,338 EUR</td></tr>
+              <tr><td>60 MW (as built)</td><td>1.33</td><td>1,240,765 EUR</td><td>139,330 EUR</td><td>1,462,920 EUR</td><td>150,338 EUR</td></tr>
             </tbody>
           </table>
         </div>

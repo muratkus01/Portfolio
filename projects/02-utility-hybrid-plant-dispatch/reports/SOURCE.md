@@ -1,46 +1,56 @@
 # Where these tables come from
 
 Every CSV in this folder was written by `python -m hybrid.cli report` (`src/hybrid/report.py`)
-on 31 October 2026. No CSV was edited by hand. For each experiment, `run_meta.csv` records the
-commit it ran from (`git_commit`) and that the working tree had no uncommitted changes outside
-this folder (`git_dirty` is False).
+on 27 November 2026, all from one commit, `32a55e9`. No CSV was edited by hand. For each
+experiment, `run_meta.csv` records the commit it ran from (`git_commit`) and that the working
+tree had no uncommitted changes outside this folder (`git_dirty` is False).
 
-The two negprice experiments ran again on 1 November 2026, from a later commit, to add one
-column: `full_export_premium_by_technology_eur`. Every cell their tables held before is
-unchanged, and so is every row of `window_stats.csv`. They read the same cached responses, so
-their `input_sha256` rows are unchanged too.
+This run replaced the tables of 31 October and 1 November 2026 and added the ten aFRR tables.
+It read fresh Energy-Charts responses, and three of the frames it loaded hash differently from
+the earlier run: `load_year(2024, days=None, dt=0.25)`, `load_year(2025, days=30, dt=0.25)` and
+`load_year(2025, days=None, dt=0.25)`. Energy-Charts had revised its data in between: in the
+section `capacity_mw`, the Solar DC fleet moved in 21 of the 24 months of 2024 and 2025, by at
+most 41 MW, and the onshore wind fleet in 4 months, by at most 9 MW. The code that loads the
+frames was refactored in between as well (`507959a`: total solar now comes through
+`datakit.total_power`, from the same endpoint and cache file). The earlier responses were not
+kept, so this run cannot show what each change did on its own. Together they moved no result
+of magnitude 1 or more by more than 0.14 %, and B3's share of the gain from B1 to B2 is
+unchanged at the precision the README prints.
 
 ## How the set was run
 
-The publish set is `PUBLISH_SET` in `src/hybrid/report.py`. This run split it into four parts
-that ran side by side, each with `--only`. They ran from the repository root, with the
-project's `src` folder first on `PYTHONPATH`, so that Python imported the `hybrid` package of
-the checkout being recorded:
+The publish set is `PUBLISH_SET` in `src/hybrid/report.py`. `scripts/publish_p02.py
+--fresh-inputs` ran it in ten parts side by side, each with `--only`. They ran from the
+repository root, with the project's `src` folder and `datakit` first on `PYTHONPATH`, so that
+Python imported the `hybrid` package of the checkout being recorded, and they wrote into a
+staging folder outside the clone:
 
 ```bash
-python -m hybrid.cli report --only ladder_2025-01-01_30d
-python -m hybrid.cli report --only ladder_2025-07-01_30d
-python -m hybrid.cli report --only sizing_2024 negprice_2024 decompose_2024 decompose_2024_conn-30
-python -m hybrid.cli report --only sizing_2025 negprice_2025 decompose_2025 decompose_2025_conn-30 b3_ablation_synthetic_demo
+python -m hybrid.cli report --only afrr_2024-01-01_30d --reports-dir staged_reports
+python -m hybrid.cli report --only afrr_2024-07-01_30d --reports-dir staged_reports
+python -m hybrid.cli report --only afrr_2025-01-01_30d --reports-dir staged_reports
+python -m hybrid.cli report --only afrr_2025-07-01_30d --reports-dir staged_reports
+python -m hybrid.cli report --only negprice_2024 decompose_2025_conn-30 b3_ablation_synthetic_demo afrr_2024_fast_up-hours-1 --reports-dir staged_reports
+python -m hybrid.cli report --only ladder_2025-07-01_30d afrr_2025_fast_up-hours-1 --reports-dir staged_reports
+python -m hybrid.cli report --only ladder_2025-01-01_30d afrr_2025_fast_basis-marginal --reports-dir staged_reports
+python -m hybrid.cli report --only sizing_2024 decompose_2025 afrr_2025_fast_basis-average --reports-dir staged_reports
+python -m hybrid.cli report --only sizing_2025 decompose_2024 afrr_2025_fast --reports-dir staged_reports
+python -m hybrid.cli report --only negprice_2025 decompose_2024_conn-30 afrr_2024_fast --reports-dir staged_reports
 ```
 
 Each experiment writes its own table and replaces only its own rows in `window_stats.csv` and
-`run_meta.csv`, so the four parts add up to the whole set. `run_meta.csv` keeps each
-experiment's command (`command`) and the part it ran in (`argv`). To rerun the whole set in one
-process, run `python -m hybrid.cli report`; in series it takes about an hour.
+`run_meta.csv`, so the ten parts add up to the whole set. `run_meta.csv` keeps each
+experiment's command (`command`) and the part it ran in (`argv`). Before the run, the script
+checked the clone, the versions, the machine and every input. With `--fresh-inputs` it only
+stages the tables; they were compared cell by cell with the earlier ones and then copied into
+this folder. To rerun the whole set in one process, run `python -m hybrid.cli report`; the wall
+times in `run_meta.csv` add up to about an hour.
 
-The rerun of 1 November 2026 ran two parts side by side, in the same way, for about 7 minutes each:
-
-```bash
-python -m hybrid.cli report --only negprice_2024
-python -m hybrid.cli report --only negprice_2025
-```
-
-Software: Python 3.12.10, numpy 2.5.4, pandas 3.1.0, PuLP 3.3.0 and the CBC binary that PuLP
-ships (section `environment` of `run_meta.csv`). The machine was a 4-core laptop (Intel Core
-i7-10510U, Windows 11), and the four parts took 22 minutes on it. They shared its cores, so the
-wall times in `run_meta.csv` and B3's solve times in the ladder tables show the order of
-magnitude, not a benchmark.
+Software: Python 3.12.9, numpy 2.5.4, pandas 3.1.0, PuLP 3.3.0 and the CBC binary that PuLP
+ships (section `environment` of `run_meta.csv`), with pyarrow 26.0.0 installed beside pandas.
+The machine was a laptop with an Intel Core i7-14650HX (24 logical CPUs, Windows 11), and the
+ten parts took 10.5 minutes on it. They shared its cores, so the wall times in `run_meta.csv`
+and B3's solve times in the ladder tables show the order of magnitude, not a benchmark.
 
 ## Windows
 
@@ -48,17 +58,21 @@ magnitude, not a benchmark.
 |---|---|---:|
 | sizing, negprice, decompose | the calendar year 2024, and the calendar year 2025 | 35,136 and 35,040 |
 | ladder (B0 to B3) | 30 days from 1 January 2025, and 30 days from 1 July 2025 | 2,880 each |
+| afrr fast (B0 to B2) | the calendar year 2024, and the calendar year 2025 | 35,136 and 35,040 |
+| afrr (B0 to B3) | 30 days from 1 January and from 1 July, in 2024 and in 2025 | 2,880 each |
 | b3-ablation | the three synthetic days of the portfolio showcase (`showcase.py`, demo_05) | 288 |
 
 The ladder experiments also read 2024. B3's price-forecast error is sized on the standard
 deviation of the 2024 day-ahead price. B3 plans each month on the realised premium rate of the
 month before, so the January window plans on December 2024's. Every rung is settled on the
-realised annual market value of 2025.
+realised annual market value of 2025. The aFRR experiments on the two 2024 windows also read
+2023 (section `input_sha256` of `run_meta.csv`).
 
 ## Data and licences
 
-All real inputs come from the Energy-Charts API of Fraunhofer ISE
-(<https://api.energy-charts.info>), read through the repository's `datakit`:
+The real inputs come from the Energy-Charts API of Fraunhofer ISE
+(<https://api.energy-charts.info>), read through the repository's `datakit`, and for the aFRR
+tables also from regelleistung.net:
 
 - `public_power` (country `de`): onshore wind feed-in, the numerator of the wind factor; and
   public solar feed-in, the PV weight of the market-value proxy.
@@ -67,14 +81,23 @@ All real inputs come from the Energy-Charts API of Fraunhofer ISE
 - `installed_power` (monthly): the onshore wind and Solar DC fleet of each month, the
   denominators of both factors.
 - `price` (bidding zone `DE-LU`): the day-ahead price.
+- aFRR capacity results, for the `afrr_*` tables only: the TSOs' yearly result overview of the
+  aFRR capacity market for 2024 and 2025
+  (`RESULT_OVERVIEW_CAPACITY_MARKET_aFRR_<year>-01-01_<year>-12-31.xlsx` on
+  <https://www.regelleistung.net>), read by `src/hybrid/afrr_data.py`, which refuses a file
+  whose SHA-256 is not the one it pins (`PINNED_SHA256`).
 
-Licence: CC BY 4.0 (<https://creativecommons.org/licenses/by/4.0/>). Credit the generation and
-capacity data to Energy-Charts (Fraunhofer ISE). Credit the prices to "Bundesnetzagentur |
-SMARD.de", as the Energy-Charts price payload does. The tables are derived from these data, so
-reuse them with the same credits.
+Licence of the Energy-Charts data: CC BY 4.0 (<https://creativecommons.org/licenses/by/4.0/>).
+Credit the generation and capacity data to Energy-Charts (Fraunhofer ISE). Credit the prices to
+"Bundesnetzagentur | SMARD.de", as the Energy-Charts price payload does. The tables are derived
+from these data, so reuse them with the same credits. regelleistung.net publishes its files
+without a licence, and its FAQ allows their use without permission; they are not redistributed
+here.
 
-Section `source_url` of `run_meta.csv` names every request. datakit fetched the responses on
-31 October 2026 at about 20:20 UTC. It keeps them in `datakit/cache/`, which is not committed.
+Section `source_url` of `run_meta.csv` names every Energy-Charts request, and section
+`afrr_source` each regelleistung.net file. The Energy-Charts responses were fetched on
+27 November 2026 at about 17:15 UTC, and the two regelleistung.net files at 17:17 UTC. Both
+are kept in `datakit/cache/`, which is not committed.
 
 ## Inputs that are synthetic or assumed
 
@@ -104,8 +127,9 @@ Section `source_url` of `run_meta.csv` names every request. datakit fetched the 
   days of wind, PV and price shapes, a 40 MW connection, B3 on a 12-hour horizon and a fixed
   premium of 8 EUR/MWh.
 
-No table includes aFRR: it is not built yet, and its settings in `MarketConfig` are inert. No
-table includes intraday trading or a redispatch order either, and grid charging is off.
+Only the `afrr_*` tables include aFRR, and of it only the capacity market; the file table below
+says what each of them holds. No table includes intraday trading or a redispatch order, and
+grid charging is off.
 
 ## Files
 
@@ -118,8 +142,12 @@ table includes intraday trading or a redispatch order either, and grid charging 
 | `decompose_2024_conn-30.csv`, `decompose_2025_conn-30.csv` | 8 each | the same, with a 30 MW connection as built |
 | `ladder_2025-01-01_30d.csv`, `ladder_2025-07-01_30d.csv` | 4 each | one rung, B0 to B3; B3's row adds its solve times, the scale of its price error and the premium it planned on |
 | `b3_ablation_synthetic_demo.csv` | 16 | one rung, B0 to B3, in one of four B3 cases (forecast error 0 or 15 %, terminal value off or on), with B3's share of the headroom from B1 to B2 |
-| `window_stats.csv` | 5 | one window: its dates, mean price, quarter-hours with a negative price and below the marketing fee, peak generation, largest combined capacity factor, and whether the connection binds (60 MW on Energy-Charts data, 40 MW in the demo) |
-| `run_meta.csv` | 783 | one fact about one experiment: its command, start, wall time, commit, versions, input hashes, source URLs, the monthly capacity its factors were divided by, and the market-value proxy |
+| `afrr_2024_fast.csv`, `afrr_2025_fast.csv` | 18 each | one rung (B0, B1, B2) at one connection (20, 30 or 60 MW) without aFRR capacity or with it, B2 paid its accepted bids and keeping 4 hours of energy for its positive reserve, with the window's aFRR capacity prices and B2's aFRR value at that connection |
+| `afrr_2024_fast_up-hours-1.csv`, `afrr_2025_fast_up-hours-1.csv` | 18 each | the same, keeping 1 hour of energy for positive reserve |
+| `afrr_2025_fast_basis-average.csv`, `afrr_2025_fast_basis-marginal.csv` | 18 each | the same as `afrr_2025_fast.csv`, with B2 paid the realised German average or marginal capacity price instead of its bids |
+| `afrr_2025-01-01_30d.csv`, `afrr_2025-07-01_30d.csv`, `afrr_2024-01-01_30d.csv`, `afrr_2024-07-01_30d.csv` | 24 each | one rung, B0 to B3, at one connection without aFRR capacity or with it; B3 bids each product at the German average price it cleared at the day before and is paid its accepted bids, and its rows add its aFRR value and its share of B2's |
+| `window_stats.csv` | 7 | one window: its dates, mean price, quarter-hours with a negative price and below the marketing fee, peak generation, largest combined capacity factor, and whether the connection binds (60 MW on Energy-Charts data, 40 MW in the demo) |
+| `run_meta.csv` | 1,725 | one fact about one experiment: its command, start, wall time, commit, versions, input hashes, source URLs, the monthly capacity its factors were divided by, and the market-value proxy |
 
 Every result row also carries each settlement term (EUR columns end in `_eur`, energy columns in
 `_mwh`), its window, the premium it was settled on and the settings it ran with: `plant_*`,
