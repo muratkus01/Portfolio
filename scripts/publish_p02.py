@@ -12,6 +12,8 @@ and a person must look before any table is replaced.
                                                     CPUs and the RAM allow (default_workers)
     python scripts/publish_p02.py --workers 6       at most 6 parts side by side
     python scripts/publish_p02.py --preflight-only  every check before the run, in seconds
+    python scripts/publish_p02.py --fresh-inputs    the whole set on Energy-Charts' current
+                                                    data: lists every difference, installs nothing
     python scripts/publish_p02.py --only decompose_2024 --no-remote-check
                                                     a check of one experiment, publishes nothing
 
@@ -622,7 +624,7 @@ def planned_loads(plan: dict[str, str], meta) -> dict[str, tuple[int, int | None
     return loads
 
 
-def prefetch_inputs(plan: dict[str, str], meta) -> str:
+def prefetch_inputs(plan: dict[str, str], meta, fresh_inputs: bool = False) -> str:
     """Load every Energy-Charts frame the plan reads, one after another, from datakit's cache
     or the API, and refuse where a frame the committed tables were computed from now hashes
     otherwise. datakit writes a download into its cache without a lock, so parts that start
@@ -631,7 +633,11 @@ def prefetch_inputs(plan: dict[str, str], meta) -> str:
     after the run, which costs the whole run, while this costs seconds.
 
     plan: {experiment: command}. meta: the committed run_meta.csv.
-    Returns a note. Raises Refusal where a frame cannot be loaded or hashes otherwise.
+    fresh_inputs: Energy-Charts' current data were chosen over the committed tables' (Murat,
+    2026-11-27, when no machine held the old responses any more): a frame that hashes otherwise
+    is named in the note instead of stopping the run.
+    Returns a note. Raises Refusal where a frame cannot be loaded or, without fresh_inputs,
+    hashes otherwise.
     """
     from hybrid import data
     from hybrid.provenance import frame_sha256
@@ -649,6 +655,9 @@ def prefetch_inputs(plan: dict[str, str], meta) -> str:
             raise Refusal(f"Energy-Charts data {label} cannot be loaded: {err}") from err
         if label in recorded and recorded[label] != {frame_sha256(frame)}:
             differ.append(label)
+    if differ and fresh_inputs:
+        return (f"{_count(len(differ), 'Energy-Charts frame')} differ from run_meta.csv and are "
+                f"taken as they are now (--fresh-inputs): {'; '.join(differ)}")
     if differ:
         raise Refusal("Energy-Charts data differ from the data the committed tables were "
                       f"computed from, so the run could not reproduce them: {'; '.join(differ)}. "
@@ -1304,7 +1313,7 @@ def preflight(args: argparse.Namespace, summary: Summary) -> Context:
     if not any(planned_additions(plan, committed)):
         template = {}                   # nothing new: the rows of a template are not used
     summary.add("network", probe_hosts(args.no_network_check))
-    summary.add("inputs", prefetch_inputs(plan, committed["meta"]))
+    summary.add("inputs", prefetch_inputs(plan, committed["meta"], args.fresh_inputs))
     afrr = prefetch_afrr(plan)
     if afrr:
         summary.add("aFRR data", afrr)
@@ -1359,6 +1368,17 @@ def publish(args: argparse.Namespace, summary: Summary) -> str:
                       f"install: {others}")
     check_provenance(read_csv(fresh / "run_meta.csv"), ctx.plan, ctx.head)
     diffs, checked, compared = check_reproduction(fresh, ctx.committed, full=not args.only)
+    if args.fresh_inputs:
+        # New input data cannot reproduce the committed tables, so the run is staged for a
+        # person to read, never installed by the driver.
+        listing = stage / "differences.txt"
+        listing.write_text("\n".join(diffs) + "\n", encoding="utf-8")
+        new = new_results(fresh, ctx.committed)
+        summary.add("check", f"{_count(len(diffs), 'difference')} from the committed results "
+                    f"(fresh inputs), all in {listing}; new tables {new['tables']}, "
+                    f"windows {new['windows']}")
+        return (f"staged in {fresh}, not installed (--fresh-inputs): read {listing}, then put "
+                "the tables into reports/, update README.md and SOURCE.md, and run the P02 suite")
     if diffs:
         shown = "\n".join(diffs[:20]) + (f"\n... and {len(diffs) - 20} more" if len(diffs) > 20
                                           else "")
@@ -1419,6 +1439,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         "hashes included, then stop: seconds, and nothing is written")
     parser.add_argument("--only", nargs="+", metavar="EXPERIMENT",
                         help="run these experiments only: a check, which publishes nothing")
+    parser.add_argument("--fresh-inputs", action="store_true",
+                        help="take Energy-Charts' data as they are now where they hash otherwise "
+                        "than run_meta.csv records, run the set, list every difference from the "
+                        "committed results and stage the run without installing it")
     test = parser.add_argument_group("to test the driver, never for the published run")
     test.add_argument("--no-remote-check", action="store_true",
                       help="do not compare HEAD with the remote branch's tip")
