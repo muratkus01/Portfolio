@@ -11,7 +11,7 @@ import pytest
 
 import hybrid.baselines as baselines
 import hybrid.cli as cli
-from hybrid.config import NEGATIVE_PRICE_RULES
+from hybrid.config import NEGATIVE_PRICE_RULES, RunConfig
 
 
 def fake_year(year: int, days: int | None = None, dt: float = 0.25) -> pd.DataFrame:
@@ -74,6 +74,48 @@ def test_ladder_names_the_units_and_basis_of_what_it_prints(monkeypatch, capsys)
     assert "unstorable" not in out and "MWh above it" in out
     assert "curt chosen MWh" in out and "curt forced MWh" in out
     assert "2025 (365 days): wind" in out and "plant on this window's wind/PV mix" in out
+
+
+def test_ladder_takes_a_seed_and_defaults_to_the_run_configs():
+    """--seed sets the seed of B3's forecast errors; without it ladder keeps RunConfig's."""
+    parser = cli.build_parser()
+    assert parser.parse_args(["ladder", "--seed", "2"]).seed == 2
+    assert parser.parse_args(["ladder"]).seed == RunConfig().seed
+
+
+def test_the_seed_reaches_the_run_that_ladder_solves_and_the_header(monkeypatch, capsys):
+    """The seed must be in the RunConfig that run_ladder gets, or B3's forecast errors would
+    not change with it; the header records it, so that a saved run log says which seed it was."""
+    monkeypatch.setattr(cli, "load_year", fake_year)
+    seen = []
+
+    def stop(wind, pv, price, run, *args, **kwargs):
+        seen.append(run.seed)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(cli, "run_ladder", stop)
+    for argv, expected in ((["--seed", "2"], 2), (["--seed", "1"], 1), ([], RunConfig().seed)):
+        with pytest.raises(KeyboardInterrupt):
+            cli.main(["ladder", "--fast", "--days", "1", *argv])
+        assert seen[-1] == expected
+        assert f"| seed {expected} |" in capsys.readouterr().out
+
+
+def test_b3s_forecast_errors_follow_the_seed():
+    """The same seed gives the same forecasts and another seed gives other ones, as run_ladder
+    seeds its generator from run.seed."""
+    n = 96
+    wind, pv, eff = np.full(n, 30.0), np.full(n, 10.0), np.full(n, 80.0)
+    run = RunConfig(forecast_sigma=0.15, forecast_price_scale=40.0)
+
+    def forecasts(seed: int) -> tuple:
+        return baselines.make_forecasts(wind, pv, eff, run.with_(seed=seed),
+                                        np.random.default_rng(seed))
+
+    for a, b in zip(forecasts(1), forecasts(1)):
+        assert np.array_equal(a, b)
+    for a, b in zip(forecasts(1), forecasts(2)):
+        assert not np.array_equal(a, b)
 
 
 def window(argv: list[str]) -> tuple:

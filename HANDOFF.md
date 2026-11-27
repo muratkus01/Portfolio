@@ -925,6 +925,7 @@ The six improvements of the 2026-10-31 handoff:
 - 2026-10-31 · Claude Code (EIM-MUK, quality/p03) · Rebuilt P03 on real data: audit fixes with regression tests, F0-F4 forecast ladder, real reBAP and ID AEP, validation and a once-only 2026 test, README restated from `reports/`; full suite 302 passed / 42 skipped without P01 data. Section "Project 03 rebuilt on real data".
 - 2026-11-27 · Claude Code · /TaskNotes/Tasks/ and /TaskNotes/Archive/ added to .gitignore so personal TaskNotes tasks never reach this public repo through the obsidian-git auto-commit (skill tasknotes-add). Not committed: the file also carries the backlog session's /BACKLOG.md line.
 - 2026-11-27 · Claude Code · /BACKLOG.md added to .gitignore: the backlog runner's Portfolio task list stays machine-local; results only ever go to auto/<date> branches after an NDA scan, never to main (skill `backlog`).
+- 2026-11-27 · Claude Code backlog (MURAT) · 55d81480, code part only, on auto/2026-11-27: `python -m hybrid.cli ladder` takes `--seed` (default RunConfig().seed = 0, seed 0 unchanged, the header line prints the seed), three tests in `tests/test_cli_hybrid.py`, P02 README test count 307 to 310; `pytest -q projects/02-utility-hybrid-plant-dispatch` 310 passed. Not done: the seed 1 and 2 runs and the README spread for the B3 figures; they need the EIM-MUK `datakit/cache` (this laptop has no `installed_de_monthly.json` or `total_power_*` for 2025, and a fresh download is ruled out). Run stopped on Murat's request.
 
 
 ## Review of the Project 01 thesis extension (2026-09-25, Claude Code)

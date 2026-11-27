@@ -302,8 +302,12 @@ def _report(res: dict, title: str) -> None:
 
 def cmd_ladder(args) -> None:
     run, index, wind, pv, price, rebap = _setup(args)
+    # The seed sets B3's forecast errors (`run_ladder` draws them from run.seed), so it is
+    # set before anything reads the run. ladder passes no schedule, so reBAP settles nothing
+    # here and the seed _setup drew it from does not matter.
+    run = run.with_(seed=args.seed)
     table, prem = _premium(args, run, index, wind, pv)
-    print(f"{len(price)} steps | {_window_text(args)} | "
+    print(f"{len(price)} steps | {_window_text(args)} | seed {run.seed} | "
           f"plant {run.plant.wind_mw:.0f} MW wind + {run.plant.pv_mw:.0f} MWp PV + "
           f"{run.plant.bess_mw:.0f} MW/{run.plant.bess_mwh:.0f} MWh behind "
           f"{run.plant.conn_mw:.0f} MW (overbuild {run.plant.overbuild_ratio:.2f}x)")
@@ -933,6 +937,9 @@ def build_parser() -> argparse.ArgumentParser:
                                  "instead of the window and plant options")
         else:
             sp.add_argument("--fast", action="store_true")
+        if name == "ladder":
+            sp.add_argument("--seed", type=int, default=RunConfig().seed,
+                            help="seed of B3's forecast errors (default: %(default)d)")
         if name == "decompose":
             sp.add_argument("--conn", type=_megawatts, default=PlantConfig().conn_mw,
                             metavar="MW", help="the connection as built, MW (default: %(default)g)")
