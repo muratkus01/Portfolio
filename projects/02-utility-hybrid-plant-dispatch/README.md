@@ -382,10 +382,12 @@ as chosen, including what the connection forced.
 
 ## 1. Background and motivation
 
-Co-location is the dominant new build pattern in Germany: wind and PV behind a shared grid
-connection point, increasingly with a battery. The connection is deliberately **undersized**
-against the sum of the nameplate ratings, because wind and PV peaks rarely coincide. That
-undersizing is the source of both the value and the difficulty.
+Co-location is a growing build pattern in Germany: wind and PV behind a shared grid
+connection point, increasingly with a battery. Since January 2025 the connection may be
+deliberately **undersized** against the sum of the nameplate ratings (grid overbuilding under
+the Solarspitzengesetz), a case for which the wind and PV synergy matters
+([BDEW, 2025](https://www.bdew.de/online-magazin-zweitausend50/groesse/hybridparks-energiewende/)).
+That undersizing is the source of both the value and the difficulty.
 
 The control problem has four interacting features. This project models the first two; the
 other two are motivation for future work.
@@ -778,6 +780,10 @@ tests/           offline tests, the README's results included
   [2025](https://www.bundesnetzagentur.de/SharedDocs/Pressemitteilungen/DE/2024/20241219_Hoechstwerte.html)
   (7.35 and 6.80 ct/kWh), and the awards of the
   [ground-mounted solar tenders](https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/Ausschreibungen/Solaranlagen1/BeendeteAusschreibungen/start.html).
+- BDEW, "Hybridparks: Das Beste aus allen Welten", Magazin Zweitausend50, 24.07.2025,
+  <https://www.bdew.de/online-magazin-zweitausend50/groesse/hybridparks-energiewende/>: wind,
+  PV and storage may share one grid connection point (cable pooling), and since January 2025
+  installed capacity may exceed the feed-in limit.
 - Energy-Charts (Fraunhofer ISE), <https://api.energy-charts.info>, CC BY 4.0; the day-ahead
   prices are credited to Bundesnetzagentur | SMARD.de.
 - netztransparenz.de: the TSOs' published market values and reBAP, not loaded yet.
