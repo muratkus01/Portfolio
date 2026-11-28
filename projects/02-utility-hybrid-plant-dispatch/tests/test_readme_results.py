@@ -37,6 +37,11 @@ AFRR = ("afrr_2024_fast.csv", "afrr_2025_fast.csv", "afrr_2024_fast_up-hours-1.c
         "afrr_2025_fast_up-hours-1.csv", "afrr_2025_fast_basis-average.csv",
         "afrr_2025_fast_basis-marginal.csv", "afrr_2025-01-01_30d.csv",
         "afrr_2025-07-01_30d.csv", "afrr_2024-01-01_30d.csv", "afrr_2024-07-01_30d.csv")
+# B3 on the two 2025 windows again, with its forecast errors drawn from seeds 1 and 2. The
+# publish driver adds them to reports/ in one commit, as it added the aFRR tables; the
+# README's table of B3 over three seeds quotes them and is written after that run.
+SEEDS = ("ladder_2025-01-01_30d_seed-1.csv", "ladder_2025-01-01_30d_seed-2.csv",
+         "ladder_2025-07-01_30d_seed-1.csv", "ladder_2025-07-01_30d_seed-2.csv")
 # Each result table, by the caption on the line above it, and the CSVs that caption links.
 TABLES = {
     "Windows of the tables": ("window_stats.csv",),
@@ -122,6 +127,13 @@ def afrr_tables() -> tuple[str, ...]:
     of them would be a publish run that installed only some, or a table deleted since."""
     held = tuple(name for name in AFRR if (REPORTS / name).is_file())
     assert held in ((), AFRR), f"reports/ holds {len(held)} of the {len(AFRR)} aFRR tables"
+    return held
+
+
+def seed_tables() -> tuple[str, ...]:
+    """B3's seed tables reports/ holds: all of SEEDS once they are published, else none."""
+    held = tuple(name for name in SEEDS if (REPORTS / name).is_file())
+    assert held in ((), SEEDS), f"reports/ holds {len(held)} of the {len(SEEDS)} seed tables"
     return held
 
 
@@ -377,8 +389,8 @@ def test_no_row_breaks_a_limit_or_settles_imbalance_or_imports():
     """The README says so of every table: no rung commits a schedule or buys grid energy."""
     tables = [pd.read_csv(path) for path in sorted(REPORTS.glob("*.csv"))]
     rungs = [d for d in tables if "violations" in d.columns]
-    # the eleven energy-only experiments' tables, and the aFRR ones once they are published
-    assert len(rungs) == 11 + len(afrr_tables())
+    # the eleven energy-only experiments' tables, and the aFRR and seed ones once published
+    assert len(rungs) == 11 + len(afrr_tables()) + len(seed_tables())
     for d in rungs:
         assert (d["violations"] == 0).all()
         assert (d["imbalance_cost_eur"] == 0).all() and (d["import_cost_eur"] == 0).all()

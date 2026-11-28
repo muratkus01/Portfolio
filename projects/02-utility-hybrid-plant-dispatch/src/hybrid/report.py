@@ -49,6 +49,8 @@ REPORTS_DIR = PROJECT_DIR / "reports"
 # full years with the default 4-hour positive band, with a 1-hour band, and in 2025 paid the
 # German average or marginal price instead of its bids; and B3 on the 2025 windows, whose
 # first ten days chose its rules, and on the 2024 windows, which played no part in that.
+# ladder runs once more on each 2025 window with B3's forecast errors drawn from seeds 1 and
+# 2, so that the README can give the spread of B3's recovery over three draws, not one.
 PUBLISH_SET = (
     "sizing --year 2024 --full-year",
     "sizing --year 2025 --full-year",
@@ -71,6 +73,10 @@ PUBLISH_SET = (
     "afrr --year 2025 --start 07-01 --days 30",
     "afrr --year 2024 --start 01-01 --days 30",
     "afrr --year 2024 --start 07-01 --days 30",
+    "ladder --year 2025 --start 01-01 --days 30 --seed 1",
+    "ladder --year 2025 --start 01-01 --days 30 --seed 2",
+    "ladder --year 2025 --start 07-01 --days 30 --seed 1",
+    "ladder --year 2025 --start 07-01 --days 30 --seed 2",
 )
 
 
