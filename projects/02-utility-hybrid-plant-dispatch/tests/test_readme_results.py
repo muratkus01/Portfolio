@@ -31,8 +31,7 @@ DECOMPOSE = ("decompose_2024.csv", "decompose_2024_conn-30.csv", "decompose_2025
 LADDER = ("ladder_2025-01-01_30d.csv", "ladder_2025-07-01_30d.csv")
 # The aFRR experiments' tables. scripts/publish_p02.py adds them to reports/ all in one commit,
 # with their rows in the README's tables of commands and windows, which the tests below check
-# as they check every table's; before that run reports/ holds none of them. They join TABLES
-# with the README's aFRR section, which quotes their results and is written after that run.
+# as they check every table's. The README's aFRR section quotes their results.
 AFRR = ("afrr_2024_fast.csv", "afrr_2025_fast.csv", "afrr_2024_fast_up-hours-1.csv",
         "afrr_2025_fast_up-hours-1.csv", "afrr_2025_fast_basis-average.csv",
         "afrr_2025_fast_basis-marginal.csv", "afrr_2025-01-01_30d.csv",
@@ -57,6 +56,10 @@ TABLES = {
     "B3 over three seeds of its forecast errors": (LADDER[0], SEEDS[0], SEEDS[1], LADDER[1],
                                                    SEEDS[2], SEEDS[3]),
     "B3 ablation on synthetic inputs": ("b3_ablation_synthetic_demo.csv",),
+    "aFRR capacity prices by window": (AFRR[0], AFRR[8], AFRR[9], AFRR[1], AFRR[6], AFRR[7]),
+    "aFRR capacity in B2, calendar years": AFRR[:2],
+    "B2's aFRR value by energy band and price basis": AFRR[:6],
+    "B3's aFRR value on four 30-day windows": (AFRR[8], AFRR[9], AFRR[6], AFRR[7]),
 }
 # A number as the README prints it, e.g. "1,240,768", "-2.7" or "0.00", but not the digits of
 # a name such as B3, RQ1 or new_2025.
@@ -662,3 +665,116 @@ def test_every_relative_link_in_the_readme_resolves():
         if name.startswith("`") and name.endswith("`"):
             assert target.split("#")[0].endswith(name.strip("`")), f"[{name}]({target})"
     assert not missing, missing
+
+
+# The aFRR tables of the calendar years, of the 30-day windows, and the order of the README's
+# price table.
+AFRR_FAST, AFRR_DAYS = AFRR[:2], (AFRR[8], AFRR[9], AFRR[6], AFRR[7])
+AFRR_PRICED = (AFRR_FAST[0], *AFRR_DAYS[:2], AFRR_FAST[1], *AFRR_DAYS[2:])
+
+
+def _afrr_on(name: str, rung: str) -> pd.DataFrame:
+    """One rung's rows with aFRR of an aFRR table, by connection in MW."""
+    d = report(name)
+    return d[(d["afrr"] == "on") & (d["rung"] == rung)].set_index("conn_mw")
+
+
+def test_the_afrr_price_table_quotes_its_csvs():
+    """Per window: mean and median of the realised German average, and the share of the
+    products after the first day at which the bid rule is accepted."""
+    _, rows = table("aFRR capacity prices by window")
+    assert len(rows) == len(AFRR_PRICED)
+    for cells, name in zip(rows, AFRR_PRICED):
+        r = report(name).iloc[0]
+        assert_row(cells, [window_name(r), r["afrr_up_price_mean_eur_mw_h"],
+                           r["afrr_down_price_mean_eur_mw_h"],
+                           r["afrr_up_price_median_eur_mw_h"],
+                           r["afrr_down_price_median_eur_mw_h"],
+                           100 * r["afrr_up_bid_accepted_share"],
+                           100 * r["afrr_down_bid_accepted_share"]], name)
+
+
+def test_the_afrr_year_table_quotes_its_csvs():
+    """Per year and connection: B2 without aFRR, its aFRR value, the capacity paid, the mean
+    MW held and the rounding bound."""
+    _, rows = table("aFRR capacity in B2, calendar years")
+    expected = []
+    for year, name in zip((2024, 2025), AFRR_FAST):
+        d = report(name)
+        off = d[(d["afrr"] == "off") & (d["rung"] == B2)].set_index("conn_mw")["net_revenue_eur"]
+        for conn, r in _afrr_on(name, B2).iterrows():
+            expected.append([str(year), conn, off[conn], r["afrr_value_b2_eur"],
+                             r["afrr_capacity_revenue_eur"], r["afrr_up_mean_mw"],
+                             r["afrr_down_mean_mw"], r["afrr_rounding_bound_eur"]])
+    assert len(rows) == len(expected)
+    for cells, want in zip(rows, expected):
+        assert_row(cells, want, f"aFRR {want[0]}, {want[1]:g} MW")
+
+
+def test_the_afrr_sensitivity_table_quotes_its_csvs():
+    """Per year and connection: B2's aFRR value under each energy band and price basis. The
+    README says the value falls with the connection with four hours up and rises with one."""
+    _, rows = table("B2's aFRR value by energy band and price basis")
+    suffixes = ("", "_up-hours-1", "_basis-average", "_basis-marginal")
+    expected = []
+    for year in (2024, 2025):
+        names = [f"afrr_{year}_fast{suffix}.csv" for suffix in suffixes]
+        values = [_afrr_on(name, B2)["afrr_value_b2_eur"] if name in AFRR else None
+                  for name in names]
+        assert (np.diff(values[0]) < 0).all() and (np.diff(values[1]) > 0).all(), year
+        assert (values[1] > values[0]).all(), year
+        for conn in values[0].index:
+            expected.append([str(year), conn,
+                             *["not run" if v is None else v[conn] for v in values]])
+    assert len(rows) == len(expected)
+    for cells, want in zip(rows, expected):
+        assert_row(cells, want, f"aFRR sensitivity {want[0]}, {want[1]:g} MW")
+
+
+def test_the_afrr_b3_table_quotes_its_csvs():
+    """Per 30-day window and connection: both rungs' aFRR value, B3's share, the MW it held
+    and the reserve it did not hold. The README says how many gates each window has and that
+    none and no re-plan failed."""
+    _, rows = table("B3's aFRR value on four 30-day windows")
+    expected, gates = [], set()
+    for name in AFRR_DAYS:
+        for conn, r in _afrr_on(name, B3).iterrows():
+            expected.append([window_name(r), conn, r["afrr_value_b2_eur"],
+                             r["afrr_value_b3_eur"], 100 * r["b3_share_of_afrr_value"],
+                             r["afrr_up_mean_mw"], r["afrr_down_mean_mw"],
+                             r["afrr_shortfall_up_mwh"] + r["afrr_shortfall_down_mwh"]])
+            gates.add(int(r["afrr_committed_days"]))
+            assert r["afrr_commit_failures"] == 0 and r["afrr_replan_failures"] == 0
+    assert len(rows) == len(expected)
+    for cells, want in zip(rows, expected):
+        assert_row(cells, want, f"aFRR B3 {want[0]}, {want[1]:g} MW")
+    assert f"It is {gates.pop()} in every window" in prose() and not gates
+
+
+def test_the_afrr_sentences_quote_their_csvs():
+    """The two aFRR key results, the price bases and the one row that holds less than it
+    sold, each figure in its own place."""
+    text = key_results()
+    four = [_afrr_on(name, B2)["afrr_value_b2_eur"] for name in AFRR_FAST]
+    one = [_afrr_on(name.replace(".csv", "_up-hours-1.csv"), B2)["afrr_value_b2_eur"]
+           for name in AFRR_FAST]
+    assert (f"adds to B2 {four[0].min():,.0f} to {four[0].max():,.0f} EUR in 2024 and "
+            f"{four[1].min():,.0f} to {four[1].max():,.0f} EUR in 2025") in text
+    assert (f"With one hour it adds {one[0].min():,.0f} to {one[0].max():,.0f} EUR and "
+            f"{one[1].min():,.0f} to {one[1].max():,.0f} EUR") in text
+    b3 = pd.concat([_afrr_on(name, B3) for name in AFRR_DAYS])
+    shares = 100 * b3["b3_share_of_afrr_value"]
+    assert f"is from {shares.min():.1f} % to {shares.max():.1f} % of B2's" in text
+
+    bid, average, marginal = (
+        _afrr_on(f"afrr_2025_fast{suffix}.csv", B2)["afrr_value_b2_eur"][60.0]
+        for suffix in ("", "_basis-average", "_basis-marginal"))
+    assert (f"{bid:,.0f} EUR on the bid prices, {average:,.0f} EUR if paid the realised average "
+            f"and {marginal:,.0f} EUR if paid the marginal") in prose()
+    short = b3[b3["afrr_shortfall_up_mwh"] + b3["afrr_shortfall_down_mwh"] > 0]
+    assert len(short) == 1 and short["afrr_shortfall_up_mwh"].iloc[0] == 0
+    r = short.iloc[0]
+    assert (f"at {short.index[0]:.0f} MW, {window_name(r)}, B3 misses "
+            f"{r['afrr_shortfall_down_mwh']:.2f} MWh of negative reserve, which costs "
+            f"{r['afrr_shortfall_cost_eur']:,.0f} EUR in penalty and "
+            f"{r['afrr_capacity_cut_eur']:,.0f} EUR of capacity payment") in prose()

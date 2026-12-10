@@ -3,16 +3,16 @@
 **Dispatch of a co-located wind, PV and battery plant behind one grid connection in Germany,
 under EEG direct marketing and the negative-price rule of each plant vintage. Evaluated on a
 benchmark ladder from B0 (no battery) to B3 (rolling MPC), whose optimisers are linear
-programs solved with PuLP and CBC, on Energy-Charts data for the calendar years 2024 and
-2025.**
+programs solved with PuLP and CBC (with aFRR, B3's bidding plan is mixed-integer), on
+Energy-Charts data for the calendar years 2024 and 2025.**
 
 | | |
 |---|---|
-| **Status** | Ladder B0 to B3 implemented and evaluated; the project stops at B3, on purpose (below). 311 tests, all offline |
+| **Status** | Ladder B0 to B3 implemented and evaluated, with and without aFRR capacity; the project stops at B3, on purpose (below). 316 tests, all offline |
 | **Method** | B0 no battery · B1 rule-based storage · B2 perfect-foresight LP · B3 rolling LP-MPC on synthetic forecasts |
 | **Asset** | 50 MW onshore wind + 30 MWp PV + a 20 MW / 40 MWh battery behind a 60 MW connection; not a real site |
-| **Markets** | Day-ahead price and the EEG market premium, computed per technology and paid as one blended plant rate. Not modelled: intraday trading, a day-ahead schedule settled at reBAP, redispatch. aFRR is not built yet: its settings in `MarketConfig` are inert |
-| **Data** | National wind and solar generation, installed capacity and day-ahead prices from Energy-Charts (CC BY 4.0) |
+| **Markets** | Day-ahead price and the EEG market premium, computed per technology and paid as one blended plant rate. Not modelled: intraday trading, a day-ahead schedule settled at reBAP, redispatch. aFRR capacity reserved by the battery (0.6), without activation |
+| **Data** | National wind and solar generation, installed capacity and day-ahead prices from Energy-Charts (CC BY 4.0); aFRR capacity results from regelleistung.net |
 | **Resolution** | 15 min |
 
 > **Project 02 stops at B3, on purpose.** A learned policy is worth training where a rolling
@@ -78,14 +78,21 @@ B2 knows prices and generation in advance, so its figures are upper bounds.
 - **The blended premium rate understates what a rule removes.** Paid per technology, as the
   law pays, B0 at the default plant loses 144,001 EUR to that rule in 2024 and 128,693 EUR in
   2025; the blended rate, which every table settles on, takes 116,439 and 62,232 EUR.
+- **aFRR capacity**, reserved by the battery without activation, adds to B2 580,417 to
+  624,699 EUR in 2024 and 1,002,733 to 1,041,938 EUR in 2025 across the
+  three connections, with four hours of energy behind positive reserve and on the bid prices.
+  With one hour it adds 857,478 to 1,172,653 EUR and 1,293,245 to
+  1,699,922 EUR, and then rises with the connection instead of falling.
+- **B3's aFRR value** is from 52.9 % to 75.6 % of B2's over the four 30-day
+  windows and three connections, on one draw of its forecast errors.
 - **No row of any table** breaks a plant limit, settles any imbalance or buys grid energy:
   each is 0 in every row.
 
 ### Reproduce
 
 ```bash
-pip install -e ".[dev]" && python -m pytest tests/ -q   # 311 tests, offline
-python -m hybrid.cli report                     # every table below, in series: about an hour
+pip install -e ".[dev]" && python -m pytest tests/ -q   # 316 tests, offline
+python -m hybrid.cli report                     # every table below, in series: about 80 minutes
 python -m hybrid.cli report --only sizing_2024  # one table, by the name of its CSV
 ```
 
@@ -93,8 +100,8 @@ python -m hybrid.cli report --only sizing_2024  # one table, by the name of its 
 tables it writes [`window_stats.csv`](reports/window_stats.csv) (per window: prices,
 generation and whether the connection binds) and [`run_meta.csv`](reports/run_meta.csv) (per
 table: commit, versions, input hashes, sources and wall time). The data come from
-Energy-Charts through the repository's `datakit`, which caches every response; no key is
-needed.
+Energy-Charts through the repository's `datakit`, which caches every response; the aFRR
+results files come from regelleistung.net into the same cache; no key is needed.
 
 How each table is made (the commands `report` ran, as `run_meta.csv` records them):
 
@@ -143,11 +150,11 @@ Windows of the tables ([`window_stats.csv`](reports/window_stats.csv)):
 |---|---:|---:|---:|---:|---:|---:|---:|
 | calendar year 2024 | 35,136 | 78.51 | 1,828 | 42.5 | 0.531 | 60 | 0 |
 | calendar year 2025 | 35,040 | 89.32 | 2,299 | 38.3 | 0.479 | 60 | 0 |
+| 1 to 30 January 2024 | 2,880 | 76.59 | 64 | 40.0 | 0.500 | 60 | 0 |
+| 1 to 30 July 2024 | 2,880 | 67.31 | 324 | 28.5 | 0.356 | 60 | 0 |
 | 1 to 30 January 2025 | 2,880 | 113.24 | 56 | 35.3 | 0.442 | 60 | 0 |
 | 1 to 30 July 2025 | 2,880 | 87.87 | 48 | 25.4 | 0.318 | 60 | 0 |
 | 3 synthetic days | 288 | 70.14 | 2 | 79.9 | 0.999 | 40 | 183 |
-| 1 to 30 January 2024 | 2,880 | 76.59 | 64 | 40.0 | 0.500 | 60 | 0 |
-| 1 to 30 July 2024 | 2,880 | 67.31 | 324 | 28.5 | 0.356 | 60 | 0 |
 
 ### 0.1 Connection size: the battery and curtailing at low prices (RQ2)
 
@@ -368,7 +375,109 @@ Under perfect forecasts and without a terminal value, B3 matches B2. With the li
 value B3 falls below B1, and it ends the window holding energy it never sells. That is why
 the terminal value is off by default (`baselines.default_terminal_price`).
 
-### 0.6 Defects the ladder invariant caught
+### 0.6 aFRR capacity reserved by the battery (RQ5)
+
+**What is modelled** (`reserve.py`, `afrr_rungs.py`). The battery sells capacity in the 12
+daily 4-hour products of the aFRR capacity market, positive and negative, **without
+activation**: no balancing energy is called, paid or taken from the store. The auction pays as
+bid. A bid is the same product's German average of the day before, and it is accepted at or
+below the realised German marginal; counting a bid equal to the marginal as accepted is an
+assumption, as equal bids are settled by lot (MfRRA § 20 (8)). The battery is taken not to
+move the marginal. B2, with perfect foresight, reserves continuous MW without the floor below,
+and its rounding bound says at most how much capacity revenue those two relaxations
+overstate. B3 bids whole MW at 09:00 for the next day, learns at 09:30 which bids were
+accepted, and is paid those. It has no bid for a window's first day, so on the bid prices
+nothing is paid for that day. While a product is reserved, the battery keeps four hours of the
+positive MW in store and room for one hour of the negative MW, and for B3 at least 15 minutes
+of its 20 MW in each reserved direction. Positive reserve keeps headroom on the connection,
+and the plant keeps exporting at least the negative reservation, so that a call would never
+draw from the grid. B3 plans what its reservations rest on with generation derated by 30 %,
+two of its forecast errors. A product that falls short is charged on its largest
+shortfall, for all its hours: that capacity payment is taken back, and each such MWh costs
+10,000 EUR on top.
+
+B0 and B1 reserve nothing, so aFRR changes neither. A rung's **aFRR value** is its net revenue
+with aFRR less without, on the same window and the same forecasts. The connections are 20, 30
+and 60 MW. The mean MW are time-weighted: the mean over the window's quarter-hours, so a
+product counts by its length, and the first day counts with what was held on it, which is
+nothing on the bid prices.
+
+**The accepted share** below is the bid rule's, not a rung's: over the window's products after
+its first day, the share whose bid price is at or below the realised marginal. It does not
+depend on how many MW anyone offered.
+
+aFRR capacity prices by window, the realised German average over its products ([`afrr_2024_fast.csv`](reports/afrr_2024_fast.csv), [`afrr_2024-01-01_30d.csv`](reports/afrr_2024-01-01_30d.csv), [`afrr_2024-07-01_30d.csv`](reports/afrr_2024-07-01_30d.csv), [`afrr_2025_fast.csv`](reports/afrr_2025_fast.csv), [`afrr_2025-01-01_30d.csv`](reports/afrr_2025-01-01_30d.csv), [`afrr_2025-07-01_30d.csv`](reports/afrr_2025-07-01_30d.csv)):
+
+| Window, Berlin time | Positive: mean EUR/MW/h | Negative: mean EUR/MW/h | Positive: median EUR/MW/h | Negative: median EUR/MW/h | Positive: bid rule accepted | Negative: bid rule accepted |
+|---|---:|---:|---:|---:|---:|---:|
+| calendar year 2024 | 13.14 | 10.84 | 9.86 | 5.34 | 69.1 % | 66.3 % |
+| 1 to 30 January 2024 | 6.26 | 6.41 | 4.71 | 4.81 | 74.7 % | 55.2 % |
+| 1 to 30 July 2024 | 15.89 | 15.36 | 14.00 | 10.63 | 67.8 % | 74.1 % |
+| calendar year 2025 | 17.96 | 15.65 | 12.32 | 4.42 | 59.8 % | 71.6 % |
+| 1 to 30 January 2025 | 12.60 | 4.89 | 7.69 | 2.95 | 66.7 % | 68.4 % |
+| 1 to 30 July 2025 | 14.59 | 16.03 | 11.51 | 5.00 | 58.0 % | 74.7 % |
+
+aFRR capacity in B2, calendar years, four hours up, on the bid prices ([`afrr_2024_fast.csv`](reports/afrr_2024_fast.csv), [`afrr_2025_fast.csv`](reports/afrr_2025_fast.csv)):
+
+| Year | Connection MW | B2 without aFRR EUR | B2's aFRR value EUR | Capacity paid EUR | Mean positive MW | Mean negative MW | Rounding bound EUR |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 2024 | 20 | 8,563,383 | 624,699 | 868,912 | 1.61 | 6.61 | 54,575 |
+| 2024 | 30 | 9,060,170 | 591,888 | 843,738 | 1.89 | 5.80 | 43,889 |
+| 2024 | 60 | 9,141,626 | 580,417 | 834,259 | 1.97 | 5.56 | 43,149 |
+| 2025 | 20 | 8,770,817 | 1,041,938 | 1,392,051 | 1.38 | 6.52 | 83,166 |
+| 2025 | 30 | 9,089,571 | 1,018,439 | 1,387,346 | 1.60 | 5.71 | 64,931 |
+| 2025 | 60 | 9,134,605 | 1,002,733 | 1,380,123 | 1.62 | 5.50 | 63,785 |
+
+B2's aFRR value by energy band and price basis, calendar years ([`afrr_2024_fast.csv`](reports/afrr_2024_fast.csv), [`afrr_2025_fast.csv`](reports/afrr_2025_fast.csv), [`afrr_2024_fast_up-hours-1.csv`](reports/afrr_2024_fast_up-hours-1.csv), [`afrr_2025_fast_up-hours-1.csv`](reports/afrr_2025_fast_up-hours-1.csv), [`afrr_2025_fast_basis-average.csv`](reports/afrr_2025_fast_basis-average.csv), [`afrr_2025_fast_basis-marginal.csv`](reports/afrr_2025_fast_basis-marginal.csv)):
+
+| Year | Connection MW | 4 hours up, bid EUR | 1 hour up, bid EUR | 4 hours up, average EUR | 4 hours up, marginal EUR |
+|---|---:|---:|---:|---:|---:|
+| 2024 | 20 | 624,699 | 857,478 | not run | not run |
+| 2024 | 30 | 591,888 | 1,081,122 | not run | not run |
+| 2024 | 60 | 580,417 | 1,172,653 | not run | not run |
+| 2025 | 20 | 1,041,938 | 1,293,245 | 1,764,761 | 3,411,157 |
+| 2025 | 30 | 1,018,439 | 1,591,034 | 1,760,337 | 3,436,587 |
+| 2025 | 60 | 1,002,733 | 1,699,922 | 1,743,371 | 3,416,451 |
+
+**The energy band decides how the value moves with the connection.** With four hours of energy
+behind positive reserve, B2's aFRR value falls with each wider connection in both years. With
+one hour it is larger and rises with each wider connection. Four hours is the default, because
+without grid charging the model has no storage management that would secure four hours of
+positive delivery with less energy in store; one hour is a sensitivity that needs such a
+concept. What is paid matters as much: in 2025 at 60 MW, B2's aFRR value is
+1,002,733 EUR on the bid prices, 1,743,371 EUR if paid the realised
+average and 3,416,451 EUR if paid the marginal. The last two need prices
+nobody knows when bidding, so only B2 runs on them.
+
+B3's aFRR value on four 30-day windows ([`afrr_2024-01-01_30d.csv`](reports/afrr_2024-01-01_30d.csv), [`afrr_2024-07-01_30d.csv`](reports/afrr_2024-07-01_30d.csv), [`afrr_2025-01-01_30d.csv`](reports/afrr_2025-01-01_30d.csv), [`afrr_2025-07-01_30d.csv`](reports/afrr_2025-07-01_30d.csv)):
+
+| Window, Berlin time | Connection MW | B2's aFRR value EUR | B3's aFRR value EUR | B3's share of B2's | B3 mean positive MW | B3 mean negative MW | B3 reserve not held MWh |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 to 30 January 2024 | 20 | 36,621 | 20,983 | 57.3 % | 1.19 | 6.63 | 0.55 |
+| 1 to 30 January 2024 | 30 | 33,520 | 22,495 | 67.1 % | 1.81 | 5.83 | 0.00 |
+| 1 to 30 January 2024 | 60 | 30,766 | 23,246 | 75.6 % | 2.14 | 5.41 | 0.00 |
+| 1 to 30 July 2024 | 20 | 62,925 | 40,535 | 64.4 % | 1.57 | 3.09 | 0.00 |
+| 1 to 30 July 2024 | 30 | 62,841 | 40,969 | 65.2 % | 1.71 | 2.72 | 0.00 |
+| 1 to 30 July 2024 | 60 | 62,786 | 41,079 | 65.4 % | 1.71 | 2.69 | 0.00 |
+| 1 to 30 January 2025 | 20 | 26,324 | 13,922 | 52.9 % | 1.32 | 5.08 | 0.00 |
+| 1 to 30 January 2025 | 30 | 23,643 | 12,563 | 53.1 % | 1.75 | 3.53 | 0.00 |
+| 1 to 30 January 2025 | 60 | 21,309 | 11,549 | 54.2 % | 1.78 | 2.42 | 0.00 |
+| 1 to 30 July 2025 | 20 | 89,052 | 52,887 | 59.4 % | 1.99 | 3.03 | 0.00 |
+| 1 to 30 July 2025 | 30 | 89,314 | 54,934 | 61.5 % | 2.23 | 2.89 | 0.00 |
+| 1 to 30 July 2025 | 60 | 89,241 | 55,146 | 61.8 % | 2.24 | 2.83 | 0.00 |
+
+B3 recovers a part of B2's aFRR value, on one draw of its forecast errors (seed 0); no other
+seed was run with aFRR. In these tables `afrr_committed_days` counts gates, one per day after
+the window's first, each counted whether or not its plan was solved and whether it bid any MW;
+a failed gate would be included. It is 29 in every window, and no gate and no re-plan failed.
+One row holds less than it sold: at 20 MW, 1 to 30 January 2024, B3 misses 0.55
+MWh of negative reserve, which costs 5,478 EUR in penalty and
+10 EUR of capacity payment, both inside its aFRR value.
+
+These values are for capacity alone. What activation would earn, and what it would do to the
+stored energy, is not modelled.
+
+### 0.7 Defects the ladder invariant caught
 
 No rung may beat B2, perfect foresight, on revenue before imbalance, beyond the solver's
 rounding (`ladder_tolerance_eur` in every table). `baselines.run_ladder` raises otherwise.
@@ -460,7 +569,7 @@ publishable and reproducible from open sources.
 | **Redispatch 2.0** (`§§ 13a, 14c EnWG`) | **Not modelled:** no command applies an order; its settings in `MarketConfig` are inert |
 | **Grid connection capacity** | The plant's export limit (`PlantConfig.conn_mw`, 60 MW), enforced in every quarter-hour; `sizing` sweeps it from 20 to 60 MW |
 | **Imbalance settlement / reBAP** | `market.settle` prices a deviation from a committed schedule at reBAP, but no rung commits a schedule, so imbalance is 0 in every table. The reBAP series is synthetic |
-| **Balancing markets** | aFRR participation by the battery is **not built yet**: its settings in `MarketConfig` are inert, and no command reads them |
+| **Balancing markets** | aFRR capacity reserved by the battery in the 4-hour products, off by default and switched on by the `afrr` command (0.6). **Not modelled:** activation and the balancing energy market, FCR and mFRR |
 | **Storage regulatory treatment** | `PlantConfig.grid_charging_allowed` is off in every table. With it on, the LP still cannot buy from the grid, because its export stays at or above 0, and `run_ladder` refuses a run in which a rung charged grid energy while a premium is paid. **Not modelled** |
 
 ---
@@ -477,6 +586,7 @@ publishable and reproducible from open sources.
   paid as one blended plant rate, with the negative-price rule of each vintage.
 - Curtailment split by cause: chosen, an economic decision, and forced by the connection.
 - A connection-capacity sweep at a fixed battery.
+- aFRR capacity reserved by the battery, without activation, in B2 and B3 (0.6).
 
 ### Not built
 
@@ -484,7 +594,7 @@ publishable and reproducible from open sources.
 - Wind power curves, a wake model, and a PV and inverter model such as `pvlib`: generation is
   a national capacity factor times the rating.
 - A day-ahead schedule, intraday trading and imbalance exposure.
-- Redispatch orders, and aFRR participation, whose settings are inert.
+- Redispatch orders, and aFRR activation.
 - A battery size sweep.
 
 ### Out of scope
@@ -524,7 +634,7 @@ publishable and reproducible from open sources.
 | RQ2 | What is the optimal connection-capacity ratio? | H2: Well below the sum of nameplates, with the optimum shifting **upward** as the negative-price rule tightens (curtailment becomes cheap, so firm export capacity is worth less) | Not tested: B2's revenue and the battery's own value rise with the connection at every step (0.1), but no cost is modelled, and the sweep runs under one rule only |
 | RQ3 | Does a learned policy beat rolling MPC? | H3: Yes, modestly, and specifically in high-forecast-error periods, by managing imbalance-tail risk that a point-forecast MPC ignores | Future work, once every rung commits a day-ahead schedule settled at reBAP (note at the top) |
 | RQ4 | What does the tightened negative-price rule cost a new plant relative to an old one? | H4: Material, and partly recoverable by storage; quantifying "partly" is the deliverable | Measured by vintage (0.3), at the blended premium rate, which understates what each rule removes from B0 by 4 % to 107 %. B2 loses less than B0, but how much storage and curtailing recover is not established, and curtailing is not split from the battery |
-| RQ5 | Is aFRR participation worth it for the battery? | H5: Only when the connection is not the binding constraint; where curtailment risk is high, reserved headroom is too expensive | Not testable: aFRR is not built yet, and its settings are inert |
+| RQ5 | Is aFRR participation worth it for the battery? | H5: Only when the connection is not the binding constraint; where curtailment risk is high, reserved headroom is too expensive | Measured for capacity only (0.6). aFRR adds revenue at 20, 30 and 60 MW. With four hours of energy behind positive reserve its value is highest at 20 MW, against H5; with one hour it is highest at 60 MW |
 
 ---
 
@@ -568,8 +678,9 @@ flowchart TB
 ```
 
 Not built: NWP-driven generation, a forecast layer, intraday prices, a day-ahead schedule
-(the reBAP settlement is built, but settles nothing without one), redispatch orders, aFRR (its
-settings are inert) and a learned policy.
+(the reBAP settlement is built, but settles nothing without one), redispatch orders, aFRR
+activation and a learned policy. The diagram leaves out aFRR capacity, whose prices enter B2
+and B3 only (0.6).
 
 ---
 
@@ -587,6 +698,8 @@ off.
 ### 6.2 Linear program (B2 / B3)
 
 An LP with no binary variables: with wear priced, charging and discharging at once never pays.
+With aFRR the window gets the reserve terms of 0.6 (`reserve.add_reserve_terms`), and B3's
+09:00 bid plan decides whole MW, so it is a mixed-integer program.
 
 ```
 maximise   Σ_t [ p(t)·e(t) − c_w·(ch(t) + dis(t)) ]·Δt  +  V·soc(T)
@@ -629,15 +742,17 @@ distributional critic or a CVaR objective would target, exist in the model.
 | National solar feed-in to the public grid | PV weight of the market-value proxy | Energy-Charts `public_power` | 15 min |
 | Installed onshore wind and Solar DC fleet | Capacity factors, denominators | Energy-Charts `installed_power` | One value per month |
 | DE-LU day-ahead price | Revenue and market values | Energy-Charts `price` (Bundesnetzagentur, SMARD.de) | Hourly; 15 min from 1 October 2025 |
+| German aFRR capacity prices, average and marginal | aFRR bids, awards and payments (0.6) | regelleistung.net yearly result files, 2024 and 2025 | 4-hour products |
 
-All are under CC BY 4.0 and read through the repository's `datakit`.
+The Energy-Charts series are under CC BY 4.0 and read through the repository's `datakit`.
+regelleistung.net publishes its files without a licence; they are not redistributed here.
 [`reports/SOURCE.md`](reports/SOURCE.md) gives the requests, the credits and a check for
 upstream revisions.
 
 **Not used yet:** NWP and reanalysis (DWD ICON-D2/EU, ERA5), turbine power curves, MaStR plant
 data, intraday prices, real reBAP and the TSOs' published market values (both on
-netztransparenz.de), redispatch measures, balancing capacity prices (aFRR is not built yet)
-and site-level metered generation.
+netztransparenz.de), redispatch measures, balancing energy prices and activation, and
+site-level metered generation.
 
 **Validation against aggregate generation: not implemented.** The capacity factors are the
 national aggregate, so there is nothing independent to validate them against until a
@@ -658,14 +773,16 @@ weather-to-power chain exists.
 
 **KPIs, as built:** net revenue over the window, split into spot revenue, premium, marketing
 fee, wear, imbalance and grid imports (EUR); export and curtailment, chosen and forced (MWh);
-constraint violations, 0 in every row; and B3's share of the gain from B1 to B2. **Not
-implemented:** daily distributions, quantiles and CVaR, an intraday term, an aFRR term (aFRR
-is not built yet, and its settings are inert), and equivalent full cycles.
+constraint violations, 0 in every row; B3's share of the gain from B1 to B2; and with aFRR the
+capacity paid, cut and shortfall penalty, the reserve held and not held, and B3's share of B2's
+aFRR value. **Not implemented:** daily distributions, quantiles and CVaR, an intraday term and
+equivalent full cycles.
 
 **Ablations run:** the connection sweep (0.1), the connection limit's effect (0.2), the
-negative-price rule by vintage (0.3), and B3's forecast error against a terminal value on
-synthetic inputs (0.5). **Not run:** battery size, forecast quality on real data, aFRR (not
-built yet), grid charging (not modelled), the wear cost, and the safety layer on or off.
+negative-price rule by vintage (0.3), B3's forecast error against a terminal value on
+synthetic inputs (0.5), and aFRR on or off, its energy band and its price basis (0.6). **Not
+run:** battery size, forecast quality on real data, aFRR activation, grid charging (not
+modelled), the wear cost, and the safety layer on or off.
 
 ---
 
@@ -691,7 +808,7 @@ built yet), grid charging (not modelled), the wear cost, and the safety layer on
 | WP | Content | Depends on | Output | Status |
 |----|---------|-----------|--------|--------|
 | WP1 | Weather-to-power chain: NWP ingestion, wind and PV conversion, bias correction | none | `src/model`, validation vs. aggregate | Not built; national capacity factors instead |
-| WP2 | Market data pipeline: DA, ID, reBAP, market values, redispatch, balancing | none | `data/processed` | Day-ahead prices and computed market values only |
+| WP2 | Market data pipeline: DA, ID, reBAP, market values, redispatch, balancing | none | `data/processed` | Day-ahead prices, computed market values and aFRR capacity prices only |
 | WP3 | Plant model incl. battery, degradation, point of interconnection | WP1 | `src/model` | Built (`plant.py`), with linear wear only |
 | WP4 | Settlement: EEG premium with the vintage switch, imbalance, redispatch compensation | WP2 | `src/market` | Built (`market.py`) without redispatch; imbalance settles a committed schedule, which no rung has |
 | WP5 | B0 + B1 + **validation gate** against aggregate generation | WP1, WP3, WP4 | Validation report, **gate** | B0 and B1 built; no validation gate |
@@ -710,7 +827,7 @@ built yet), grid charging (not modelled), the wear cost, and the safety layer on
 | **Physical** | 50 MW onshore wind + 30 MWp PV (a DC rating) + a 20 MW / 40 MWh battery behind one 60 MW connection. The battery runs between 5 % and 95 % of its energy at 95 % efficiency each way, starts every window at its minimum, and wears at 3 EUR per MWh of throughput. No grid charging | No power curves, wake losses or inverter clipping: generation is a national factor times the rating. No calendar ageing. Overbuild is (MW wind + MWp PV) / MW connection |
 | **Market** | Price-taker on the DE-LU day-ahead price; the EEG market premium, computed per technology and paid as one blended plant rate, under the negative-price rule of the vintage; a marketing fee of 3 EUR/MWh | No intraday trading and no day-ahead schedule, so no imbalance. No § 51a extension. The market values are computed proxies, and the applicable values are tender ceilings (Limitation 9) |
 | **Data** | Energy-Charts national generation over the national fleet of each month, for 2024 and 2025 | National profiles are smoother than one site, so curtailment is understated |
-| **Regulatory** | The connection as a hard export limit; the § 51 thresholds by vintage, cited to the statute in `market.py` | No redispatch. aFRR is not built yet: its settings are inert |
+| **Regulatory** | The connection as a hard export limit; the § 51 thresholds by vintage, cited to the statute in `market.py` | No redispatch. aFRR as capacity only, under the rules checked for 2024 and 2025 (`afrr_data.RULE_DOCUMENTS`) |
 
 **Limitations, stated plainly:**
 
@@ -743,8 +860,8 @@ built yet), grid charging (not modelled), the wear cost, and the safety layer on
    the 2024 day-ahead price times AR(1). One error series serves every issue time, so the
    error does not grow with lead time. B3 knows the current quarter-hour exactly, and its
    premium mask comes from the true prices.
-6. **The results cover the calendar years 2024 and 2025 only**, and B3 two 30-day windows of
-   2025.
+6. **The results cover the calendar years 2024 and 2025 only.** B3 runs on 30-day windows:
+   two of 2025 without aFRR, and two of 2024 and two of 2025 in the aFRR tables.
 7. **B2 is perfect foresight**, so its figures, the battery's value included, are upper
    bounds.
 8. **No cost is modelled** for the connection, the battery, or wear beyond the linear rate, so
@@ -756,6 +873,9 @@ built yet), grid charging (not modelled), the wear cost, and the safety layer on
    1, at a site that yields less than the reference site, a plant awarded near the ceiling
    gets a higher applicable value, and so a higher wind premium, than here. The recent
    vintage's results, in 0.3 and in every other table, rest on these two values.
+10. **aFRR is capacity without activation** (0.6). No balancing energy is paid or drawn, the
+    bid is a fixed rule and not an optimised price, and B3's aFRR value rests on one forecast
+    seed.
 
 ### Operational risks and mitigations
 
@@ -782,6 +902,9 @@ src/hybrid/
   config.py      plant, market and run settings
   data.py        Energy-Charts capacity factors and prices, through datakit
   market.py      market values, premium, negative-price rule, settlement
+  afrr_data.py   regelleistung.net's aFRR capacity results, mapped onto a window
+  reserve.py     the aFRR capacity model: payments, shortfall and the LP's reserve terms
+  afrr_rungs.py  B2 and B3 with aFRR
   plant.py       plant physics and safety layer
   baselines.py   B0, B1, B2, B2 no battery and B3; the ladder and its invariant
   synthetic.py   the portfolio showcase's synthetic demo inputs
@@ -816,6 +939,9 @@ tests/           offline tests, the README's results included
 - Energy-Charts (Fraunhofer ISE), <https://api.energy-charts.info>, CC BY 4.0; the day-ahead
   prices are credited to Bundesnetzagentur | SMARD.de.
 - netztransparenz.de: the TSOs' published market values and reBAP, not loaded yet.
+- aFRR: the yearly capacity result files of <https://www.regelleistung.net>, the MfRRA, the
+  prequalification conditions for FCR, aFRR and mFRR, and BNetzA BK6-15-158 and BK6-23-333
+  (`afrr_data.RULE_DOCUMENTS` gives versions and dates).
 - For the planned weather-to-power chain: Marktstammdatenregister, `pvlib`, open turbine
   power-curve databases, DWD ICON model documentation.
 - The hybrid/co-located plant dispatch literature, against which the contribution here is the

@@ -2045,7 +2045,7 @@
       <div class="sec-header">
         <h2 class="sec-title"><span class="sec-num-badge">02</span> Utility Hybrid Wind+PV+BESS Plant Dispatch</h2>
         <p class="sec-summary">
-          A co-located plant of <strong>50 MW onshore wind</strong>, <strong>30 MWp PV</strong> and a <strong>20 MW / 40 MWh battery</strong> behind one <strong>60 MW grid connection</strong> in Germany; it is not a real site. The plant earns the <strong>day-ahead price</strong> plus the <strong>EEG market premium</strong>, computed per technology and paid as one blended rate, under the <strong>EEG §51 negative-price rule</strong> of each plant vintage. A benchmark ladder from B0 (no battery) to B3 (a rolling LP-MPC), whose optimisers are linear programs solved with PuLP and CBC, runs on Energy-Charts national wind and solar generation and day-ahead prices: B0 to B2 over the calendar years 2024 and 2025, and B3 on two 30-day windows of 2025.
+          A co-located plant of <strong>50 MW onshore wind</strong>, <strong>30 MWp PV</strong> and a <strong>20 MW / 40 MWh battery</strong> behind one <strong>60 MW grid connection</strong> in Germany; it is not a real site. The plant earns the <strong>day-ahead price</strong> plus the <strong>EEG market premium</strong>, computed per technology and paid as one blended rate, under the <strong>EEG §51 negative-price rule</strong> of each plant vintage. A benchmark ladder from B0 (no battery) to B3 (a rolling LP-MPC), whose optimisers are linear programs solved with PuLP and CBC (with aFRR, B3's bidding plan is mixed-integer), runs on Energy-Charts national wind and solar generation and day-ahead prices: B0 to B2 over the calendar years 2024 and 2025, and B3 on two 30-day windows of 2025.
         </p>
         <div class="topology-strip">
           <span class="topo-node accent">50 MW Wind + 30 MWp PV (National Profiles)</span>
@@ -2126,7 +2126,7 @@
             <!-- Tab 1: Formulation & Physics -->
             <div id="p02-pane-form" class="proj-pane active">
               <h4>Linear Program, Plant Model and Settlement</h4>
-              <p>B2 and B3 solve one linear program with no binary variables: with wear priced, charging and discharging at once never pays. It maximises revenue over the quarter-hours (&Delta;t = 0.25 h) of the window, or of B3's horizon, at an effective price that adds the market premium only where it is payable:</p>
+              <p>B2 and B3 solve one linear program with no binary variables: with wear priced, charging and discharging at once never pays. With aFRR it gains reserve constraints, and B3's 09:00 bid plan, which decides whole MW, is mixed-integer. It maximises revenue over the quarter-hours (&Delta;t = 0.25 h) of the window, or of B3's horizon, at an effective price that adds the market premium only where it is payable:</p>
               <div class="formula-box">max &Sigma;<sub>t</sub> [ p<sub>t</sub> &middot; e<sub>t</sub> - c<sub>w</sub> &middot; (ch<sub>t</sub> + dis<sub>t</sub>) ] &Delta;t,   p<sub>t</sub> = &lambda;<sub>t</sub><sup>DA</sup> + MP<sub>t</sub> &middot; 1[premium payable in t] - fee</div>
               <p>subject to, in every quarter-hour t:</p>
               <div class="formula-box">g<sub>t</sub> &le; G<sub>t</sub><sup>wind</sup> + G<sub>t</sub><sup>pv</sup>,   e<sub>t</sub> = g<sub>t</sub> + dis<sub>t</sub> - ch<sub>t</sub>,   0 &le; e<sub>t</sub> &le; 60 MW,   ch<sub>t</sub> &le; g<sub>t</sub> (no grid charging)</div>
@@ -2140,7 +2140,8 @@
               <p>Under EEG direct marketing the law pays each technology max(0, applicable value - market value) on its own export, wherever the premium is payable: against the monthly market value for plants commissioned or awarded before 2023, against the annual value from 2023 on (EEG 2023 Anlage 1 Nr. 2). The model pays the plant one blended rate per period, the two premiums weighted by its own available generation. The market values are computed proxies, the day-ahead price weighted by national feed-in; the values the TSOs publish, which the premium is legally settled on, are not loaded. The default plant takes the Bundesnetzagentur's ceilings for the 2025 tenders, 73.5 EUR/MWh for wind and 68.0 for PV, not an award, and is paid against the annual value.</p>
               <p><strong>EEG §51, as implemented by vintage:</strong> no rule before 2016; six hours (2016-2020) or four hours (2021-2022) of negative prices remove the premium for the whole run; for the vintage from 2023 to 24 February 2025 the threshold falls by calendar year, three hours in 2024 and 2025; from 25 February 2025 (Solarspitzengesetz) the premium goes in every negative period. Runs are counted in calendar hours, and an hour counts as negative when the mean of its quarter-hour prices is negative. Not modelled: the §51a extension of the support period and the small-plant exemptions.</p>
               <p><strong>Result:</strong> every tightening of the rule lowers B0's revenue and raises the energy B2 chooses to curtail, for both vintages in both years. Under the rule of the newest plants, a counterfactual before 25 February 2025, B2 curtails 6,715 MWh in 2024 and 8,154 MWh in 2025 at the default plant. Paid per technology, as the law pays, B0 loses 144,001 EUR of premium to that rule in 2024 and 128,693 EUR in 2025; the blended rate, which every table settles on, takes 116,439 and 62,232 EUR, so it understates what a rule removes. Sources: <code>reports/negprice_2024.csv</code> and <code>reports/negprice_2025.csv</code>.</p>
-              <p><strong>Not modelled:</strong> intraday trading, a day-ahead schedule settled at reBAP, and Redispatch 2.0. aFRR participation by the battery is not built yet: its settings in <code>MarketConfig</code> are inert.</p>
+              <p><strong>Not modelled:</strong> intraday trading, a day-ahead schedule settled at reBAP, Redispatch 2.0, aFRR activation and the balancing energy market, FCR and mFRR.</p>
+              <p><strong>aFRR capacity:</strong> the battery can reserve capacity in the 4-hour products (the <code>afrr</code> command, off by default); the table below shows what it adds.</p>
             </div>
 
             <!-- Tab 3: Invariant Guards -->
@@ -2168,7 +2169,7 @@
             <button class="btn-copy" onclick="copyDynamicText('p02-cli-text')">Copy Command</button>
           </div>
           <p style="font-size: 0.76rem; color: var(--text-muted); line-height: 1.5; margin-top: 8px;">
-            Prints the connection sweep of 2024: the battery's own value and the value of curtailing at low prices by connection size, as in <code>reports/sizing_2024.csv</code>; add <code>--out PATH</code> to write the CSV. Install the project first, with <code>pip install -e ".[dev]"</code> in its folder. The data come from Energy-Charts through the repository's <code>datakit</code>, which caches every response; no key is needed, but on a fresh clone the first run downloads the year's data. The run takes minutes: <code>reports/run_meta.csv</code> records 126 s for it, on a laptop shared with fourteen other runs. <code>python -m hybrid.cli report</code> reruns every published table into <code>reports/</code>, in series in about an hour.
+            Prints the connection sweep of 2024: the battery's own value and the value of curtailing at low prices by connection size, as in <code>reports/sizing_2024.csv</code>; add <code>--out PATH</code> to write the CSV. Install the project first, with <code>pip install -e ".[dev]"</code> in its folder. The data come from Energy-Charts through the repository's <code>datakit</code>, which caches every response; no key is needed, but on a fresh clone the first run downloads the year's data. The run takes minutes: <code>reports/run_meta.csv</code> records 126 s for it, on a laptop shared with fourteen other runs. <code>python -m hybrid.cli report</code> reruns every published table into <code>reports/</code>, in series in about 80 minutes.
           </p>
         </div>
       </div>
@@ -2197,6 +2198,31 @@
         </div>
         <p style="font-size: 0.76rem; color: var(--text-muted); line-height: 1.5; margin-top: 12px;">
           <code>sizing</code> sweeps the connection from 20 to 60 MW over each calendar year with the plant and the battery fixed, under the negative-price rule of the newest plants and the default plant's annual premium. Overbuild is the installed 80 MW over the connection. The battery's own value is B2 minus B2 without a battery; curtailing at low prices is B2 without a battery minus B0, and needs no battery. The two add up to B2 minus B0. Both come from perfect foresight, so they are upper bounds, and both are revenue: no cost is modelled for the connection or the battery, so the table shows no optimum. The battery's own value rises with every step of connection size in both years, because a tight connection holds back the battery's discharge along with the plant's export, and that costs more than the spill it lets the battery store is worth. The plant's generation reaches 42.5 MW at most in 2024 and 38.3 MW in 2025, so the 60 MW connection never binds. Wind and PV are national capacity factors, far smoother than one site, which is why the sweep runs down to 20 MW; on site-level data curtailment would be larger. Sources in the P02 folder: <code>reports/sizing_2024.csv</code> and <code>reports/sizing_2025.csv</code>, columns <code>battery_value_eur</code> and <code>chosen_curtailment_value_eur</code>; the peaks from <code>reports/window_stats.csv</code>.
+        </p>
+      </div>
+
+      <!-- Project 02 aFRR capacity, copied from the committed afrr tables -->
+      <div class="project-sim-card">
+        <div class="sim-header-row">
+          <div class="sim-card-title">
+            <span>aFRR Capacity: What It Adds to B2, by Connection and Energy Band</span>
+          </div>
+          <span class="sim-card-badge">Static table from the committed CSVs</span>
+        </div>
+        <div style="overflow-x: auto;">
+          <table class="ladder-tbl">
+            <thead>
+              <tr><th>Connection</th><th>2024: 4 h up</th><th>2024: 1 h up</th><th>2025: 4 h up</th><th>2025: 1 h up</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>20 MW</td><td>624,699 EUR</td><td>857,478 EUR</td><td>1,041,938 EUR</td><td>1,293,245 EUR</td></tr>
+              <tr><td>30 MW</td><td>591,888 EUR</td><td>1,081,122 EUR</td><td>1,018,439 EUR</td><td>1,591,034 EUR</td></tr>
+              <tr><td>60 MW (as built)</td><td>580,417 EUR</td><td>1,172,653 EUR</td><td>1,002,733 EUR</td><td>1,699,922 EUR</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size: 0.76rem; color: var(--text-muted); line-height: 1.5; margin-top: 12px;">
+          B2's net revenue with aFRR capacity less without, over each calendar year. Capacity only: no activation is modelled. The battery bids in the 4-hour products, positive and negative, at the same product's German average of the day before, and a bid is accepted at or below the realised German marginal. "Up" is the energy kept behind positive reserve: 4 hours is the default, 1 hour is a sensitivity that needs a storage management concept the model does not have. With 4 hours the value falls with each wider connection; with 1 hour it rises. B2 knows prices, generation and awards in advance and reserves continuous MW, so these are upper bounds. B3, the rolling MPC, which bids whole MW at 09:00 for the next day, reaches from 52.9% to 75.6% of B2's aFRR value over 30-day windows (January and July of 2024 and 2025) at the three connections; at 60 MW it reaches 75.6%, 65.4%, 54.2% and 61.8% in the order January 2024, July 2024, January 2025, July 2025. These B3 figures rest on one draw of its forecast errors. In one run, 20 MW in January 2024, B3 does not hold 0.55 MWh of negative reserve and pays 5,478 EUR in penalty, which its value includes. Sources in the P02 folder: <code>reports/afrr_*.csv</code>.
         </p>
       </div>
     </section>
