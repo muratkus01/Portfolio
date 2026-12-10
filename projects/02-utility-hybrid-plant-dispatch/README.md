@@ -120,6 +120,10 @@ How each table is made (the commands `report` ran, as `run_meta.csv` records the
 | [`afrr_2025-07-01_30d.csv`](reports/afrr_2025-07-01_30d.csv) | 1 to 30 July 2025 | `python -m hybrid.cli afrr --year 2025 --start 07-01 --days 30` |
 | [`afrr_2024-01-01_30d.csv`](reports/afrr_2024-01-01_30d.csv) | 1 to 30 January 2024 | `python -m hybrid.cli afrr --year 2024 --start 01-01 --days 30` |
 | [`afrr_2024-07-01_30d.csv`](reports/afrr_2024-07-01_30d.csv) | 1 to 30 July 2024 | `python -m hybrid.cli afrr --year 2024 --start 07-01 --days 30` |
+| [`ladder_2025-01-01_30d_seed-1.csv`](reports/ladder_2025-01-01_30d_seed-1.csv) | 1 to 30 January 2025 | `python -m hybrid.cli ladder --year 2025 --start 01-01 --days 30 --seed 1` |
+| [`ladder_2025-01-01_30d_seed-2.csv`](reports/ladder_2025-01-01_30d_seed-2.csv) | 1 to 30 January 2025 | `python -m hybrid.cli ladder --year 2025 --start 01-01 --days 30 --seed 2` |
+| [`ladder_2025-07-01_30d_seed-1.csv`](reports/ladder_2025-07-01_30d_seed-1.csv) | 1 to 30 July 2025 | `python -m hybrid.cli ladder --year 2025 --start 07-01 --days 30 --seed 1` |
+| [`ladder_2025-07-01_30d_seed-2.csv`](reports/ladder_2025-07-01_30d_seed-2.csv) | 1 to 30 July 2025 | `python -m hybrid.cli ladder --year 2025 --start 07-01 --days 30 --seed 2` |
 
 A calendar year runs from midnight on 1 January to midnight on the next 1 January, Berlin
 time. The ladder tables also read 2024: B3's price-forecast error is sized on the 2024

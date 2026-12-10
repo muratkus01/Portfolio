@@ -146,8 +146,9 @@ grid charging is off.
 | `afrr_2024_fast_up-hours-1.csv`, `afrr_2025_fast_up-hours-1.csv` | 18 each | the same, keeping 1 hour of energy for positive reserve |
 | `afrr_2025_fast_basis-average.csv`, `afrr_2025_fast_basis-marginal.csv` | 18 each | the same as `afrr_2025_fast.csv`, with B2 paid the realised German average or marginal capacity price instead of its bids |
 | `afrr_2025-01-01_30d.csv`, `afrr_2025-07-01_30d.csv`, `afrr_2024-01-01_30d.csv`, `afrr_2024-07-01_30d.csv` | 24 each | one rung, B0 to B3, at one connection without aFRR capacity or with it; B3 bids each product at the German average price it cleared at the day before and is paid its accepted bids, and its rows add its aFRR value and its share of B2's |
+| `ladder_2025-01-01_30d_seed-1.csv`, `ladder_2025-01-01_30d_seed-2.csv`, `ladder_2025-07-01_30d_seed-1.csv`, `ladder_2025-07-01_30d_seed-2.csv` | 4 each | the same as the two ladder tables, with B3's forecast errors drawn from seed 1 or 2 instead of 0 |
 | `window_stats.csv` | 7 | one window: its dates, mean price, quarter-hours with a negative price and below the marketing fee, peak generation, largest combined capacity factor, and whether the connection binds (60 MW on Energy-Charts data, 40 MW in the demo) |
-| `run_meta.csv` | 1,725 | one fact about one experiment: its command, start, wall time, commit, versions, input hashes, source URLs, the monthly capacity its factors were divided by, and the market-value proxy |
+| `run_meta.csv` | 2,211 | one fact about one experiment: its command, start, wall time, commit, versions, input hashes, source URLs, the monthly capacity its factors were divided by, and the market-value proxy |
 
 Every result row also carries each settlement term (EUR columns end in `_eur`, energy columns in
 `_mwh`), its window, the premium it was settled on and the settings it ran with: `plant_*`,
