@@ -1,13 +1,15 @@
 # Where these tables come from
 
 Every CSV in this folder was written by `python -m hybrid.cli report` (`src/hybrid/report.py`)
-on 27 November 2026, all from one commit, `32a55e9`. No CSV was edited by hand. For each
+on 10 December 2026, all from one commit, `5f0062a`. No CSV was edited by hand. For each
 experiment, `run_meta.csv` records the commit it ran from (`git_commit`) and that the working
 tree had no uncommitted changes outside this folder (`git_dirty` is False).
 
-This run replaced the tables of 31 October and 1 November 2026 and added the ten aFRR tables.
-It read fresh Energy-Charts responses, and three of the frames it loaded hash differently from
-the earlier run: `load_year(2024, days=None, dt=0.25)`, `load_year(2025, days=30, dt=0.25)` and
+This run reproduced every table of the run of 27 November 2026 cell for cell, apart from its
+timing columns, on the same cached responses, and added B3's tables for seeds 1 and 2. The
+run of 27 November replaced the tables of 31 October and 1 November 2026 and added the ten
+aFRR tables. It read fresh Energy-Charts responses, and three of the frames it loaded hash
+differently from the earlier run: `load_year(2024, days=None, dt=0.25)`, `load_year(2025, days=30, dt=0.25)` and
 `load_year(2025, days=None, dt=0.25)`. Energy-Charts had revised its data in between: in the
 section `capacity_mw`, the Solar DC fleet moved in 21 of the 24 months of 2024 and 2025, by at
 most 41 MW, and the onshore wind fleet in 4 months, by at most 9 MW. The code that loads the
@@ -19,37 +21,44 @@ unchanged at the precision the README prints.
 
 ## How the set was run
 
-The publish set is `PUBLISH_SET` in `src/hybrid/report.py`. `scripts/publish_p02.py
---fresh-inputs` ran it in ten parts side by side, each with `--only`. They ran from the
+The publish set is `PUBLISH_SET` in `src/hybrid/report.py`. `scripts/publish_p02.py` ran
+it in fifteen parts side by side, each with `--only`. They ran from the
 repository root, with the project's `src` folder and `datakit` first on `PYTHONPATH`, so that
 Python imported the `hybrid` package of the checkout being recorded, and they wrote into a
 staging folder outside the clone:
 
 ```bash
-python -m hybrid.cli report --only afrr_2024-01-01_30d --reports-dir staged_reports
-python -m hybrid.cli report --only afrr_2024-07-01_30d --reports-dir staged_reports
-python -m hybrid.cli report --only afrr_2025-01-01_30d --reports-dir staged_reports
 python -m hybrid.cli report --only afrr_2025-07-01_30d --reports-dir staged_reports
-python -m hybrid.cli report --only negprice_2024 decompose_2025_conn-30 b3_ablation_synthetic_demo afrr_2024_fast_up-hours-1 --reports-dir staged_reports
-python -m hybrid.cli report --only ladder_2025-07-01_30d afrr_2025_fast_up-hours-1 --reports-dir staged_reports
-python -m hybrid.cli report --only ladder_2025-01-01_30d afrr_2025_fast_basis-marginal --reports-dir staged_reports
-python -m hybrid.cli report --only sizing_2024 decompose_2025 afrr_2025_fast_basis-average --reports-dir staged_reports
-python -m hybrid.cli report --only sizing_2025 decompose_2024 afrr_2025_fast --reports-dir staged_reports
-python -m hybrid.cli report --only negprice_2025 decompose_2024_conn-30 afrr_2024_fast --reports-dir staged_reports
+python -m hybrid.cli report --only afrr_2024-07-01_30d --reports-dir staged_reports
+python -m hybrid.cli report --only afrr_2024-01-01_30d --reports-dir staged_reports
+python -m hybrid.cli report --only afrr_2025-01-01_30d --reports-dir staged_reports
+python -m hybrid.cli report --only negprice_2024 ladder_2025-07-01_30d --reports-dir staged_reports
+python -m hybrid.cli report --only negprice_2025 ladder_2025-01-01_30d --reports-dir staged_reports
+python -m hybrid.cli report --only ladder_2025-07-01_30d_seed-2 --reports-dir staged_reports
+python -m hybrid.cli report --only ladder_2025-07-01_30d_seed-1 --reports-dir staged_reports
+python -m hybrid.cli report --only ladder_2025-01-01_30d_seed-2 --reports-dir staged_reports
+python -m hybrid.cli report --only ladder_2025-01-01_30d_seed-1 --reports-dir staged_reports
+python -m hybrid.cli report --only decompose_2024 decompose_2024_conn-30 afrr_2025_fast_basis-average --reports-dir staged_reports
+python -m hybrid.cli report --only sizing_2024 afrr_2025_fast_up-hours-1 --reports-dir staged_reports
+python -m hybrid.cli report --only sizing_2025 afrr_2024_fast --reports-dir staged_reports
+python -m hybrid.cli report --only afrr_2025_fast afrr_2024_fast_up-hours-1 --reports-dir staged_reports
+python -m hybrid.cli report --only decompose_2025 decompose_2025_conn-30 b3_ablation_synthetic_demo afrr_2025_fast_basis-marginal --reports-dir staged_reports
 ```
 
 Each experiment writes its own table and replaces only its own rows in `window_stats.csv` and
-`run_meta.csv`, so the ten parts add up to the whole set. `run_meta.csv` keeps each
+`run_meta.csv`, so the fifteen parts add up to the whole set. `run_meta.csv` keeps each
 experiment's command (`command`) and the part it ran in (`argv`). Before the run, the script
-checked the clone, the versions, the machine and every input. With `--fresh-inputs` it only
-stages the tables; they were compared cell by cell with the earlier ones and then copied into
-this folder. To rerun the whole set in one process, run `python -m hybrid.cli report`; the wall
-times in `run_meta.csv` add up to about an hour.
+checked the clone, the versions, the machine and every input, and every Energy-Charts frame
+hashed as `run_meta.csv` recorded it. After the run, every committed table reproduced cell
+for cell apart from its timing columns, so the script installed the tables and committed
+them. The run of 27 November used `--fresh-inputs`, which stages the tables without
+installing them; they were installed after a cell-by-cell comparison with the earlier ones. To rerun the whole set in one process, run `python -m hybrid.cli report`; the wall
+times in `run_meta.csv` add up to about 80 minutes.
 
 Software: Python 3.12.9, numpy 2.5.4, pandas 3.1.0, PuLP 3.3.0 and the CBC binary that PuLP
 ships (section `environment` of `run_meta.csv`), with pyarrow 26.0.0 installed beside pandas.
 The machine was a laptop with an Intel Core i7-14650HX (24 logical CPUs, Windows 11), and the
-ten parts took 10.5 minutes on it. They shared its cores, so the wall times in `run_meta.csv`
+fifteen parts took 10.7 minutes on it. They shared its cores, so the wall times in `run_meta.csv`
 and B3's solve times in the ladder tables show the order of magnitude, not a benchmark.
 
 ## Windows
@@ -57,7 +66,7 @@ and B3's solve times in the ladder tables show the order of magnitude, not a ben
 | Experiments | Window, in Berlin time | Steps of 15 minutes |
 |---|---|---:|
 | sizing, negprice, decompose | the calendar year 2024, and the calendar year 2025 | 35,136 and 35,040 |
-| ladder (B0 to B3) | 30 days from 1 January 2025, and 30 days from 1 July 2025 | 2,880 each |
+| ladder (B0 to B3), with B3 on seeds 0, 1 and 2 | 30 days from 1 January 2025, and 30 days from 1 July 2025 | 2,880 each |
 | afrr fast (B0 to B2) | the calendar year 2024, and the calendar year 2025 | 35,136 and 35,040 |
 | afrr (B0 to B3) | 30 days from 1 January and from 1 July, in 2024 and in 2025 | 2,880 each |
 | b3-ablation | the three synthetic days of the portfolio showcase (`showcase.py`, demo_05) | 288 |
@@ -118,7 +127,8 @@ are kept in `datakit/cache/`, which is not committed.
   ceilings for the 2025 tenders, not an award. Wind's ceiling was the same in 2024; PV's was
   73.7 EUR/MWh. The older vintage in negprice, at 95.0 and 90.0 EUR/MWh, is a sensitivity.
 - B3's forecasts. The true series plus AR(1) noise with a step-to-step correlation of 0.8,
-  seeded with 0. In the ladder tables the error is 15 % of wind and PV, and for the price 15 %
+  seeded with 0, and with 1 and 2 in the ladder tables named `_seed-1` and `_seed-2`. In the
+  ladder tables the error is 15 % of wind and PV, and for the price 15 %
   of the 2024 day-ahead price's standard deviation; the ablation runs 0 and 15 %. No forecast
   product is used.
 - reBAP. A synthetic series that settles nothing: no rung commits a schedule, so

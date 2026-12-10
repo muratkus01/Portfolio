@@ -8,7 +8,7 @@ programs solved with PuLP and CBC, on Energy-Charts data for the calendar years 
 
 | | |
 |---|---|
-| **Status** | Ladder B0 to B3 implemented and evaluated; the project stops at B3, on purpose (below). 310 tests, all offline |
+| **Status** | Ladder B0 to B3 implemented and evaluated; the project stops at B3, on purpose (below). 311 tests, all offline |
 | **Method** | B0 no battery · B1 rule-based storage · B2 perfect-foresight LP · B3 rolling LP-MPC on synthetic forecasts |
 | **Asset** | 50 MW onshore wind + 30 MWp PV + a 20 MW / 40 MWh battery behind a 60 MW connection; not a real site |
 | **Markets** | Day-ahead price and the EEG market premium, computed per technology and paid as one blended plant rate. Not modelled: intraday trading, a day-ahead schedule settled at reBAP, redispatch. aFRR is not built yet: its settings in `MarketConfig` are inert |
@@ -64,11 +64,12 @@ B2 knows prices and generation in advance, so its figures are upper bounds.
   connection changes it by -32,376 EUR in 2024 and -37,754 EUR in 2025 (-2.7 % and -2.6 % of
   the battery's value at 30 MW). On these data the battery's value is arbitrage, storing
   energy that would be curtailed at negative prices included.
-- **B3**, the rolling MPC, recovers 94.1 % (January 2025) and 95.4 % (July 2025) of the gain
-  from B1 to B2, which here is the gain from B0 to B2. Both figures are optimistic: B3 plans
-  on synthetic forecasts, the truth with a 15 % AR(1) error in one random draw, it takes its
-  negative-price mask from the true prices, and the connection never binds in either 30-day
-  window. It plans on the previous month's realised premium, 0.00 and 27.34 EUR/MWh, and is
+- **B3**, the rolling MPC, recovers on average 94.4 % (January 2025) and 95.3 % (July
+  2025) of the gain from B1 to B2 over three draws of its forecast errors, from 94.1 % to
+  94.8 % and from 94.3 % to 96.2 %; here that gain is the gain from B0 to B2. The
+  figures are optimistic: B3 plans on synthetic forecasts, the truth with a 15 % AR(1) error
+  in each of three random draws, it takes its negative-price mask from the true prices, and
+  the connection never binds in either 30-day window. It plans on the previous month's realised premium, 0.00 and 27.34 EUR/MWh, and is
   settled on 1.48 and 8.74 EUR/MWh.
 - **Every tightening of the negative-price rule** lowers B0's revenue and raises the energy
   B2 chooses to curtail, for both vintages in both years. Under the rule of the newest
@@ -83,7 +84,7 @@ B2 knows prices and generation in advance, so its figures are upper bounds.
 ### Reproduce
 
 ```bash
-pip install -e ".[dev]" && python -m pytest tests/ -q   # 310 tests, offline
+pip install -e ".[dev]" && python -m pytest tests/ -q   # 311 tests, offline
 python -m hybrid.cli report                     # every table below, in series: about an hour
 python -m hybrid.cli report --only sizing_2024  # one table, by the name of its CSV
 ```
@@ -314,7 +315,8 @@ model; the export-step rule overstates it, and the blend's effect on it is not k
 ### 0.4 B3 on Energy-Charts data with synthetic forecasts: two 30-day windows of 2025
 
 B3 re-solves the LP every quarter-hour over the next 24 hours and applies the first step. Its
-forecasts are synthetic: one random draw of the truth with a 15 % AR(1) error (Limitation 5).
+forecasts are synthetic: the truth with a 15 % AR(1) error, drawn with seed 0 for the table
+below and with seeds 1 and 2 for the one after it (Limitation 5).
 It knows the current quarter-hour exactly, and its negative-price mask comes from the true
 prices, so its recovery is optimistic; a forecast layer (WP6) is not built. It plans each
 month on the previous month's realised premium rate, computed against that month's market
@@ -332,8 +334,19 @@ B3 on 30 days of Energy-Charts data, with synthetic forecasts ([`ladder_2025-01-
 The connection never binds in either window, so B1, which only stores spill, earns exactly
 what B0 earns, and the gain from B1 to B2 is really the gain from B0 to B2. B3 recovers most
 of it, although in July it plans on a premium far above the one it is settled on. B3's solve
-times are in the CSVs (`b3_solve_time_*`); ten runs shared one laptop, so they give an
+times are in the CSVs (`b3_solve_time_*`); fifteen runs shared one laptop, so they give an
 order of magnitude only.
+
+B3 over three seeds of its forecast errors, as its share of the B1-to-B2 gain ([`ladder_2025-01-01_30d.csv`](reports/ladder_2025-01-01_30d.csv), [`ladder_2025-01-01_30d_seed-1.csv`](reports/ladder_2025-01-01_30d_seed-1.csv), [`ladder_2025-01-01_30d_seed-2.csv`](reports/ladder_2025-01-01_30d_seed-2.csv), [`ladder_2025-07-01_30d.csv`](reports/ladder_2025-07-01_30d.csv), [`ladder_2025-07-01_30d_seed-1.csv`](reports/ladder_2025-07-01_30d_seed-1.csv), [`ladder_2025-07-01_30d_seed-2.csv`](reports/ladder_2025-07-01_30d_seed-2.csv)):
+
+| Window, Berlin time | Seed 0 | Seed 1 | Seed 2 | Mean | Lowest | Highest |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 to 30 January 2025 | 94.1 % | 94.2 % | 94.8 % | 94.4 % | 94.1 % | 94.8 % |
+| 1 to 30 July 2025 | 95.4 % | 96.2 % | 94.3 % | 95.3 % | 94.3 % | 96.2 % |
+
+B0, B1 and B2 earn the same in all three tables of a window, as the seed draws only B3's
+forecast errors. Three draws show how far one draw moves B3's share; they are too few to
+give it a distribution.
 
 ### 0.5 B3 against a terminal value, on synthetic inputs
 

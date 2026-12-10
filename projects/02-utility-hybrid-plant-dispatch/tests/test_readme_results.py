@@ -54,6 +54,8 @@ TABLES = {
     "Negative-price rule, calendar year 2025": ("negprice_2025.csv",),
     "B0's loss of premium from `none`": ("negprice_2024.csv", "negprice_2025.csv"),
     "B3 on 30 days of Energy-Charts data": LADDER,
+    "B3 over three seeds of its forecast errors": (LADDER[0], SEEDS[0], SEEDS[1], LADDER[1],
+                                                   SEEDS[2], SEEDS[3]),
     "B3 ablation on synthetic inputs": ("b3_ablation_synthetic_demo.csv",),
 }
 # A number as the README prints it, e.g. "1,240,768", "-2.7" or "0.00", but not the digits of
@@ -357,6 +359,37 @@ def test_the_ladder_table_quotes_its_csvs():
                            b3["b3_premium_rate_mean_eur_mwh"]], name)
 
 
+def _share(d: pd.DataFrame) -> float:
+    """B3's share of the gain from B1 to B2 in %, from a ladder table indexed by rung."""
+    net = d["net_revenue_eur"]
+    return 100 * (net[B3] - net[B1]) / (net[B2] - net[B1])
+
+
+# The ladder tables of each 2025 window, seed 0 first, as the README's table of B3 over
+# three seeds orders them.
+SEED_SETS = ((LADDER[0], SEEDS[0], SEEDS[1]), (LADDER[1], SEEDS[2], SEEDS[3]))
+
+
+def test_the_seed_table_quotes_its_csvs():
+    """Per 2025 window: B3's share of the B1-to-B2 gain under seeds 0, 1 and 2, their mean,
+    the lowest and the highest. The README says that B0, B1 and B2 earn the same under every
+    seed, as the seed draws only B3's forecast errors."""
+    header, rows = table("B3 over three seeds of its forecast errors")
+    assert header == ["Window, Berlin time", "Seed 0", "Seed 1", "Seed 2", "Mean", "Lowest",
+                      "Highest"]
+    assert len(rows) == len(SEED_SETS)
+    for cells, names in zip(rows, SEED_SETS):
+        tables = [report(name).set_index("rung") for name in names]
+        assert [d.loc[B3, "b3_seed"] for d in tables] == [0, 1, 2], names
+        for d in tables[1:]:
+            for rung in (B0, B1, B2):
+                assert d.loc[rung, "net_revenue_eur"] == pytest.approx(
+                    tables[0].loc[rung, "net_revenue_eur"], abs=0.01), (names, rung)
+        shares = [_share(d) for d in tables]
+        assert_row(cells, [window_name(tables[0].loc[B3]), *shares, float(np.mean(shares)),
+                           min(shares), max(shares)], names[0])
+
+
 def test_the_ablation_table_quotes_its_csv():
     """Per case of forecast error and terminal value: B0 to B3, B3's recovery and the energy
     B3 holds at the end, all on the showcase's synthetic inputs."""
@@ -464,14 +497,18 @@ def test_each_key_result_sits_in_its_sentence():
 
     b3 = [report(name).set_index("rung") for name in LADDER]
     month = [pd.Timestamp(d.loc[B3, "window_start_berlin"]) for d in b3]
-    recovery = [100 * (d.loc[B3, "net_revenue_eur"] - d.loc[B1, "net_revenue_eur"])
-                / (d.loc[B2, "net_revenue_eur"] - d.loc[B1, "net_revenue_eur"]) for d in b3]
-    assert (f"recovers {recovery[0]:.1f} % ({month[0].month_name()} {month[0].year}) and "
-            f"{recovery[1]:.1f} % ({month[1].month_name()} {month[1].year}) of the gain from "
-            f"B1 to B2") in text
-    sigma = {d.loc[B3, "b3_forecast_sigma"] for d in b3}
-    assert len(sigma) == 1 and {d.loc[B3, "b3_seed"] for d in b3} == {0}
-    assert f"the truth with a {100 * sigma.pop():.0f} % AR(1) error in one random draw" in text
+    shares = [[_share(report(name).set_index("rung")) for name in names] for names in SEED_SETS]
+    mean = [float(np.mean(s)) for s in shares]
+    assert (f"recovers on average {mean[0]:.1f} % ({month[0].month_name()} {month[0].year}) "
+            f"and {mean[1]:.1f} % ({month[1].month_name()} {month[1].year}) of the gain from B1 "
+            f"to B2 over three draws of its forecast errors, from {min(shares[0]):.1f} % to "
+            f"{max(shares[0]):.1f} % and from {min(shares[1]):.1f} % to {max(shares[1]):.1f} %"
+            ) in text
+    every = [report(name).set_index("rung").loc[B3] for names in SEED_SETS for name in names]
+    sigma = {row["b3_forecast_sigma"] for row in every}
+    assert len(sigma) == 1 and {row["b3_seed"] for row in every} == {0, 1, 2}
+    assert (f"the truth with a {100 * sigma.pop():.0f} % AR(1) error in each of three random "
+            f"draws") in text
     planned = [d.loc[B3, "b3_premium_rate_mean_eur_mwh"] for d in b3]
     settled = [d.loc[B3, "premium_rate_mean_eur_mwh"] for d in b3]
     assert (f"It plans on the previous month's realised premium, {planned[0]:.2f} and "
