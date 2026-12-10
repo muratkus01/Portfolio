@@ -159,6 +159,8 @@ LOAD_CALL = re.compile(r"load_year\((\d{4}), days=(None|\d+), dt=([0-9.]+)\)")
 TIMING_COLUMNS = {
     "b3_solve_time_mean_s",     # B3's mean CBC solve per rolling step, s of wall time
     "b3_solve_time_max_s",      # B3's longest one
+    "afrr_commit_solve_time_mean_s",   # aFRR B3's mean CBC solve per commitment, s of wall time
+    "afrr_commit_solve_time_max_s",    # and its longest one
 }
 # run_meta.csv rows the check leaves out, as (section, item); item None leaves out the section.
 RUN_META_EXCLUDED = {
