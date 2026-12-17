@@ -10,7 +10,7 @@
 
 **Author:** Murat Kus · Dipl.-Ing. Mechanical Engineering · M.Sc. Sustainable Energy Systems (FH Upper Austria) · B.Sc. Artificial Intelligence (JKU Linz) - In Progress  
 **Domain:** Power System Economics, Energy Market Optimization, Sequential Decision-Making under Uncertainty  
-**Focus Markets:** Germany (DE-LU bidding zone): EPEX SPOT Day-Ahead (SDAC), continuous Intraday (SIDC, at the ID AEP index), German **reBAP** Imbalance Settlement, and EEG direct marketing with the market premium. No active project models balancing reserve (FCR/aFRR) yet; aFRR for Project 02's battery is planned, not built.
+**Focus Markets:** Germany (DE-LU bidding zone): EPEX SPOT Day-Ahead (SDAC), continuous Intraday (SIDC, at the ID AEP index), German **reBAP** Imbalance Settlement, and EEG direct marketing with the market premium. Balancing reserve: Project 02's battery sells aFRR capacity in the daily 4-hour products, positive and negative, against the published auction results from regelleistung.net, without activation (`python -m hybrid.cli afrr`, [section 0.6](projects/02-utility-hybrid-plant-dispatch/README.md#06-afrr-capacity-reserved-by-the-battery-rq5)). FCR and mFRR are not modelled.
 
 ---
 
