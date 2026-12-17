@@ -21,13 +21,20 @@ from ..data import learned_load as ll
 from .rolling_eval import LOCAL_TZ, Variant, run_rolling_eval
 
 VARIANTS = (
+    Variant("B3 NWP PV, perfect load, fitted TV",
+            InformationModel(load_forecast="perfect"), "fitted"),
     Variant("B3 perfect PV, learned load, fitted TV",
             InformationModel(pv_forecast="perfect", load_forecast="learned"), "fitted"),
-    Variant("B3 NWP PV, persistence load, fitted TV",
-            InformationModel(load_forecast="persistence"), "fitted"),
     Variant("B3 NWP PV, learned load, fitted TV",
             InformationModel(load_forecast="learned"), "fitted"),
+    Variant("B3 perfect PV, persistence load, fitted TV",
+            InformationModel(pv_forecast="perfect", load_forecast="persistence"), "fitted"),
+    Variant("B3 NWP PV, persistence load, fitted TV",
+            InformationModel(load_forecast="persistence"), "fitted"),
 )
+"""Each load forecast with perfect and with NWP PV. The standard profile's two rows are in the
+main evaluation (`rolling_eval`), as is perfect load with perfect PV; perfect load with NWP PV
+is not, so it runs here."""
 
 
 def forecast_accuracy(df: pd.DataFrame, test_start: str = "2025-01-01") -> pd.DataFrame:
