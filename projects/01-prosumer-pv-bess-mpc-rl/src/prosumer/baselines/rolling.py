@@ -15,6 +15,8 @@ synthetic noise. This module replaces both:
   load    The current step is measured. Later steps come from `load_fc_kw` if present
           (the standard load profile, when the true load is a measured profile), else
           from `load_kw`, i.e. load is known exactly when truth and profile coincide.
+          "learned" reads `load_learned_kw` instead, a forecast built only from load at
+          least 36 h old (`data.learned_load`); "persistence" is the load a week earlier.
 
 "perfect" variants of both forecasts exist to separate the cost of the short, price-limited
 horizon from the cost of forecast error.
@@ -40,13 +42,13 @@ LOCAL_TZ = "Europe/Berlin"
 class InformationModel:
     price_publication: str = "13:00"        # local time at which day D+1 prices are known
     pv_forecast: str = "nwp"                # "nwp" | "perfect" | "persistence"
-    load_forecast: str = "profile"          # "profile" | "perfect" | "persistence"
+    load_forecast: str = "profile"          # "profile" | "perfect" | "persistence" | "learned"
     max_horizon_steps: int | None = None    # additional cap on the window length
 
     def __post_init__(self) -> None:
         if self.pv_forecast not in {"nwp", "perfect", "persistence"}:
             raise ValueError(f"unknown pv_forecast {self.pv_forecast!r}")
-        if self.load_forecast not in {"profile", "perfect", "persistence"}:
+        if self.load_forecast not in {"profile", "perfect", "persistence", "learned"}:
             raise ValueError(f"unknown load_forecast {self.load_forecast!r}")
 
 
@@ -82,6 +84,11 @@ def forecast_arrays(df: pd.DataFrame, info: InformationModel, steps_per_day: int
         load_fc = load.copy()
     elif info.load_forecast == "persistence":
         load_fc = np.concatenate([load[:week], load[:-week]])
+    elif info.load_forecast == "learned":
+        if "load_learned_kw" not in df:
+            raise ValueError("load_forecast='learned' needs a load_learned_kw column "
+                             "(data.learned_load.with_learned_load)")
+        load_fc = df["load_learned_kw"].to_numpy()
     else:
         load_fc = df["load_fc_kw"].to_numpy() if "load_fc_kw" in df else load.copy()
     return pv_fc, load_fc
