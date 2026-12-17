@@ -92,3 +92,6 @@ datakit/processed/
 # The plugin's Views/ and Start Here.md stay tracked.
 /TaskNotes/Tasks/
 /TaskNotes/Archive/
+
+# Obsidian vault settings and plugin code: local to each machine, not part of the portfolio.
+.obsidian/
