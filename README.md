@@ -1,6 +1,13 @@
 # ⚡ AI for Renewable Energy Systems: Applied Research Portfolio
 
-> Three engineering research projects applying **reinforcement learning, model predictive control, mathematical optimization (MILP), and probabilistic forecasting** to European power systems: strictly grounded in actual German market designs and regulatory frameworks.
+> Three projects on German power markets: **battery dispatch optimisation** (LP and MILP, rolling-horizon MPC), **probabilistic forecasting** with a validated LightGBM quantile model, and the **market rules** that set the prices (EEG, §41a EnWG, reBAP, aFRR). Every result is read from a committed table and checked by a test.
+
+**In one minute** · [Deutsche Kurzfassung](README.de.md)
+
+- **[01 · Home PV and battery, 15-minute control](projects/01-prosumer-pv-bess-mpc-rl/).** A rolling MPC that uses only what a home system knows when it decides captures **89.4 %** of the perfect-foresight gain over a rule-based controller, on a measured household over 20.5 months out of sample. A reinforcement learning agent (SAC) is benchmarked against it.
+- **[02 · Wind, PV and battery behind one grid connection](projects/02-utility-hybrid-plant-dispatch/).** Day-ahead dispatch under the EEG negative-price rule of each plant vintage, plus aFRR capacity for the battery priced on real auction results. The rolling MPC recovers on average **94.4 %** and **95.3 %** of the perfect-foresight gain in two 30-day windows of 2025, planning on synthetic forecasts.
+- **[03 · Forecast to bid](projects/03-probabilistic-forecast-to-bid/).** A LightGBM quantile forecast of wind and PV output, tested once on a frozen 2026 window, has a day-ahead pinball loss of **2.41 MW** against 7.29 MW for climatology, and is settled at real intraday and reBAP prices. The TSOs' published forecast is still better (1.56 MW); the project measures why better forecasts do not always earn more.
+- **What this shows:** optimisation models formulated, tested against a perfect-information bound and run on real German data; forecasting with an honest validation protocol; regulation turned into constraints. Python, PuLP with CBC, LightGBM, Gymnasium and Stable-Baselines3, pytest, GitHub Actions.
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue.svg)](https://www.python.org/downloads/)
 [![Live Showcase](https://img.shields.io/badge/Live_Showcase-GitHub_Pages-6c63ff.svg)](https://muratkus01.github.io/Portfolio/showcase.html)
