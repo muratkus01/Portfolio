@@ -1,15 +1,16 @@
 experiment,section,item,value
 afrr_2024-01-01_30d,run,command,afrr --year 2024 --start 01-01 --days 30
 afrr_2024-01-01_30d,run,argv,report --only afrr_2024-01-01_30d --reports-dir staged_reports
-afrr_2024-01-01_30d,run,started_utc,2026-12-10T12:58:54+00:00
-afrr_2024-01-01_30d,run,wall_time_s,631.4
-afrr_2024-01-01_30d,code,git_commit,5f0062a4b4422cc1047acb6713e402164492fa50
+afrr_2024-01-01_30d,run,started_utc,2026-12-18T18:42:12+00:00
+afrr_2024-01-01_30d,run,wall_time_s,675.5
+afrr_2024-01-01_30d,code,git_commit,a532e2cadb38a810abd4869790d8cdd7b54f6f99
 afrr_2024-01-01_30d,code,git_dirty,False
 afrr_2024-01-01_30d,environment,python,3.12.9
 afrr_2024-01-01_30d,environment,numpy,2.5.4
 afrr_2024-01-01_30d,environment,pandas,3.1.0
 afrr_2024-01-01_30d,environment,pulp,3.3.0
 afrr_2024-01-01_30d,environment,cbc,pulp/solverdir/cbc/win/i64/cbc.exe
+afrr_2024-01-01_30d,environment,lightgbm,4.7.0
 afrr_2024-01-01_30d,input_sha256,"load_year(2024, days=30, dt=0.25)",ebe64ba67e584aac7c1c5160c58da28dc3bd5c5156fa5a236edb5fdf2a91e9ec
 afrr_2024-01-01_30d,input_sha256,"load_year(2024, days=None, dt=0.25)",b00b7155ed782fce5b74541fead77f25059fa3b9dfd63b86cf320fd8e3f3d8a7
 afrr_2024-01-01_30d,input_sha256,"load_year(2023, days=None, dt=0.25)",cabf8210a9a1534bce1bf5c1c9e3bc359a0483e4e270de5a7806bf14d7cac4a8
@@ -129,15 +130,16 @@ afrr_2024-01-01_30d,market_value_proxy_eur_mwh,2023 wind,78.67964392242513
 afrr_2024-01-01_30d,market_value_proxy_eur_mwh,2023 pv,72.54402112394017
 afrr_2024-07-01_30d,run,command,afrr --year 2024 --start 07-01 --days 30
 afrr_2024-07-01_30d,run,argv,report --only afrr_2024-07-01_30d --reports-dir staged_reports
-afrr_2024-07-01_30d,run,started_utc,2026-12-10T12:58:54+00:00
-afrr_2024-07-01_30d,run,wall_time_s,633.2
-afrr_2024-07-01_30d,code,git_commit,5f0062a4b4422cc1047acb6713e402164492fa50
+afrr_2024-07-01_30d,run,started_utc,2026-12-18T18:42:11+00:00
+afrr_2024-07-01_30d,run,wall_time_s,680.4
+afrr_2024-07-01_30d,code,git_commit,a532e2cadb38a810abd4869790d8cdd7b54f6f99
 afrr_2024-07-01_30d,code,git_dirty,False
 afrr_2024-07-01_30d,environment,python,3.12.9
 afrr_2024-07-01_30d,environment,numpy,2.5.4
 afrr_2024-07-01_30d,environment,pandas,3.1.0
 afrr_2024-07-01_30d,environment,pulp,3.3.0
 afrr_2024-07-01_30d,environment,cbc,pulp/solverdir/cbc/win/i64/cbc.exe
+afrr_2024-07-01_30d,environment,lightgbm,4.7.0
 afrr_2024-07-01_30d,input_sha256,"load_year(2024, days=None, dt=0.25)",b00b7155ed782fce5b74541fead77f25059fa3b9dfd63b86cf320fd8e3f3d8a7
 afrr_2024-07-01_30d,input_sha256,"load_year(2023, days=None, dt=0.25)",cabf8210a9a1534bce1bf5c1c9e3bc359a0483e4e270de5a7806bf14d7cac4a8
 afrr_2024-07-01_30d,source_url,2023 public_power,https://api.energy-charts.info/public_power?country=de&start=2023-01-01&end=2024-01-01
@@ -255,16 +257,17 @@ afrr_2024-07-01_30d,market_value_proxy_eur_mwh,2023-12 pv,65.76741226052313
 afrr_2024-07-01_30d,market_value_proxy_eur_mwh,2023 wind,78.67964392242513
 afrr_2024-07-01_30d,market_value_proxy_eur_mwh,2023 pv,72.54402112394017
 afrr_2024_fast,run,command,afrr --year 2024 --full-year --fast
-afrr_2024_fast,run,argv,report --only sizing_2025 afrr_2024_fast --reports-dir staged_reports
-afrr_2024_fast,run,started_utc,2026-12-10T13:00:59+00:00
-afrr_2024_fast,run,wall_time_s,111.8
-afrr_2024_fast,code,git_commit,5f0062a4b4422cc1047acb6713e402164492fa50
+afrr_2024_fast,run,argv,report --only afrr_2024_fast ladder_2025-01-01_30d_seed-2 --reports-dir staged_reports
+afrr_2024_fast,run,started_utc,2026-12-18T18:42:12+00:00
+afrr_2024_fast,run,wall_time_s,125.5
+afrr_2024_fast,code,git_commit,a532e2cadb38a810abd4869790d8cdd7b54f6f99
 afrr_2024_fast,code,git_dirty,False
 afrr_2024_fast,environment,python,3.12.9
 afrr_2024_fast,environment,numpy,2.5.4
 afrr_2024_fast,environment,pandas,3.1.0
 afrr_2024_fast,environment,pulp,3.3.0
 afrr_2024_fast,environment,cbc,pulp/solverdir/cbc/win/i64/cbc.exe
+afrr_2024_fast,environment,lightgbm,4.7.0
 afrr_2024_fast,input_sha256,"load_year(2024, days=None, dt=0.25)",b00b7155ed782fce5b74541fead77f25059fa3b9dfd63b86cf320fd8e3f3d8a7
 afrr_2024_fast,source_url,2024 public_power,https://api.energy-charts.info/public_power?country=de&start=2024-01-01&end=2025-01-01
 afrr_2024_fast,source_url,2024 total_power,https://api.energy-charts.info/total_power?country=de&start=2024-01-01&end=2025-01-01
@@ -327,16 +330,17 @@ afrr_2024_fast,market_value_proxy_eur_mwh,2024-12 pv,111.57436346256698
 afrr_2024_fast,market_value_proxy_eur_mwh,2024 wind,64.43776227468084
 afrr_2024_fast,market_value_proxy_eur_mwh,2024 pv,46.28523391672265
 afrr_2024_fast_up-hours-1,run,command,afrr --year 2024 --full-year --fast --up-hours 1
-afrr_2024_fast_up-hours-1,run,argv,report --only afrr_2025_fast afrr_2024_fast_up-hours-1 --reports-dir staged_reports
-afrr_2024_fast_up-hours-1,run,started_utc,2026-12-10T13:00:57+00:00
-afrr_2024_fast_up-hours-1,run,wall_time_s,114.6
-afrr_2024_fast_up-hours-1,code,git_commit,5f0062a4b4422cc1047acb6713e402164492fa50
+afrr_2024_fast_up-hours-1,run,argv,report --only afrr_2024_fast_up-hours-1 afrr_2025_fast_basis-average --reports-dir staged_reports
+afrr_2024_fast_up-hours-1,run,started_utc,2026-12-18T18:42:12+00:00
+afrr_2024_fast_up-hours-1,run,wall_time_s,128.4
+afrr_2024_fast_up-hours-1,code,git_commit,a532e2cadb38a810abd4869790d8cdd7b54f6f99
 afrr_2024_fast_up-hours-1,code,git_dirty,False
 afrr_2024_fast_up-hours-1,environment,python,3.12.9
 afrr_2024_fast_up-hours-1,environment,numpy,2.5.4
 afrr_2024_fast_up-hours-1,environment,pandas,3.1.0
 afrr_2024_fast_up-hours-1,environment,pulp,3.3.0
 afrr_2024_fast_up-hours-1,environment,cbc,pulp/solverdir/cbc/win/i64/cbc.exe
+afrr_2024_fast_up-hours-1,environment,lightgbm,4.7.0
 afrr_2024_fast_up-hours-1,input_sha256,"load_year(2024, days=None, dt=0.25)",b00b7155ed782fce5b74541fead77f25059fa3b9dfd63b86cf320fd8e3f3d8a7
 afrr_2024_fast_up-hours-1,source_url,2024 public_power,https://api.energy-charts.info/public_power?country=de&start=2024-01-01&end=2025-01-01
 afrr_2024_fast_up-hours-1,source_url,2024 total_power,https://api.energy-charts.info/total_power?country=de&start=2024-01-01&end=2025-01-01
@@ -400,15 +404,16 @@ afrr_2024_fast_up-hours-1,market_value_proxy_eur_mwh,2024 wind,64.43776227468084
 afrr_2024_fast_up-hours-1,market_value_proxy_eur_mwh,2024 pv,46.28523391672265
 afrr_2025-01-01_30d,run,command,afrr --year 2025 --start 01-01 --days 30
 afrr_2025-01-01_30d,run,argv,report --only afrr_2025-01-01_30d --reports-dir staged_reports
-afrr_2025-01-01_30d,run,started_utc,2026-12-10T12:58:54+00:00
-afrr_2025-01-01_30d,run,wall_time_s,618.8
-afrr_2025-01-01_30d,code,git_commit,5f0062a4b4422cc1047acb6713e402164492fa50
+afrr_2025-01-01_30d,run,started_utc,2026-12-18T18:42:12+00:00
+afrr_2025-01-01_30d,run,wall_time_s,663.7
+afrr_2025-01-01_30d,code,git_commit,a532e2cadb38a810abd4869790d8cdd7b54f6f99
 afrr_2025-01-01_30d,code,git_dirty,False
 afrr_2025-01-01_30d,environment,python,3.12.9
 afrr_2025-01-01_30d,environment,numpy,2.5.4
 afrr_2025-01-01_30d,environment,pandas,3.1.0
 afrr_2025-01-01_30d,environment,pulp,3.3.0
 afrr_2025-01-01_30d,environment,cbc,pulp/solverdir/cbc/win/i64/cbc.exe
+afrr_2025-01-01_30d,environment,lightgbm,4.7.0
 afrr_2025-01-01_30d,input_sha256,"load_year(2025, days=30, dt=0.25)",ed3549c0acf83063f4781111c884435e538be09f19902cd96fbb5835231d3d6c
 afrr_2025-01-01_30d,input_sha256,"load_year(2025, days=None, dt=0.25)",f3f4f890cac0b44b515d2123be4c26be3154d6d0a4b58d92f86a9bab100dd8f5
 afrr_2025-01-01_30d,input_sha256,"load_year(2024, days=None, dt=0.25)",b00b7155ed782fce5b74541fead77f25059fa3b9dfd63b86cf320fd8e3f3d8a7
@@ -528,15 +533,16 @@ afrr_2025-01-01_30d,market_value_proxy_eur_mwh,2024 wind,64.43776227468084
 afrr_2025-01-01_30d,market_value_proxy_eur_mwh,2024 pv,46.28523391672265
 afrr_2025-07-01_30d,run,command,afrr --year 2025 --start 07-01 --days 30
 afrr_2025-07-01_30d,run,argv,report --only afrr_2025-07-01_30d --reports-dir staged_reports
-afrr_2025-07-01_30d,run,started_utc,2026-12-10T12:58:53+00:00
-afrr_2025-07-01_30d,run,wall_time_s,640.4
-afrr_2025-07-01_30d,code,git_commit,5f0062a4b4422cc1047acb6713e402164492fa50
+afrr_2025-07-01_30d,run,started_utc,2026-12-18T18:42:11+00:00
+afrr_2025-07-01_30d,run,wall_time_s,687.2
+afrr_2025-07-01_30d,code,git_commit,a532e2cadb38a810abd4869790d8cdd7b54f6f99
 afrr_2025-07-01_30d,code,git_dirty,False
 afrr_2025-07-01_30d,environment,python,3.12.9
 afrr_2025-07-01_30d,environment,numpy,2.5.4
 afrr_2025-07-01_30d,environment,pandas,3.1.0
 afrr_2025-07-01_30d,environment,pulp,3.3.0
 afrr_2025-07-01_30d,environment,cbc,pulp/solverdir/cbc/win/i64/cbc.exe
+afrr_2025-07-01_30d,environment,lightgbm,4.7.0
 afrr_2025-07-01_30d,input_sha256,"load_year(2025, days=None, dt=0.25)",f3f4f890cac0b44b515d2123be4c26be3154d6d0a4b58d92f86a9bab100dd8f5
 afrr_2025-07-01_30d,input_sha256,"load_year(2024, days=None, dt=0.25)",b00b7155ed782fce5b74541fead77f25059fa3b9dfd63b86cf320fd8e3f3d8a7
 afrr_2025-07-01_30d,source_url,2024 public_power,https://api.energy-charts.info/public_power?country=de&start=2024-01-01&end=2025-01-01
@@ -654,16 +660,17 @@ afrr_2025-07-01_30d,market_value_proxy_eur_mwh,2024-12 pv,111.57436346256698
 afrr_2025-07-01_30d,market_value_proxy_eur_mwh,2024 wind,64.43776227468084
 afrr_2025-07-01_30d,market_value_proxy_eur_mwh,2024 pv,46.28523391672265
 afrr_2025_fast,run,command,afrr --year 2025 --full-year --fast
-afrr_2025_fast,run,argv,report --only afrr_2025_fast afrr_2024_fast_up-hours-1 --reports-dir staged_reports
-afrr_2025_fast,run,started_utc,2026-12-10T12:58:54+00:00
-afrr_2025_fast,run,wall_time_s,123.1
-afrr_2025_fast,code,git_commit,5f0062a4b4422cc1047acb6713e402164492fa50
+afrr_2025_fast,run,argv,report --only sizing_2025 afrr_2025_fast --reports-dir staged_reports
+afrr_2025_fast,run,started_utc,2026-12-18T18:44:17+00:00
+afrr_2025_fast,run,wall_time_s,121.0
+afrr_2025_fast,code,git_commit,a532e2cadb38a810abd4869790d8cdd7b54f6f99
 afrr_2025_fast,code,git_dirty,False
 afrr_2025_fast,environment,python,3.12.9
 afrr_2025_fast,environment,numpy,2.5.4
 afrr_2025_fast,environment,pandas,3.1.0
 afrr_2025_fast,environment,pulp,3.3.0
 afrr_2025_fast,environment,cbc,pulp/solverdir/cbc/win/i64/cbc.exe
+afrr_2025_fast,environment,lightgbm,4.7.0
 afrr_2025_fast,input_sha256,"load_year(2025, days=None, dt=0.25)",f3f4f890cac0b44b515d2123be4c26be3154d6d0a4b58d92f86a9bab100dd8f5
 afrr_2025_fast,source_url,2025 public_power,https://api.energy-charts.info/public_power?country=de&start=2025-01-01&end=2026-01-01
 afrr_2025_fast,source_url,2025 total_power,https://api.energy-charts.info/total_power?country=de&start=2025-01-01&end=2026-01-01
@@ -726,16 +733,17 @@ afrr_2025_fast,market_value_proxy_eur_mwh,2025-12 pv,93.83707349811468
 afrr_2025_fast,market_value_proxy_eur_mwh,2025 wind,77.36785854511022
 afrr_2025_fast,market_value_proxy_eur_mwh,2025 pv,45.86543831800458
 afrr_2025_fast_basis-average,run,command,afrr --year 2025 --full-year --fast --basis average
-afrr_2025_fast_basis-average,run,argv,report --only decompose_2024 decompose_2024_conn-30 afrr_2025_fast_basis-average --reports-dir staged_reports
-afrr_2025_fast_basis-average,run,started_utc,2026-12-10T13:00:32+00:00
-afrr_2025_fast_basis-average,run,wall_time_s,127.4
-afrr_2025_fast_basis-average,code,git_commit,5f0062a4b4422cc1047acb6713e402164492fa50
+afrr_2025_fast_basis-average,run,argv,report --only afrr_2024_fast_up-hours-1 afrr_2025_fast_basis-average --reports-dir staged_reports
+afrr_2025_fast_basis-average,run,started_utc,2026-12-18T18:44:21+00:00
+afrr_2025_fast_basis-average,run,wall_time_s,132.5
+afrr_2025_fast_basis-average,code,git_commit,a532e2cadb38a810abd4869790d8cdd7b54f6f99
 afrr_2025_fast_basis-average,code,git_dirty,False
 afrr_2025_fast_basis-average,environment,python,3.12.9
 afrr_2025_fast_basis-average,environment,numpy,2.5.4
 afrr_2025_fast_basis-average,environment,pandas,3.1.0
 afrr_2025_fast_basis-average,environment,pulp,3.3.0
 afrr_2025_fast_basis-average,environment,cbc,pulp/solverdir/cbc/win/i64/cbc.exe
+afrr_2025_fast_basis-average,environment,lightgbm,4.7.0
 afrr_2025_fast_basis-average,input_sha256,"load_year(2025, days=None, dt=0.25)",f3f4f890cac0b44b515d2123be4c26be3154d6d0a4b58d92f86a9bab100dd8f5
 afrr_2025_fast_basis-average,source_url,2025 public_power,https://api.energy-charts.info/public_power?country=de&start=2025-01-01&end=2026-01-01
 afrr_2025_fast_basis-average,source_url,2025 total_power,https://api.energy-charts.info/total_power?country=de&start=2025-01-01&end=2026-01-01
@@ -798,16 +806,17 @@ afrr_2025_fast_basis-average,market_value_proxy_eur_mwh,2025-12 pv,93.8370734981
 afrr_2025_fast_basis-average,market_value_proxy_eur_mwh,2025 wind,77.36785854511022
 afrr_2025_fast_basis-average,market_value_proxy_eur_mwh,2025 pv,45.86543831800458
 afrr_2025_fast_basis-marginal,run,command,afrr --year 2025 --full-year --fast --basis marginal
-afrr_2025_fast_basis-marginal,run,argv,report --only decompose_2025 decompose_2025_conn-30 b3_ablation_synthetic_demo afrr_2025_fast_basis-marginal --reports-dir staged_reports
-afrr_2025_fast_basis-marginal,run,started_utc,2026-12-10T13:01:06+00:00
-afrr_2025_fast_basis-marginal,run,wall_time_s,121.0
-afrr_2025_fast_basis-marginal,code,git_commit,5f0062a4b4422cc1047acb6713e402164492fa50
+afrr_2025_fast_basis-marginal,run,argv,report --only sizing_2024 afrr_2025_fast_basis-marginal --reports-dir staged_reports
+afrr_2025_fast_basis-marginal,run,started_utc,2026-12-18T18:44:18+00:00
+afrr_2025_fast_basis-marginal,run,wall_time_s,134.3
+afrr_2025_fast_basis-marginal,code,git_commit,a532e2cadb38a810abd4869790d8cdd7b54f6f99
 afrr_2025_fast_basis-marginal,code,git_dirty,False
 afrr_2025_fast_basis-marginal,environment,python,3.12.9
 afrr_2025_fast_basis-marginal,environment,numpy,2.5.4
 afrr_2025_fast_basis-marginal,environment,pandas,3.1.0
 afrr_2025_fast_basis-marginal,environment,pulp,3.3.0
 afrr_2025_fast_basis-marginal,environment,cbc,pulp/solverdir/cbc/win/i64/cbc.exe
+afrr_2025_fast_basis-marginal,environment,lightgbm,4.7.0
 afrr_2025_fast_basis-marginal,input_sha256,"load_year(2025, days=None, dt=0.25)",f3f4f890cac0b44b515d2123be4c26be3154d6d0a4b58d92f86a9bab100dd8f5
 afrr_2025_fast_basis-marginal,source_url,2025 public_power,https://api.energy-charts.info/public_power?country=de&start=2025-01-01&end=2026-01-01
 afrr_2025_fast_basis-marginal,source_url,2025 total_power,https://api.energy-charts.info/total_power?country=de&start=2025-01-01&end=2026-01-01
@@ -870,16 +879,17 @@ afrr_2025_fast_basis-marginal,market_value_proxy_eur_mwh,2025-12 pv,93.837073498
 afrr_2025_fast_basis-marginal,market_value_proxy_eur_mwh,2025 wind,77.36785854511022
 afrr_2025_fast_basis-marginal,market_value_proxy_eur_mwh,2025 pv,45.86543831800458
 afrr_2025_fast_up-hours-1,run,command,afrr --year 2025 --full-year --fast --up-hours 1
-afrr_2025_fast_up-hours-1,run,argv,report --only sizing_2024 afrr_2025_fast_up-hours-1 --reports-dir staged_reports
-afrr_2025_fast_up-hours-1,run,started_utc,2026-12-10T13:01:00+00:00
-afrr_2025_fast_up-hours-1,run,wall_time_s,112.3
-afrr_2025_fast_up-hours-1,code,git_commit,5f0062a4b4422cc1047acb6713e402164492fa50
+afrr_2025_fast_up-hours-1,run,argv,report --only afrr_2025_fast_up-hours-1 ladder_2025-01-01_30d_seed-1 --reports-dir staged_reports
+afrr_2025_fast_up-hours-1,run,started_utc,2026-12-18T18:42:12+00:00
+afrr_2025_fast_up-hours-1,run,wall_time_s,125.7
+afrr_2025_fast_up-hours-1,code,git_commit,a532e2cadb38a810abd4869790d8cdd7b54f6f99
 afrr_2025_fast_up-hours-1,code,git_dirty,False
 afrr_2025_fast_up-hours-1,environment,python,3.12.9
 afrr_2025_fast_up-hours-1,environment,numpy,2.5.4
 afrr_2025_fast_up-hours-1,environment,pandas,3.1.0
 afrr_2025_fast_up-hours-1,environment,pulp,3.3.0
 afrr_2025_fast_up-hours-1,environment,cbc,pulp/solverdir/cbc/win/i64/cbc.exe
+afrr_2025_fast_up-hours-1,environment,lightgbm,4.7.0
 afrr_2025_fast_up-hours-1,input_sha256,"load_year(2025, days=None, dt=0.25)",f3f4f890cac0b44b515d2123be4c26be3154d6d0a4b58d92f86a9bab100dd8f5
 afrr_2025_fast_up-hours-1,source_url,2025 public_power,https://api.energy-charts.info/public_power?country=de&start=2025-01-01&end=2026-01-01
 afrr_2025_fast_up-hours-1,source_url,2025 total_power,https://api.energy-charts.info/total_power?country=de&start=2025-01-01&end=2026-01-01
@@ -942,28 +952,30 @@ afrr_2025_fast_up-hours-1,market_value_proxy_eur_mwh,2025-12 pv,93.8370734981146
 afrr_2025_fast_up-hours-1,market_value_proxy_eur_mwh,2025 wind,77.36785854511022
 afrr_2025_fast_up-hours-1,market_value_proxy_eur_mwh,2025 pv,45.86543831800458
 b3_ablation_synthetic_demo,run,command,b3-ablation --synthetic-demo
-b3_ablation_synthetic_demo,run,argv,report --only decompose_2025 decompose_2025_conn-30 b3_ablation_synthetic_demo afrr_2025_fast_basis-marginal --reports-dir staged_reports
-b3_ablation_synthetic_demo,run,started_utc,2026-12-10T13:00:31+00:00
-b3_ablation_synthetic_demo,run,wall_time_s,35.3
-b3_ablation_synthetic_demo,code,git_commit,5f0062a4b4422cc1047acb6713e402164492fa50
+b3_ablation_synthetic_demo,run,argv,report --only negprice_2025 decompose_2025 decompose_2024_conn-30 b3_ablation_synthetic_demo --reports-dir staged_reports
+b3_ablation_synthetic_demo,run,started_utc,2026-12-18T18:46:02+00:00
+b3_ablation_synthetic_demo,run,wall_time_s,29.8
+b3_ablation_synthetic_demo,code,git_commit,a532e2cadb38a810abd4869790d8cdd7b54f6f99
 b3_ablation_synthetic_demo,code,git_dirty,False
 b3_ablation_synthetic_demo,environment,python,3.12.9
 b3_ablation_synthetic_demo,environment,numpy,2.5.4
 b3_ablation_synthetic_demo,environment,pandas,3.1.0
 b3_ablation_synthetic_demo,environment,pulp,3.3.0
 b3_ablation_synthetic_demo,environment,cbc,pulp/solverdir/cbc/win/i64/cbc.exe
+b3_ablation_synthetic_demo,environment,lightgbm,4.7.0
 b3_ablation_synthetic_demo,input_sha256,synthetic.demo_inputs(),0be50b83f557a0a3b06036f91870606568d91a7e5e9271e02602cb173102abd1
 decompose_2024,run,command,decompose --year 2024 --full-year
-decompose_2024,run,argv,report --only decompose_2024 decompose_2024_conn-30 afrr_2025_fast_basis-average --reports-dir staged_reports
-decompose_2024,run,started_utc,2026-12-10T12:58:54+00:00
-decompose_2024,run,wall_time_s,47.4
-decompose_2024,code,git_commit,5f0062a4b4422cc1047acb6713e402164492fa50
+decompose_2024,run,argv,report --only negprice_2024 decompose_2024 decompose_2025_conn-30 --reports-dir staged_reports
+decompose_2024,run,started_utc,2026-12-18T18:44:24+00:00
+decompose_2024,run,wall_time_s,48.2
+decompose_2024,code,git_commit,a532e2cadb38a810abd4869790d8cdd7b54f6f99
 decompose_2024,code,git_dirty,False
 decompose_2024,environment,python,3.12.9
 decompose_2024,environment,numpy,2.5.4
 decompose_2024,environment,pandas,3.1.0
 decompose_2024,environment,pulp,3.3.0
 decompose_2024,environment,cbc,pulp/solverdir/cbc/win/i64/cbc.exe
+decompose_2024,environment,lightgbm,4.7.0
 decompose_2024,input_sha256,"load_year(2024, days=None, dt=0.25)",b00b7155ed782fce5b74541fead77f25059fa3b9dfd63b86cf320fd8e3f3d8a7
 decompose_2024,source_url,2024 public_power,https://api.energy-charts.info/public_power?country=de&start=2024-01-01&end=2025-01-01
 decompose_2024,source_url,2024 total_power,https://api.energy-charts.info/total_power?country=de&start=2024-01-01&end=2025-01-01
@@ -1020,16 +1032,17 @@ decompose_2024,market_value_proxy_eur_mwh,2024-12 pv,111.57436346256698
 decompose_2024,market_value_proxy_eur_mwh,2024 wind,64.43776227468084
 decompose_2024,market_value_proxy_eur_mwh,2024 pv,46.28523391672265
 decompose_2024_conn-30,run,command,decompose --year 2024 --full-year --conn 30
-decompose_2024_conn-30,run,argv,report --only decompose_2024 decompose_2024_conn-30 afrr_2025_fast_basis-average --reports-dir staged_reports
-decompose_2024_conn-30,run,started_utc,2026-12-10T12:59:42+00:00
-decompose_2024_conn-30,run,wall_time_s,49.7
-decompose_2024_conn-30,code,git_commit,5f0062a4b4422cc1047acb6713e402164492fa50
+decompose_2024_conn-30,run,argv,report --only negprice_2025 decompose_2025 decompose_2024_conn-30 b3_ablation_synthetic_demo --reports-dir staged_reports
+decompose_2024_conn-30,run,started_utc,2026-12-18T18:45:12+00:00
+decompose_2024_conn-30,run,wall_time_s,49.4
+decompose_2024_conn-30,code,git_commit,a532e2cadb38a810abd4869790d8cdd7b54f6f99
 decompose_2024_conn-30,code,git_dirty,False
 decompose_2024_conn-30,environment,python,3.12.9
 decompose_2024_conn-30,environment,numpy,2.5.4
 decompose_2024_conn-30,environment,pandas,3.1.0
 decompose_2024_conn-30,environment,pulp,3.3.0
 decompose_2024_conn-30,environment,cbc,pulp/solverdir/cbc/win/i64/cbc.exe
+decompose_2024_conn-30,environment,lightgbm,4.7.0
 decompose_2024_conn-30,input_sha256,"load_year(2024, days=None, dt=0.25)",b00b7155ed782fce5b74541fead77f25059fa3b9dfd63b86cf320fd8e3f3d8a7
 decompose_2024_conn-30,source_url,2024 public_power,https://api.energy-charts.info/public_power?country=de&start=2024-01-01&end=2025-01-01
 decompose_2024_conn-30,source_url,2024 total_power,https://api.energy-charts.info/total_power?country=de&start=2024-01-01&end=2025-01-01
@@ -1086,16 +1099,17 @@ decompose_2024_conn-30,market_value_proxy_eur_mwh,2024-12 pv,111.57436346256698
 decompose_2024_conn-30,market_value_proxy_eur_mwh,2024 wind,64.43776227468084
 decompose_2024_conn-30,market_value_proxy_eur_mwh,2024 pv,46.28523391672265
 decompose_2025,run,command,decompose --year 2025 --full-year
-decompose_2025,run,argv,report --only decompose_2025 decompose_2025_conn-30 b3_ablation_synthetic_demo afrr_2025_fast_basis-marginal --reports-dir staged_reports
-decompose_2025,run,started_utc,2026-12-10T12:58:54+00:00
-decompose_2025,run,wall_time_s,46.7
-decompose_2025,code,git_commit,5f0062a4b4422cc1047acb6713e402164492fa50
+decompose_2025,run,argv,report --only negprice_2025 decompose_2025 decompose_2024_conn-30 b3_ablation_synthetic_demo --reports-dir staged_reports
+decompose_2025,run,started_utc,2026-12-18T18:44:23+00:00
+decompose_2025,run,wall_time_s,47.7
+decompose_2025,code,git_commit,a532e2cadb38a810abd4869790d8cdd7b54f6f99
 decompose_2025,code,git_dirty,False
 decompose_2025,environment,python,3.12.9
 decompose_2025,environment,numpy,2.5.4
 decompose_2025,environment,pandas,3.1.0
 decompose_2025,environment,pulp,3.3.0
 decompose_2025,environment,cbc,pulp/solverdir/cbc/win/i64/cbc.exe
+decompose_2025,environment,lightgbm,4.7.0
 decompose_2025,input_sha256,"load_year(2025, days=None, dt=0.25)",f3f4f890cac0b44b515d2123be4c26be3154d6d0a4b58d92f86a9bab100dd8f5
 decompose_2025,source_url,2025 public_power,https://api.energy-charts.info/public_power?country=de&start=2025-01-01&end=2026-01-01
 decompose_2025,source_url,2025 total_power,https://api.energy-charts.info/total_power?country=de&start=2025-01-01&end=2026-01-01
@@ -1152,16 +1166,17 @@ decompose_2025,market_value_proxy_eur_mwh,2025-12 pv,93.83707349811468
 decompose_2025,market_value_proxy_eur_mwh,2025 wind,77.36785854511022
 decompose_2025,market_value_proxy_eur_mwh,2025 pv,45.86543831800458
 decompose_2025_conn-30,run,command,decompose --year 2025 --full-year --conn 30
-decompose_2025_conn-30,run,argv,report --only decompose_2025 decompose_2025_conn-30 b3_ablation_synthetic_demo afrr_2025_fast_basis-marginal --reports-dir staged_reports
-decompose_2025_conn-30,run,started_utc,2026-12-10T12:59:41+00:00
-decompose_2025_conn-30,run,wall_time_s,49.2
-decompose_2025_conn-30,code,git_commit,5f0062a4b4422cc1047acb6713e402164492fa50
+decompose_2025_conn-30,run,argv,report --only negprice_2024 decompose_2024 decompose_2025_conn-30 --reports-dir staged_reports
+decompose_2025_conn-30,run,started_utc,2026-12-18T18:45:12+00:00
+decompose_2025_conn-30,run,wall_time_s,48.7
+decompose_2025_conn-30,code,git_commit,a532e2cadb38a810abd4869790d8cdd7b54f6f99
 decompose_2025_conn-30,code,git_dirty,False
 decompose_2025_conn-30,environment,python,3.12.9
 decompose_2025_conn-30,environment,numpy,2.5.4
 decompose_2025_conn-30,environment,pandas,3.1.0
 decompose_2025_conn-30,environment,pulp,3.3.0
 decompose_2025_conn-30,environment,cbc,pulp/solverdir/cbc/win/i64/cbc.exe
+decompose_2025_conn-30,environment,lightgbm,4.7.0
 decompose_2025_conn-30,input_sha256,"load_year(2025, days=None, dt=0.25)",f3f4f890cac0b44b515d2123be4c26be3154d6d0a4b58d92f86a9bab100dd8f5
 decompose_2025_conn-30,source_url,2025 public_power,https://api.energy-charts.info/public_power?country=de&start=2025-01-01&end=2026-01-01
 decompose_2025_conn-30,source_url,2025 total_power,https://api.energy-charts.info/total_power?country=de&start=2025-01-01&end=2026-01-01
@@ -1218,16 +1233,17 @@ decompose_2025_conn-30,market_value_proxy_eur_mwh,2025-12 pv,93.83707349811468
 decompose_2025_conn-30,market_value_proxy_eur_mwh,2025 wind,77.36785854511022
 decompose_2025_conn-30,market_value_proxy_eur_mwh,2025 pv,45.86543831800458
 ladder_2025-01-01_30d,run,command,ladder --year 2025 --start 01-01 --days 30
-ladder_2025-01-01_30d,run,argv,report --only negprice_2025 ladder_2025-01-01_30d --reports-dir staged_reports
-ladder_2025-01-01_30d,run,started_utc,2026-12-10T13:01:05+00:00
-ladder_2025-01-01_30d,run,wall_time_s,109.1
-ladder_2025-01-01_30d,code,git_commit,5f0062a4b4422cc1047acb6713e402164492fa50
+ladder_2025-01-01_30d,run,argv,report --only ladder_2025-01-01_30d ladder_2025-07-01_30d_seed-2 --reports-dir staged_reports
+ladder_2025-01-01_30d,run,started_utc,2026-12-18T18:42:12+00:00
+ladder_2025-01-01_30d,run,wall_time_s,117.2
+ladder_2025-01-01_30d,code,git_commit,a532e2cadb38a810abd4869790d8cdd7b54f6f99
 ladder_2025-01-01_30d,code,git_dirty,False
 ladder_2025-01-01_30d,environment,python,3.12.9
 ladder_2025-01-01_30d,environment,numpy,2.5.4
 ladder_2025-01-01_30d,environment,pandas,3.1.0
 ladder_2025-01-01_30d,environment,pulp,3.3.0
 ladder_2025-01-01_30d,environment,cbc,pulp/solverdir/cbc/win/i64/cbc.exe
+ladder_2025-01-01_30d,environment,lightgbm,4.7.0
 ladder_2025-01-01_30d,input_sha256,"load_year(2025, days=30, dt=0.25)",ed3549c0acf83063f4781111c884435e538be09f19902cd96fbb5835231d3d6c
 ladder_2025-01-01_30d,input_sha256,"load_year(2025, days=None, dt=0.25)",f3f4f890cac0b44b515d2123be4c26be3154d6d0a4b58d92f86a9bab100dd8f5
 ladder_2025-01-01_30d,input_sha256,"load_year(2024, days=None, dt=0.25)",b00b7155ed782fce5b74541fead77f25059fa3b9dfd63b86cf320fd8e3f3d8a7
@@ -1340,16 +1356,17 @@ ladder_2025-01-01_30d,market_value_proxy_eur_mwh,2024-12 pv,111.57436346256698
 ladder_2025-01-01_30d,market_value_proxy_eur_mwh,2024 wind,64.43776227468084
 ladder_2025-01-01_30d,market_value_proxy_eur_mwh,2024 pv,46.28523391672265
 ladder_2025-01-01_30d_seed-1,run,command,ladder --year 2025 --start 01-01 --days 30 --seed 1
-ladder_2025-01-01_30d_seed-1,run,argv,report --only ladder_2025-01-01_30d_seed-1 --reports-dir staged_reports
-ladder_2025-01-01_30d_seed-1,run,started_utc,2026-12-10T12:58:54+00:00
-ladder_2025-01-01_30d_seed-1,run,wall_time_s,129.3
-ladder_2025-01-01_30d_seed-1,code,git_commit,5f0062a4b4422cc1047acb6713e402164492fa50
+ladder_2025-01-01_30d_seed-1,run,argv,report --only afrr_2025_fast_up-hours-1 ladder_2025-01-01_30d_seed-1 --reports-dir staged_reports
+ladder_2025-01-01_30d_seed-1,run,started_utc,2026-12-18T18:44:18+00:00
+ladder_2025-01-01_30d_seed-1,run,wall_time_s,119.0
+ladder_2025-01-01_30d_seed-1,code,git_commit,a532e2cadb38a810abd4869790d8cdd7b54f6f99
 ladder_2025-01-01_30d_seed-1,code,git_dirty,False
 ladder_2025-01-01_30d_seed-1,environment,python,3.12.9
 ladder_2025-01-01_30d_seed-1,environment,numpy,2.5.4
 ladder_2025-01-01_30d_seed-1,environment,pandas,3.1.0
 ladder_2025-01-01_30d_seed-1,environment,pulp,3.3.0
 ladder_2025-01-01_30d_seed-1,environment,cbc,pulp/solverdir/cbc/win/i64/cbc.exe
+ladder_2025-01-01_30d_seed-1,environment,lightgbm,4.7.0
 ladder_2025-01-01_30d_seed-1,input_sha256,"load_year(2025, days=30, dt=0.25)",ed3549c0acf83063f4781111c884435e538be09f19902cd96fbb5835231d3d6c
 ladder_2025-01-01_30d_seed-1,input_sha256,"load_year(2025, days=None, dt=0.25)",f3f4f890cac0b44b515d2123be4c26be3154d6d0a4b58d92f86a9bab100dd8f5
 ladder_2025-01-01_30d_seed-1,input_sha256,"load_year(2024, days=None, dt=0.25)",b00b7155ed782fce5b74541fead77f25059fa3b9dfd63b86cf320fd8e3f3d8a7
@@ -1462,16 +1479,17 @@ ladder_2025-01-01_30d_seed-1,market_value_proxy_eur_mwh,2024-12 pv,111.574363462
 ladder_2025-01-01_30d_seed-1,market_value_proxy_eur_mwh,2024 wind,64.43776227468084
 ladder_2025-01-01_30d_seed-1,market_value_proxy_eur_mwh,2024 pv,46.28523391672265
 ladder_2025-01-01_30d_seed-2,run,command,ladder --year 2025 --start 01-01 --days 30 --seed 2
-ladder_2025-01-01_30d_seed-2,run,argv,report --only ladder_2025-01-01_30d_seed-2 --reports-dir staged_reports
-ladder_2025-01-01_30d_seed-2,run,started_utc,2026-12-10T12:58:54+00:00
-ladder_2025-01-01_30d_seed-2,run,wall_time_s,129.6
-ladder_2025-01-01_30d_seed-2,code,git_commit,5f0062a4b4422cc1047acb6713e402164492fa50
+ladder_2025-01-01_30d_seed-2,run,argv,report --only afrr_2024_fast ladder_2025-01-01_30d_seed-2 --reports-dir staged_reports
+ladder_2025-01-01_30d_seed-2,run,started_utc,2026-12-18T18:44:18+00:00
+ladder_2025-01-01_30d_seed-2,run,wall_time_s,119.1
+ladder_2025-01-01_30d_seed-2,code,git_commit,a532e2cadb38a810abd4869790d8cdd7b54f6f99
 ladder_2025-01-01_30d_seed-2,code,git_dirty,False
 ladder_2025-01-01_30d_seed-2,environment,python,3.12.9
 ladder_2025-01-01_30d_seed-2,environment,numpy,2.5.4
 ladder_2025-01-01_30d_seed-2,environment,pandas,3.1.0
 ladder_2025-01-01_30d_seed-2,environment,pulp,3.3.0
 ladder_2025-01-01_30d_seed-2,environment,cbc,pulp/solverdir/cbc/win/i64/cbc.exe
+ladder_2025-01-01_30d_seed-2,environment,lightgbm,4.7.0
 ladder_2025-01-01_30d_seed-2,input_sha256,"load_year(2025, days=30, dt=0.25)",ed3549c0acf83063f4781111c884435e538be09f19902cd96fbb5835231d3d6c
 ladder_2025-01-01_30d_seed-2,input_sha256,"load_year(2025, days=None, dt=0.25)",f3f4f890cac0b44b515d2123be4c26be3154d6d0a4b58d92f86a9bab100dd8f5
 ladder_2025-01-01_30d_seed-2,input_sha256,"load_year(2024, days=None, dt=0.25)",b00b7155ed782fce5b74541fead77f25059fa3b9dfd63b86cf320fd8e3f3d8a7
@@ -1584,16 +1602,17 @@ ladder_2025-01-01_30d_seed-2,market_value_proxy_eur_mwh,2024-12 pv,111.574363462
 ladder_2025-01-01_30d_seed-2,market_value_proxy_eur_mwh,2024 wind,64.43776227468084
 ladder_2025-01-01_30d_seed-2,market_value_proxy_eur_mwh,2024 pv,46.28523391672265
 ladder_2025-07-01_30d,run,command,ladder --year 2025 --start 07-01 --days 30
-ladder_2025-07-01_30d,run,argv,report --only negprice_2024 ladder_2025-07-01_30d --reports-dir staged_reports
-ladder_2025-07-01_30d,run,started_utc,2026-12-10T13:01:05+00:00
-ladder_2025-07-01_30d,run,wall_time_s,109.7
-ladder_2025-07-01_30d,code,git_commit,5f0062a4b4422cc1047acb6713e402164492fa50
+ladder_2025-07-01_30d,run,argv,report --only ladder_2025-07-01_30d ladder_2025-07-01_30d_seed-1 --reports-dir staged_reports
+ladder_2025-07-01_30d,run,started_utc,2026-12-18T18:42:12+00:00
+ladder_2025-07-01_30d,run,wall_time_s,117.2
+ladder_2025-07-01_30d,code,git_commit,a532e2cadb38a810abd4869790d8cdd7b54f6f99
 ladder_2025-07-01_30d,code,git_dirty,False
 ladder_2025-07-01_30d,environment,python,3.12.9
 ladder_2025-07-01_30d,environment,numpy,2.5.4
 ladder_2025-07-01_30d,environment,pandas,3.1.0
 ladder_2025-07-01_30d,environment,pulp,3.3.0
 ladder_2025-07-01_30d,environment,cbc,pulp/solverdir/cbc/win/i64/cbc.exe
+ladder_2025-07-01_30d,environment,lightgbm,4.7.0
 ladder_2025-07-01_30d,input_sha256,"load_year(2025, days=None, dt=0.25)",f3f4f890cac0b44b515d2123be4c26be3154d6d0a4b58d92f86a9bab100dd8f5
 ladder_2025-07-01_30d,input_sha256,"load_year(2024, days=None, dt=0.25)",b00b7155ed782fce5b74541fead77f25059fa3b9dfd63b86cf320fd8e3f3d8a7
 ladder_2025-07-01_30d,source_url,2024 public_power,https://api.energy-charts.info/public_power?country=de&start=2024-01-01&end=2025-01-01
@@ -1705,16 +1724,17 @@ ladder_2025-07-01_30d,market_value_proxy_eur_mwh,2024-12 pv,111.57436346256698
 ladder_2025-07-01_30d,market_value_proxy_eur_mwh,2024 wind,64.43776227468084
 ladder_2025-07-01_30d,market_value_proxy_eur_mwh,2024 pv,46.28523391672265
 ladder_2025-07-01_30d_seed-1,run,command,ladder --year 2025 --start 07-01 --days 30 --seed 1
-ladder_2025-07-01_30d_seed-1,run,argv,report --only ladder_2025-07-01_30d_seed-1 --reports-dir staged_reports
-ladder_2025-07-01_30d_seed-1,run,started_utc,2026-12-10T12:58:54+00:00
-ladder_2025-07-01_30d_seed-1,run,wall_time_s,129.7
-ladder_2025-07-01_30d_seed-1,code,git_commit,5f0062a4b4422cc1047acb6713e402164492fa50
+ladder_2025-07-01_30d_seed-1,run,argv,report --only ladder_2025-07-01_30d ladder_2025-07-01_30d_seed-1 --reports-dir staged_reports
+ladder_2025-07-01_30d_seed-1,run,started_utc,2026-12-18T18:44:10+00:00
+ladder_2025-07-01_30d_seed-1,run,wall_time_s,119.8
+ladder_2025-07-01_30d_seed-1,code,git_commit,a532e2cadb38a810abd4869790d8cdd7b54f6f99
 ladder_2025-07-01_30d_seed-1,code,git_dirty,False
 ladder_2025-07-01_30d_seed-1,environment,python,3.12.9
 ladder_2025-07-01_30d_seed-1,environment,numpy,2.5.4
 ladder_2025-07-01_30d_seed-1,environment,pandas,3.1.0
 ladder_2025-07-01_30d_seed-1,environment,pulp,3.3.0
 ladder_2025-07-01_30d_seed-1,environment,cbc,pulp/solverdir/cbc/win/i64/cbc.exe
+ladder_2025-07-01_30d_seed-1,environment,lightgbm,4.7.0
 ladder_2025-07-01_30d_seed-1,input_sha256,"load_year(2025, days=None, dt=0.25)",f3f4f890cac0b44b515d2123be4c26be3154d6d0a4b58d92f86a9bab100dd8f5
 ladder_2025-07-01_30d_seed-1,input_sha256,"load_year(2024, days=None, dt=0.25)",b00b7155ed782fce5b74541fead77f25059fa3b9dfd63b86cf320fd8e3f3d8a7
 ladder_2025-07-01_30d_seed-1,source_url,2024 public_power,https://api.energy-charts.info/public_power?country=de&start=2024-01-01&end=2025-01-01
@@ -1826,16 +1846,17 @@ ladder_2025-07-01_30d_seed-1,market_value_proxy_eur_mwh,2024-12 pv,111.574363462
 ladder_2025-07-01_30d_seed-1,market_value_proxy_eur_mwh,2024 wind,64.43776227468084
 ladder_2025-07-01_30d_seed-1,market_value_proxy_eur_mwh,2024 pv,46.28523391672265
 ladder_2025-07-01_30d_seed-2,run,command,ladder --year 2025 --start 07-01 --days 30 --seed 2
-ladder_2025-07-01_30d_seed-2,run,argv,report --only ladder_2025-07-01_30d_seed-2 --reports-dir staged_reports
-ladder_2025-07-01_30d_seed-2,run,started_utc,2026-12-10T12:58:54+00:00
-ladder_2025-07-01_30d_seed-2,run,wall_time_s,130.1
-ladder_2025-07-01_30d_seed-2,code,git_commit,5f0062a4b4422cc1047acb6713e402164492fa50
+ladder_2025-07-01_30d_seed-2,run,argv,report --only ladder_2025-01-01_30d ladder_2025-07-01_30d_seed-2 --reports-dir staged_reports
+ladder_2025-07-01_30d_seed-2,run,started_utc,2026-12-18T18:44:10+00:00
+ladder_2025-07-01_30d_seed-2,run,wall_time_s,119.8
+ladder_2025-07-01_30d_seed-2,code,git_commit,a532e2cadb38a810abd4869790d8cdd7b54f6f99
 ladder_2025-07-01_30d_seed-2,code,git_dirty,False
 ladder_2025-07-01_30d_seed-2,environment,python,3.12.9
 ladder_2025-07-01_30d_seed-2,environment,numpy,2.5.4
 ladder_2025-07-01_30d_seed-2,environment,pandas,3.1.0
 ladder_2025-07-01_30d_seed-2,environment,pulp,3.3.0
 ladder_2025-07-01_30d_seed-2,environment,cbc,pulp/solverdir/cbc/win/i64/cbc.exe
+ladder_2025-07-01_30d_seed-2,environment,lightgbm,4.7.0
 ladder_2025-07-01_30d_seed-2,input_sha256,"load_year(2025, days=None, dt=0.25)",f3f4f890cac0b44b515d2123be4c26be3154d6d0a4b58d92f86a9bab100dd8f5
 ladder_2025-07-01_30d_seed-2,input_sha256,"load_year(2024, days=None, dt=0.25)",b00b7155ed782fce5b74541fead77f25059fa3b9dfd63b86cf320fd8e3f3d8a7
 ladder_2025-07-01_30d_seed-2,source_url,2024 public_power,https://api.energy-charts.info/public_power?country=de&start=2024-01-01&end=2025-01-01
@@ -1947,16 +1968,17 @@ ladder_2025-07-01_30d_seed-2,market_value_proxy_eur_mwh,2024-12 pv,111.574363462
 ladder_2025-07-01_30d_seed-2,market_value_proxy_eur_mwh,2024 wind,64.43776227468084
 ladder_2025-07-01_30d_seed-2,market_value_proxy_eur_mwh,2024 pv,46.28523391672265
 negprice_2024,run,command,negprice --year 2024 --full-year
-negprice_2024,run,argv,report --only negprice_2024 ladder_2025-07-01_30d --reports-dir staged_reports
-negprice_2024,run,started_utc,2026-12-10T12:58:54+00:00
-negprice_2024,run,wall_time_s,131.0
-negprice_2024,code,git_commit,5f0062a4b4422cc1047acb6713e402164492fa50
+negprice_2024,run,argv,report --only negprice_2024 decompose_2024 decompose_2025_conn-30 --reports-dir staged_reports
+negprice_2024,run,started_utc,2026-12-18T18:42:12+00:00
+negprice_2024,run,wall_time_s,131.4
+negprice_2024,code,git_commit,a532e2cadb38a810abd4869790d8cdd7b54f6f99
 negprice_2024,code,git_dirty,False
 negprice_2024,environment,python,3.12.9
 negprice_2024,environment,numpy,2.5.4
 negprice_2024,environment,pandas,3.1.0
 negprice_2024,environment,pulp,3.3.0
 negprice_2024,environment,cbc,pulp/solverdir/cbc/win/i64/cbc.exe
+negprice_2024,environment,lightgbm,4.7.0
 negprice_2024,input_sha256,"load_year(2024, days=None, dt=0.25)",b00b7155ed782fce5b74541fead77f25059fa3b9dfd63b86cf320fd8e3f3d8a7
 negprice_2024,source_url,2024 public_power,https://api.energy-charts.info/public_power?country=de&start=2024-01-01&end=2025-01-01
 negprice_2024,source_url,2024 total_power,https://api.energy-charts.info/total_power?country=de&start=2024-01-01&end=2025-01-01
@@ -2013,16 +2035,17 @@ negprice_2024,market_value_proxy_eur_mwh,2024-12 pv,111.57436346256698
 negprice_2024,market_value_proxy_eur_mwh,2024 wind,64.43776227468084
 negprice_2024,market_value_proxy_eur_mwh,2024 pv,46.28523391672265
 negprice_2025,run,command,negprice --year 2025 --full-year
-negprice_2025,run,argv,report --only negprice_2025 ladder_2025-01-01_30d --reports-dir staged_reports
-negprice_2025,run,started_utc,2026-12-10T12:58:54+00:00
-negprice_2025,run,wall_time_s,130.8
-negprice_2025,code,git_commit,5f0062a4b4422cc1047acb6713e402164492fa50
+negprice_2025,run,argv,report --only negprice_2025 decompose_2025 decompose_2024_conn-30 b3_ablation_synthetic_demo --reports-dir staged_reports
+negprice_2025,run,started_utc,2026-12-18T18:42:12+00:00
+negprice_2025,run,wall_time_s,131.1
+negprice_2025,code,git_commit,a532e2cadb38a810abd4869790d8cdd7b54f6f99
 negprice_2025,code,git_dirty,False
 negprice_2025,environment,python,3.12.9
 negprice_2025,environment,numpy,2.5.4
 negprice_2025,environment,pandas,3.1.0
 negprice_2025,environment,pulp,3.3.0
 negprice_2025,environment,cbc,pulp/solverdir/cbc/win/i64/cbc.exe
+negprice_2025,environment,lightgbm,4.7.0
 negprice_2025,input_sha256,"load_year(2025, days=None, dt=0.25)",f3f4f890cac0b44b515d2123be4c26be3154d6d0a4b58d92f86a9bab100dd8f5
 negprice_2025,source_url,2025 public_power,https://api.energy-charts.info/public_power?country=de&start=2025-01-01&end=2026-01-01
 negprice_2025,source_url,2025 total_power,https://api.energy-charts.info/total_power?country=de&start=2025-01-01&end=2026-01-01
@@ -2078,17 +2101,265 @@ negprice_2025,market_value_proxy_eur_mwh,2025-12 wind,83.87181041591477
 negprice_2025,market_value_proxy_eur_mwh,2025-12 pv,93.83707349811468
 negprice_2025,market_value_proxy_eur_mwh,2025 wind,77.36785854511022
 negprice_2025,market_value_proxy_eur_mwh,2025 pv,45.86543831800458
+price_forecast_2025-01-01_30d,run,command,price-forecast --year 2025 --start 01-01 --days 30
+price_forecast_2025-01-01_30d,run,argv,report --only price_forecast_2025-01-01_30d --reports-dir staged_reports
+price_forecast_2025-01-01_30d,run,started_utc,2026-12-18T18:42:11+00:00
+price_forecast_2025-01-01_30d,run,wall_time_s,482.9
+price_forecast_2025-01-01_30d,code,git_commit,a532e2cadb38a810abd4869790d8cdd7b54f6f99
+price_forecast_2025-01-01_30d,code,git_dirty,False
+price_forecast_2025-01-01_30d,environment,python,3.12.9
+price_forecast_2025-01-01_30d,environment,numpy,2.5.4
+price_forecast_2025-01-01_30d,environment,pandas,3.1.0
+price_forecast_2025-01-01_30d,environment,pulp,3.3.0
+price_forecast_2025-01-01_30d,environment,cbc,pulp/solverdir/cbc/win/i64/cbc.exe
+price_forecast_2025-01-01_30d,environment,lightgbm,4.7.0
+price_forecast_2025-01-01_30d,input_sha256,"load_year(2025, days=30, dt=0.25)",ed3549c0acf83063f4781111c884435e538be09f19902cd96fbb5835231d3d6c
+price_forecast_2025-01-01_30d,input_sha256,"load_year(2025, days=None, dt=0.25)",f3f4f890cac0b44b515d2123be4c26be3154d6d0a4b58d92f86a9bab100dd8f5
+price_forecast_2025-01-01_30d,input_sha256,"load_year(2024, days=None, dt=0.25)",b00b7155ed782fce5b74541fead77f25059fa3b9dfd63b86cf320fd8e3f3d8a7
+price_forecast_2025-01-01_30d,input_sha256,"price_forecast.load_inputs([2024, 2025])",d11027928465a3f351b0c15aa31232a418d22db6ba70700cb64ed88cb42af70b
+price_forecast_2025-01-01_30d,source_url,2024 public_power,https://api.energy-charts.info/public_power?country=de&start=2024-01-01&end=2025-01-01
+price_forecast_2025-01-01_30d,source_url,2024 total_power,https://api.energy-charts.info/total_power?country=de&start=2024-01-01&end=2025-01-01
+price_forecast_2025-01-01_30d,source_url,2024 price,https://api.energy-charts.info/price?bzn=DE-LU&start=2024-01-01&end=2025-01-01
+price_forecast_2025-01-01_30d,source_url,2024 installed_power,https://api.energy-charts.info/installed_power?country=de&time_step=monthly
+price_forecast_2025-01-01_30d,source_url,2025 public_power,https://api.energy-charts.info/public_power?country=de&start=2025-01-01&end=2026-01-01
+price_forecast_2025-01-01_30d,source_url,2025 total_power,https://api.energy-charts.info/total_power?country=de&start=2025-01-01&end=2026-01-01
+price_forecast_2025-01-01_30d,source_url,2025 price,https://api.energy-charts.info/price?bzn=DE-LU&start=2025-01-01&end=2026-01-01
+price_forecast_2025-01-01_30d,source_url,2025 installed_power,https://api.energy-charts.info/installed_power?country=de&time_step=monthly
+price_forecast_2025-01-01_30d,capacity_mw,2024-01 wind_onshore,61131.0
+price_forecast_2025-01-01_30d,capacity_mw,2024-01 solar_dc,84938.0
+price_forecast_2025-01-01_30d,capacity_mw,2024-02 wind_onshore,61349.0
+price_forecast_2025-01-01_30d,capacity_mw,2024-02 solar_dc,86201.0
+price_forecast_2025-01-01_30d,capacity_mw,2024-03 wind_onshore,61546.0
+price_forecast_2025-01-01_30d,capacity_mw,2024-03 solar_dc,87627.0
+price_forecast_2025-01-01_30d,capacity_mw,2024-04 wind_onshore,61691.0
+price_forecast_2025-01-01_30d,capacity_mw,2024-04 solar_dc,89000.0
+price_forecast_2025-01-01_30d,capacity_mw,2024-05 wind_onshore,61743.0
+price_forecast_2025-01-01_30d,capacity_mw,2024-05 solar_dc,90232.0
+price_forecast_2025-01-01_30d,capacity_mw,2024-06 wind_onshore,61917.0
+price_forecast_2025-01-01_30d,capacity_mw,2024-06 solar_dc,91764.0
+price_forecast_2025-01-01_30d,capacity_mw,2024-07 wind_onshore,62124.0
+price_forecast_2025-01-01_30d,capacity_mw,2024-07 solar_dc,93446.0
+price_forecast_2025-01-01_30d,capacity_mw,2024-08 wind_onshore,62303.0
+price_forecast_2025-01-01_30d,capacity_mw,2024-08 solar_dc,94523.0
+price_forecast_2025-01-01_30d,capacity_mw,2024-09 wind_onshore,62514.0
+price_forecast_2025-01-01_30d,capacity_mw,2024-09 solar_dc,95834.0
+price_forecast_2025-01-01_30d,capacity_mw,2024-10 wind_onshore,62719.0
+price_forecast_2025-01-01_30d,capacity_mw,2024-10 solar_dc,97553.0
+price_forecast_2025-01-01_30d,capacity_mw,2024-11 wind_onshore,63184.0
+price_forecast_2025-01-01_30d,capacity_mw,2024-11 solar_dc,98792.0
+price_forecast_2025-01-01_30d,capacity_mw,2024-12 wind_onshore,63589.0
+price_forecast_2025-01-01_30d,capacity_mw,2024-12 solar_dc,100813.0
+price_forecast_2025-01-01_30d,capacity_mw,2025-01 wind_onshore,63781.0
+price_forecast_2025-01-01_30d,capacity_mw,2025-01 solar_dc,102400.0
+price_forecast_2025-01-01_30d,capacity_mw,2025-02 wind_onshore,64090.0
+price_forecast_2025-01-01_30d,capacity_mw,2025-02 solar_dc,104240.0
+price_forecast_2025-01-01_30d,capacity_mw,2025-03 wind_onshore,64447.99999999999
+price_forecast_2025-01-01_30d,capacity_mw,2025-03 solar_dc,105135.0
+price_forecast_2025-01-01_30d,capacity_mw,2025-04 wind_onshore,64709.0
+price_forecast_2025-01-01_30d,capacity_mw,2025-04 solar_dc,106224.0
+price_forecast_2025-01-01_30d,capacity_mw,2025-05 wind_onshore,65078.0
+price_forecast_2025-01-01_30d,capacity_mw,2025-05 solar_dc,107509.0
+price_forecast_2025-01-01_30d,capacity_mw,2025-06 wind_onshore,65444.0
+price_forecast_2025-01-01_30d,capacity_mw,2025-06 solar_dc,108636.0
+price_forecast_2025-01-01_30d,capacity_mw,2025-07 wind_onshore,65783.0
+price_forecast_2025-01-01_30d,capacity_mw,2025-07 solar_dc,110241.0
+price_forecast_2025-01-01_30d,capacity_mw,2025-08 wind_onshore,66120.0
+price_forecast_2025-01-01_30d,capacity_mw,2025-08 solar_dc,112286.0
+price_forecast_2025-01-01_30d,capacity_mw,2025-09 wind_onshore,66451.0
+price_forecast_2025-01-01_30d,capacity_mw,2025-09 solar_dc,113331.0
+price_forecast_2025-01-01_30d,capacity_mw,2025-10 wind_onshore,67054.0
+price_forecast_2025-01-01_30d,capacity_mw,2025-10 solar_dc,114686.0
+price_forecast_2025-01-01_30d,capacity_mw,2025-11 wind_onshore,67410.0
+price_forecast_2025-01-01_30d,capacity_mw,2025-11 solar_dc,116647.0
+price_forecast_2025-01-01_30d,capacity_mw,2025-12 wind_onshore,68188.0
+price_forecast_2025-01-01_30d,capacity_mw,2025-12 solar_dc,118152.0
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2025-01 wind,87.0233614963586
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2025-01 pv,115.58956124892485
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2025-02 wind,116.18379472541318
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2025-02 pv,110.87350509196817
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2025-03 wind,80.09628424537968
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2025-03 pv,50.78689486036286
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2025-04 wind,77.56714992241491
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2025-04 pv,31.349489943259215
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2025-05 wind,65.46664256766108
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2025-05 pv,21.649833472847224
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2025-06 wind,56.897139536177875
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2025-06 pv,20.009364725201152
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2025-07 wind,82.98528647830062
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2025-07 pv,59.80028736470323
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2025-08 wind,70.63144311715986
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2025-08 pv,39.0654429024886
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2025-09 wind,66.2020397358293
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2025-09 pv,44.279989209039385
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2025-10 wind,58.880232886679366
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2025-10 pv,70.32776632269254
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2025-11 wind,89.56940759661637
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2025-11 pv,90.95755912762735
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2025-12 wind,83.87181041591477
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2025-12 pv,93.83707349811468
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2025 wind,77.36785854511022
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2025 pv,45.86543831800458
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2024-01 wind,65.66519270829559
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2024-01 pv,75.23211637529555
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2024-02 wind,54.0777986595607
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2024-02 pv,58.7728078393808
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2024-03 wind,56.11220744687759
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2024-03 pv,49.48674273196408
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2024-04 wind,50.566487153371824
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2024-04 pv,38.7323264979937
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2024-05 wind,60.024700203673895
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2024-05 pv,32.76806992540969
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2024-06 wind,59.835991123883176
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2024-06 pv,44.47317832897605
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2024-07 wind,53.87037985358445
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2024-07 pv,35.82007983479101
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2024-08 wind,66.90058535820731
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2024-08 pv,43.12511476646571
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2024-09 wind,65.23197678410075
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2024-09 pv,45.17163145822441
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2024-10 wind,69.7878824041046
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2024-10 pv,67.35691164584964
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2024-11 wind,91.06102704672243
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2024-11 pv,100.63882472467996
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2024-12 wind,73.53593613881048
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2024-12 pv,111.57436346256698
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2024 wind,64.43776227468084
+price_forecast_2025-01-01_30d,market_value_proxy_eur_mwh,2024 pv,46.28523391672265
+price_forecast_2025-07-01_30d,run,command,price-forecast --year 2025 --start 07-01 --days 30
+price_forecast_2025-07-01_30d,run,argv,report --only price_forecast_2025-07-01_30d --reports-dir staged_reports
+price_forecast_2025-07-01_30d,run,started_utc,2026-12-18T18:42:11+00:00
+price_forecast_2025-07-01_30d,run,wall_time_s,484.5
+price_forecast_2025-07-01_30d,code,git_commit,a532e2cadb38a810abd4869790d8cdd7b54f6f99
+price_forecast_2025-07-01_30d,code,git_dirty,False
+price_forecast_2025-07-01_30d,environment,python,3.12.9
+price_forecast_2025-07-01_30d,environment,numpy,2.5.4
+price_forecast_2025-07-01_30d,environment,pandas,3.1.0
+price_forecast_2025-07-01_30d,environment,pulp,3.3.0
+price_forecast_2025-07-01_30d,environment,cbc,pulp/solverdir/cbc/win/i64/cbc.exe
+price_forecast_2025-07-01_30d,environment,lightgbm,4.7.0
+price_forecast_2025-07-01_30d,input_sha256,"load_year(2025, days=None, dt=0.25)",f3f4f890cac0b44b515d2123be4c26be3154d6d0a4b58d92f86a9bab100dd8f5
+price_forecast_2025-07-01_30d,input_sha256,"load_year(2024, days=None, dt=0.25)",b00b7155ed782fce5b74541fead77f25059fa3b9dfd63b86cf320fd8e3f3d8a7
+price_forecast_2025-07-01_30d,input_sha256,"price_forecast.load_inputs([2024, 2025])",d11027928465a3f351b0c15aa31232a418d22db6ba70700cb64ed88cb42af70b
+price_forecast_2025-07-01_30d,source_url,2024 public_power,https://api.energy-charts.info/public_power?country=de&start=2024-01-01&end=2025-01-01
+price_forecast_2025-07-01_30d,source_url,2024 total_power,https://api.energy-charts.info/total_power?country=de&start=2024-01-01&end=2025-01-01
+price_forecast_2025-07-01_30d,source_url,2024 price,https://api.energy-charts.info/price?bzn=DE-LU&start=2024-01-01&end=2025-01-01
+price_forecast_2025-07-01_30d,source_url,2024 installed_power,https://api.energy-charts.info/installed_power?country=de&time_step=monthly
+price_forecast_2025-07-01_30d,source_url,2025 public_power,https://api.energy-charts.info/public_power?country=de&start=2025-01-01&end=2026-01-01
+price_forecast_2025-07-01_30d,source_url,2025 total_power,https://api.energy-charts.info/total_power?country=de&start=2025-01-01&end=2026-01-01
+price_forecast_2025-07-01_30d,source_url,2025 price,https://api.energy-charts.info/price?bzn=DE-LU&start=2025-01-01&end=2026-01-01
+price_forecast_2025-07-01_30d,source_url,2025 installed_power,https://api.energy-charts.info/installed_power?country=de&time_step=monthly
+price_forecast_2025-07-01_30d,capacity_mw,2024-01 wind_onshore,61131.0
+price_forecast_2025-07-01_30d,capacity_mw,2024-01 solar_dc,84938.0
+price_forecast_2025-07-01_30d,capacity_mw,2024-02 wind_onshore,61349.0
+price_forecast_2025-07-01_30d,capacity_mw,2024-02 solar_dc,86201.0
+price_forecast_2025-07-01_30d,capacity_mw,2024-03 wind_onshore,61546.0
+price_forecast_2025-07-01_30d,capacity_mw,2024-03 solar_dc,87627.0
+price_forecast_2025-07-01_30d,capacity_mw,2024-04 wind_onshore,61691.0
+price_forecast_2025-07-01_30d,capacity_mw,2024-04 solar_dc,89000.0
+price_forecast_2025-07-01_30d,capacity_mw,2024-05 wind_onshore,61743.0
+price_forecast_2025-07-01_30d,capacity_mw,2024-05 solar_dc,90232.0
+price_forecast_2025-07-01_30d,capacity_mw,2024-06 wind_onshore,61917.0
+price_forecast_2025-07-01_30d,capacity_mw,2024-06 solar_dc,91764.0
+price_forecast_2025-07-01_30d,capacity_mw,2024-07 wind_onshore,62124.0
+price_forecast_2025-07-01_30d,capacity_mw,2024-07 solar_dc,93446.0
+price_forecast_2025-07-01_30d,capacity_mw,2024-08 wind_onshore,62303.0
+price_forecast_2025-07-01_30d,capacity_mw,2024-08 solar_dc,94523.0
+price_forecast_2025-07-01_30d,capacity_mw,2024-09 wind_onshore,62514.0
+price_forecast_2025-07-01_30d,capacity_mw,2024-09 solar_dc,95834.0
+price_forecast_2025-07-01_30d,capacity_mw,2024-10 wind_onshore,62719.0
+price_forecast_2025-07-01_30d,capacity_mw,2024-10 solar_dc,97553.0
+price_forecast_2025-07-01_30d,capacity_mw,2024-11 wind_onshore,63184.0
+price_forecast_2025-07-01_30d,capacity_mw,2024-11 solar_dc,98792.0
+price_forecast_2025-07-01_30d,capacity_mw,2024-12 wind_onshore,63589.0
+price_forecast_2025-07-01_30d,capacity_mw,2024-12 solar_dc,100813.0
+price_forecast_2025-07-01_30d,capacity_mw,2025-01 wind_onshore,63781.0
+price_forecast_2025-07-01_30d,capacity_mw,2025-01 solar_dc,102400.0
+price_forecast_2025-07-01_30d,capacity_mw,2025-02 wind_onshore,64090.0
+price_forecast_2025-07-01_30d,capacity_mw,2025-02 solar_dc,104240.0
+price_forecast_2025-07-01_30d,capacity_mw,2025-03 wind_onshore,64447.99999999999
+price_forecast_2025-07-01_30d,capacity_mw,2025-03 solar_dc,105135.0
+price_forecast_2025-07-01_30d,capacity_mw,2025-04 wind_onshore,64709.0
+price_forecast_2025-07-01_30d,capacity_mw,2025-04 solar_dc,106224.0
+price_forecast_2025-07-01_30d,capacity_mw,2025-05 wind_onshore,65078.0
+price_forecast_2025-07-01_30d,capacity_mw,2025-05 solar_dc,107509.0
+price_forecast_2025-07-01_30d,capacity_mw,2025-06 wind_onshore,65444.0
+price_forecast_2025-07-01_30d,capacity_mw,2025-06 solar_dc,108636.0
+price_forecast_2025-07-01_30d,capacity_mw,2025-07 wind_onshore,65783.0
+price_forecast_2025-07-01_30d,capacity_mw,2025-07 solar_dc,110241.0
+price_forecast_2025-07-01_30d,capacity_mw,2025-08 wind_onshore,66120.0
+price_forecast_2025-07-01_30d,capacity_mw,2025-08 solar_dc,112286.0
+price_forecast_2025-07-01_30d,capacity_mw,2025-09 wind_onshore,66451.0
+price_forecast_2025-07-01_30d,capacity_mw,2025-09 solar_dc,113331.0
+price_forecast_2025-07-01_30d,capacity_mw,2025-10 wind_onshore,67054.0
+price_forecast_2025-07-01_30d,capacity_mw,2025-10 solar_dc,114686.0
+price_forecast_2025-07-01_30d,capacity_mw,2025-11 wind_onshore,67410.0
+price_forecast_2025-07-01_30d,capacity_mw,2025-11 solar_dc,116647.0
+price_forecast_2025-07-01_30d,capacity_mw,2025-12 wind_onshore,68188.0
+price_forecast_2025-07-01_30d,capacity_mw,2025-12 solar_dc,118152.0
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2025-01 wind,87.0233614963586
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2025-01 pv,115.58956124892485
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2025-02 wind,116.18379472541318
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2025-02 pv,110.87350509196817
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2025-03 wind,80.09628424537968
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2025-03 pv,50.78689486036286
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2025-04 wind,77.56714992241491
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2025-04 pv,31.349489943259215
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2025-05 wind,65.46664256766108
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2025-05 pv,21.649833472847224
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2025-06 wind,56.897139536177875
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2025-06 pv,20.009364725201152
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2025-07 wind,82.98528647830062
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2025-07 pv,59.80028736470323
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2025-08 wind,70.63144311715986
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2025-08 pv,39.0654429024886
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2025-09 wind,66.2020397358293
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2025-09 pv,44.279989209039385
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2025-10 wind,58.880232886679366
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2025-10 pv,70.32776632269254
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2025-11 wind,89.56940759661637
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2025-11 pv,90.95755912762735
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2025-12 wind,83.87181041591477
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2025-12 pv,93.83707349811468
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2025 wind,77.36785854511022
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2025 pv,45.86543831800458
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2024-01 wind,65.66519270829559
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2024-01 pv,75.23211637529555
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2024-02 wind,54.0777986595607
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2024-02 pv,58.7728078393808
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2024-03 wind,56.11220744687759
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2024-03 pv,49.48674273196408
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2024-04 wind,50.566487153371824
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2024-04 pv,38.7323264979937
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2024-05 wind,60.024700203673895
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2024-05 pv,32.76806992540969
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2024-06 wind,59.835991123883176
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2024-06 pv,44.47317832897605
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2024-07 wind,53.87037985358445
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2024-07 pv,35.82007983479101
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2024-08 wind,66.90058535820731
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2024-08 pv,43.12511476646571
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2024-09 wind,65.23197678410075
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2024-09 pv,45.17163145822441
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2024-10 wind,69.7878824041046
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2024-10 pv,67.35691164584964
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2024-11 wind,91.06102704672243
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2024-11 pv,100.63882472467996
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2024-12 wind,73.53593613881048
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2024-12 pv,111.57436346256698
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2024 wind,64.43776227468084
+price_forecast_2025-07-01_30d,market_value_proxy_eur_mwh,2024 pv,46.28523391672265
 sizing_2024,run,command,sizing --year 2024 --full-year
-sizing_2024,run,argv,report --only sizing_2024 afrr_2025_fast_up-hours-1 --reports-dir staged_reports
-sizing_2024,run,started_utc,2026-12-10T12:58:54+00:00
-sizing_2024,run,wall_time_s,126.0
-sizing_2024,code,git_commit,5f0062a4b4422cc1047acb6713e402164492fa50
+sizing_2024,run,argv,report --only sizing_2024 afrr_2025_fast_basis-marginal --reports-dir staged_reports
+sizing_2024,run,started_utc,2026-12-18T18:42:12+00:00
+sizing_2024,run,wall_time_s,125.8
+sizing_2024,code,git_commit,a532e2cadb38a810abd4869790d8cdd7b54f6f99
 sizing_2024,code,git_dirty,False
 sizing_2024,environment,python,3.12.9
 sizing_2024,environment,numpy,2.5.4
 sizing_2024,environment,pandas,3.1.0
 sizing_2024,environment,pulp,3.3.0
 sizing_2024,environment,cbc,pulp/solverdir/cbc/win/i64/cbc.exe
+sizing_2024,environment,lightgbm,4.7.0
 sizing_2024,input_sha256,"load_year(2024, days=None, dt=0.25)",b00b7155ed782fce5b74541fead77f25059fa3b9dfd63b86cf320fd8e3f3d8a7
 sizing_2024,source_url,2024 public_power,https://api.energy-charts.info/public_power?country=de&start=2024-01-01&end=2025-01-01
 sizing_2024,source_url,2024 total_power,https://api.energy-charts.info/total_power?country=de&start=2024-01-01&end=2025-01-01
@@ -2145,16 +2416,17 @@ sizing_2024,market_value_proxy_eur_mwh,2024-12 pv,111.57436346256698
 sizing_2024,market_value_proxy_eur_mwh,2024 wind,64.43776227468084
 sizing_2024,market_value_proxy_eur_mwh,2024 pv,46.28523391672265
 sizing_2025,run,command,sizing --year 2025 --full-year
-sizing_2025,run,argv,report --only sizing_2025 afrr_2024_fast --reports-dir staged_reports
-sizing_2025,run,started_utc,2026-12-10T12:58:54+00:00
-sizing_2025,run,wall_time_s,125.1
-sizing_2025,code,git_commit,5f0062a4b4422cc1047acb6713e402164492fa50
+sizing_2025,run,argv,report --only sizing_2025 afrr_2025_fast --reports-dir staged_reports
+sizing_2025,run,started_utc,2026-12-18T18:42:12+00:00
+sizing_2025,run,wall_time_s,124.6
+sizing_2025,code,git_commit,a532e2cadb38a810abd4869790d8cdd7b54f6f99
 sizing_2025,code,git_dirty,False
 sizing_2025,environment,python,3.12.9
 sizing_2025,environment,numpy,2.5.4
 sizing_2025,environment,pandas,3.1.0
 sizing_2025,environment,pulp,3.3.0
 sizing_2025,environment,cbc,pulp/solverdir/cbc/win/i64/cbc.exe
+sizing_2025,environment,lightgbm,4.7.0
 sizing_2025,input_sha256,"load_year(2025, days=None, dt=0.25)",f3f4f890cac0b44b515d2123be4c26be3154d6d0a4b58d92f86a9bab100dd8f5
 sizing_2025,source_url,2025 public_power,https://api.energy-charts.info/public_power?country=de&start=2025-01-01&end=2026-01-01
 sizing_2025,source_url,2025 total_power,https://api.energy-charts.info/total_power?country=de&start=2025-01-01&end=2026-01-01
