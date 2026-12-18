@@ -8,7 +8,7 @@ Energy-Charts data for the calendar years 2024 and 2025.**
 
 | | |
 |---|---|
-| **Status** | Ladder B0 to B3 implemented and evaluated, with and without aFRR capacity; the project stops at B3, on purpose (below). 316 tests, all offline |
+| **Status** | Ladder B0 to B3 implemented and evaluated, with and without aFRR capacity; the project stops at B3, on purpose (below). 325 tests, all offline |
 | **Method** | B0 no battery · B1 rule-based storage · B2 perfect-foresight LP · B3 rolling LP-MPC on synthetic forecasts |
 | **Asset** | 50 MW onshore wind + 30 MWp PV + a 20 MW / 40 MWh battery behind a 60 MW connection; not a real site |
 | **Markets** | Day-ahead price and the EEG market premium, computed per technology and paid as one blended plant rate. Not modelled: intraday trading, a day-ahead schedule settled at reBAP, redispatch. aFRR capacity reserved by the battery (0.6), without activation |
@@ -91,7 +91,7 @@ B2 knows prices and generation in advance, so its figures are upper bounds.
 ### Reproduce
 
 ```bash
-pip install -e ".[dev]" && python -m pytest tests/ -q   # 316 tests, offline
+pip install -e ".[dev,forecast]" && python -m pytest tests/ -q   # 325 tests, offline
 python -m hybrid.cli report                     # every table below, in series: about 80 minutes
 python -m hybrid.cli report --only sizing_2024  # one table, by the name of its CSV
 ```

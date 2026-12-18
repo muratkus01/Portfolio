@@ -6,6 +6,7 @@
     python -m hybrid.cli decompose --year 2025 --days 30   where the battery's value comes from
     python -m hybrid.cli b3-ablation --synthetic-demo      B3: forecast error x terminal value
     python -m hybrid.cli afrr      --year 2025 --days 30   aFRR capacity, off against on (RQ5)
+    python -m hybrid.cli price-forecast --year 2025 --days 30   B3 on a day-ahead price forecast
     python -m hybrid.cli report                            the published tables, to reports/
 
 A window runs --days days of 24 h from --start (MM-DD, Berlin time, 01-01 by default), or
@@ -688,6 +689,68 @@ def cmd_b3_ablation(args) -> None:
         _write(args, out)
 
 
+def cmd_price_forecast(args) -> None:
+    """B3 on a day-ahead price forecast instead of the synthetic one, for each rung of the
+    forecast ladder (`price_forecast.RUNGS`): the forecast's accuracy on the window, and the
+    ladder with B3 planning on it, its premium mask taken from the forecast.
+
+    Each forecast for a delivery day is issued at 12:00 Berlin time the day before, by models
+    fitted on every day before the window. B3's generation forecasts stay the synthetic ones
+    ladder draws for the same seed, so the price forecast is all that differs from ladder.
+    """
+    from . import price_forecast as pf
+
+    run, index, wind, pv, price, rebap = _setup(args)
+    table, prem = _premium(args, run, index, wind, pv)
+    plan = _b3_planning_premium(args, run, index)
+    run = run.with_(forecast_price_scale=_b3_price_scale(args, run))
+    hourly = pf.load_inputs([args.year - 1, args.year])
+    _note_input(args, f"price_forecast.load_inputs([{args.year - 1}, {args.year}])", hourly)
+    end = index[-1] + pd.Timedelta(hours=run.dt)
+    forecasts, fitted = pf.fit_and_forecast(hourly, index[0], end)
+    issued = pf.issued_steps(index)
+    # the realised-price rung, held across its quarter-hours, is the price the window is
+    # settled on, or the forecasts are not aligned with the steps B3 plans
+    if not np.array_equal(pf.to_steps(forecasts["realised price"], index), price):
+        raise ValueError("the forecast's delivery hours do not line up with the window's steps")
+    print(f"{len(price)} steps | {_window_text(args)} | seed {run.seed} | forecasts fitted on "
+          f"{fitted['training_rows']} delivery hours, "
+          f"{fitted['training_start'].tz_convert(pf.BERLIN):%Y-%m-%d %H:%M} to "
+          f"{fitted['training_end'].tz_convert(pf.BERLIN):%Y-%m-%d %H:%M} Berlin time")
+    training = {"training_start_berlin": fitted["training_start"].tz_convert(pf.BERLIN).isoformat(),
+                "training_end_berlin": fitted["training_end"].tz_convert(pf.BERLIN).isoformat(),
+                "training_rows": fitted["training_rows"]}
+    window = _window_columns(args, index, run.dt)
+    premium = _premium_columns(index, table, _DEFAULT_PERIOD, plan)
+    rows, shown = [], []
+    for name, forecast in forecasts.items():
+        scores = pf.accuracy(forecast, forecasts["realised price"])
+        res = run_ladder(wind, pv, price, run, prem, rebap, include_b3=not args.fast,
+                         progress=args.progress, b3_premium_rate=plan,
+                         price_forecast=(pf.to_steps(forecast, index), issued))
+        net = {rung: r["cost"]["net_revenue"] for rung, r in res.items()}
+        recovery = None if args.fast else _recovery(net)
+        shown.append({"price forecast": name, "known at 12:00 D-1": pf.RUNGS[name],
+                      "MAE": scores["forecast_mae_eur_mwh"],
+                      "negative hours caught": f"{scores['negative_hours_caught']} of "
+                                               f"{scores['negative_hours']}",
+                      "B3 EUR": net.get("B3 rolling MPC"), "recovery": recovery})
+        rows += tables.rung_rows(res, run, window, premium, price_forecast=name,
+                                 known_at_gate=pf.RUNGS[name], **scores, **training,
+                                 recovery=recovery)
+    title = f"B3 on a day-ahead price forecast, {_window_text(args)}"
+    print(f"\n{title}\n{'=' * len(title)}")
+    print(f"B1 {net['B1 curtailment avoidance']:,.0f} EUR, B2 {net['B2 perfect foresight']:,.0f} "
+          "EUR")
+    print(pd.DataFrame(shown).to_string(index=False, formatters={
+        "MAE": "{:.2f}".format,
+        "B3 EUR": lambda x: "n/a" if x is None or np.isnan(x) else f"{x:,.0f}",
+        "recovery": lambda x: "n/a" if x is None or np.isnan(x) else f"{x:.1%}"}))
+    print("MAE: mean absolute error per delivery hour, EUR/MWh; recovery: (B3 - B1) / (B2 - B1)")
+    if args.out:
+        _write(args, rows)
+
+
 # The connections afrr sweeps, MW: the sizing sweep's tightest; the widest that the generation
 # exceeds in both years, as decompose's --conn 30; and the plant as built. A module constant,
 # so that no list-valued option can enter an experiment's name.
@@ -920,7 +983,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="cmd", required=True)
     for name, fn in (("ladder", cmd_ladder), ("sizing", cmd_sizing),
                      ("negprice", cmd_negprice), ("decompose", cmd_decompose),
-                     ("b3-ablation", cmd_b3_ablation), ("afrr", cmd_afrr)):
+                     ("b3-ablation", cmd_b3_ablation), ("afrr", cmd_afrr),
+                     ("price-forecast", cmd_price_forecast)):
         sp = sub.add_parser(name)
         sp.add_argument("--year", type=int, default=2025)
         span = sp.add_mutually_exclusive_group()

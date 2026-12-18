@@ -62,10 +62,17 @@ def environment() -> dict[str, str]:
     """The versions a result was computed with, and the CBC binary PuLP calls: relative to
     PuLP's package where it is the binary PuLP ships, so that no local folder is recorded.
 
-    Returns {"python", "numpy", "pandas", "pulp", "cbc"}.
+    Returns {"python", "numpy", "pandas", "pulp", "cbc", "lightgbm"}; lightgbm, which only
+    the price forecast uses, is "not installed" where it is missing.
     """
+    from importlib.metadata import PackageNotFoundError, version
+
     import pulp
 
+    try:
+        lightgbm = version("lightgbm")
+    except PackageNotFoundError:
+        lightgbm = "not installed"
     path = pulp.PULP_CBC_CMD(msg=False).path
     cbc = "not found"
     if path:
@@ -74,4 +81,5 @@ def environment() -> dict[str, str]:
         cbc = (f"pulp/{binary.relative_to(package).as_posix()}"
                if binary.is_relative_to(package) else str(binary))
     return {"python": platform.python_version(), "numpy": np.__version__,
-            "pandas": pd.__version__, "pulp": pulp.__version__, "cbc": cbc}
+            "pandas": pd.__version__, "pulp": pulp.__version__, "cbc": cbc,
+            "lightgbm": lightgbm}

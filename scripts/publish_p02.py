@@ -30,7 +30,8 @@ It prints a short summary and exits with 1 at the first failure, with reports/ a
    once, one after another, so that parts running side by side never download one file at the
    same time: each Energy-Charts frame run_meta.csv records must hash as recorded, or the run
    could not reproduce the committed tables and stops here, in seconds rather than after the
-   run; regelleistung.net's aFRR files are checked against their pins by their loader.
+   run; regelleistung.net's aFRR files are checked against their pins by their loader, and the
+   price forecast's prices and TSO forecasts are loaded once as well.
    --preflight-only stops after this step.
 2. Run. The experiments of PUBLISH_SET, read when the driver runs, in parts side by side: one
    `python -m hybrid.cli report --only ...` process per part, writing into a new staging folder
@@ -119,7 +120,8 @@ sys.path[:0] = CHECKOUT_PATH
 # strings, was installed with them. Another version can move a last digit, which the
 # reproduction check would then refuse after the whole run.
 PYTHON = (3, 12)
-PINS = {"numpy": "2.5.4", "pandas": "3.1.0", "pulp": "3.3.0", "pyarrow": "26.0.0"}
+PINS = {"numpy": "2.5.4", "pandas": "3.1.0", "pulp": "3.3.0", "pyarrow": "26.0.0",
+        "lightgbm": "4.7.0"}
 # numpy's code path for float64 sin, which synthetic.py's demo inputs go through, on the
 # machine that computed the committed tables: X86_V3, an x86-64 CPU with AVX2 and FMA3. The
 # numpy pinned has no higher one, so any such CPU computes the same digits; an ARM CPU, or
@@ -701,6 +703,33 @@ def prefetch_afrr(plan: dict[str, str]) -> str:
             raise Refusal(f"regelleistung.net's aFRR results for {year} cannot be loaded: "
                           f"{err}") from err
     return f"regelleistung.net {', '.join(map(str, years))} loaded once and match their pins"
+
+
+def prefetch_price_forecast(plan: dict[str, str]) -> str:
+    """Load the prices and TSO day-ahead forecasts each price-forecast experiment of the plan
+    reads, one after another, for the reason prefetch_inputs gives: Energy-Charts answers
+    requests that come too fast with HTTP 429, and parts that start side by side on an empty
+    cache would send them all at once.
+
+    plan: {experiment: command}. Returns a note, "" where no price-forecast experiment is
+    planned. Raises Refusal where a year cannot be loaded.
+    """
+    from hybrid import cli
+
+    parser = cli.build_parser()
+    parsed = [parse_command(parser, command) for command in plan.values()]
+    years = sorted({args.year for args in parsed if args.cmd == "price-forecast"})
+    if not years:
+        return ""
+    from hybrid import price_forecast
+    for year in years:
+        try:
+            price_forecast.load_inputs([year - 1, year])
+        except (OSError, ValueError) as err:           # no network and no cache, or bad data
+            raise Refusal(f"Energy-Charts' forecasts for {year - 1} and {year} cannot be "
+                          f"loaded: {err}") from err
+    spans = ", ".join(f"{year - 1} and {year}" for year in years)
+    return f"Energy-Charts' prices and TSO day-ahead forecasts of {spans} loaded once"
 
 
 # ----------------------------------------------------------------------------------- plan
@@ -1319,6 +1348,9 @@ def preflight(args: argparse.Namespace, summary: Summary) -> Context:
     afrr = prefetch_afrr(plan)
     if afrr:
         summary.add("aFRR data", afrr)
+    forecasts = prefetch_price_forecast(plan)
+    if forecasts:
+        summary.add("forecasts", forecasts)
     from hybrid import report                   # once check_versions has checked its imports
 
     total = len(report.experiments())

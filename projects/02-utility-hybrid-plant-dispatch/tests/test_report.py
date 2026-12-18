@@ -335,6 +335,7 @@ def test_the_publish_set_is_the_one_the_readme_needs():
         "afrr_2025_fast_basis-marginal", "afrr_2025-01-01_30d", "afrr_2025-07-01_30d",
         "afrr_2024-01-01_30d", "afrr_2024-07-01_30d", "ladder_2025-01-01_30d_seed-1",
         "ladder_2025-01-01_30d_seed-2", "ladder_2025-07-01_30d_seed-1",
-        "ladder_2025-07-01_30d_seed-2"]
+        "ladder_2025-07-01_30d_seed-2", "price_forecast_2025-01-01_30d",
+        "price_forecast_2025-07-01_30d"]
     assert report.REPORTS_DIR.parent.name == "02-utility-hybrid-plant-dispatch"
 
