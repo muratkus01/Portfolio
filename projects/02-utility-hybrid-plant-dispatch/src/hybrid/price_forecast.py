@@ -52,10 +52,14 @@ RUNGS = {
     "realised price": False,
 }
 
-# Fixed, single-threaded and deterministic, so that a rerun reproduces every cell.
-LGBM_PARAMS = dict(n_estimators=400, learning_rate=0.05, num_leaves=31, min_child_samples=20,
-                   subsample=1.0, colsample_bytree=1.0, random_state=0, n_jobs=1,
-                   deterministic=True, force_row_wise=True, verbose=-1)
+# Fixed, single-threaded and deterministic, so that a rerun reproduces every cell; set before
+# either window was forecast and not tuned on them. LightGBM's own API, which needs no
+# scikit-learn.
+LGBM_PARAMS = {"objective": "regression", "learning_rate": 0.05, "num_leaves": 31,
+               "min_data_in_leaf": 20, "bagging_fraction": 1.0, "feature_fraction": 1.0,
+               "seed": 0, "num_threads": 1, "deterministic": True, "force_row_wise": True,
+               "verbose": -1}
+LGBM_ROUNDS = 400
 
 # Energy-Charts' production types of the TSO's day-ahead forecasts that load_inputs reads.
 _FORECAST_TYPES = ("load", "wind_onshore", "wind_offshore", "solar")
@@ -158,7 +162,7 @@ def fit_and_forecast(hourly: pd.DataFrame, window_start: pd.Timestamp,
     The models train on every delivery hour before window_start whose features are complete.
     Raises ValueError where a forecast feature is missing inside the window.
     """
-    from lightgbm import LGBMRegressor
+    import lightgbm
 
     f = features(hourly)
     y = hourly["price"]
@@ -174,7 +178,8 @@ def fit_and_forecast(hourly: pd.DataFrame, window_start: pd.Timestamp,
            "linear regression": pd.Series(
                _design(wx) @ np.linalg.lstsq(_design(fx), fy, rcond=None)[0], index=wx.index)}
     for name, cols in (("LightGBM", gate), ("LightGBM with TSO wind and PV", full)):
-        model = LGBMRegressor(**LGBM_PARAMS).fit(fx[cols].to_numpy(float), fy)
+        model = lightgbm.train(LGBM_PARAMS, lightgbm.Dataset(fx[cols].to_numpy(float), fy),
+                               num_boost_round=LGBM_ROUNDS)
         out[name] = pd.Series(model.predict(wx[cols].to_numpy(float)), index=wx.index)
     out["realised price"] = y[inside].astype(float)
     meta = {"training_start": fx.index[0], "training_end": fx.index[-1],
