@@ -127,6 +127,32 @@ Project 03 climbs a forecast ladder instead: climatology, persistence, linear qu
 
 ---
 
+## Operations
+
+[`deploy/run_daily.py`](deploy/run_daily.py) turns Project 01's controller into a small daily job: a battery plan for the next delivery day, for the reference household (the thesis's PV, battery and inverter, the BDEW H0 standard load profile, PV in Munich).
+
+| Step | What happens |
+|---|---|
+| Prices | Day-ahead DE-LU from Energy-Charts through `datakit`, asked for after 13:00 German time |
+| PV and load | Open-Meteo forecast through Project 01's PV model; standard load profile |
+| Plan | The LP window of the B3 controller over the delivery day, with its monthly terminal value, solved with HiGHS, or with CBC through `--solver cbc` |
+| Record | Plan and run data (status, solve time, input hash) in SQLite, one JSON line per run in a log |
+| Abort | Missing or constant prices, or an incomplete weather forecast: no plan, the reason is recorded, exit code 2 |
+
+```bash
+python deploy/run_daily.py --date 2026-03-10    # a given day; output in deploy/out/
+python deploy/run_daily.py                      # tomorrow
+
+docker build -f deploy/Dockerfile -t daily-schedule .
+docker run --rm -v "$PWD/deploy/out:/app/deploy/out" daily-schedule --date 2026-03-10
+```
+
+Run it locally after installing Project 01 with its data extra (`pip install -e "projects/01-prosumer-pv-bess-mpc-rl[data]"`). The workflow [`daily-schedule.yml`](.github/workflows/daily-schedule.yml) builds the image, runs it and uploads the database and log as an artifact of the run. It starts by hand; its daily trigger is commented out.
+
+What it is not: no device is connected, so the plan starts from an assumed state of charge (`--soc0`) and is not re-planned during the day. On the two clock-change days the plan has 92 or 100 quarter-hours instead of 96.
+
+---
+
 ## 📂 Repository Structure
 
 ```
@@ -137,6 +163,7 @@ Portfolio/
 ├── HANDOFF.md                         ← Durable session state & dual-assistant memory
 ├── CLAUDE.md                          ← Assistant instructions & quickstart guide
 ├── datakit/                           ← Shared market data loaders & spot price connectors
+├── deploy/                            ← Daily schedule run: script and Dockerfile
 ├── docs/                              ← Energy market primers, regulatory guides & math
 ├── projects/                          ← The three active projects (461 tests)
 │   ├── 01-prosumer-pv-bess-mpc-rl/    ← Package: prosumer (213 tests; data tests skip without the gitignored data)

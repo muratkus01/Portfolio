@@ -81,6 +81,10 @@ desktop.ini
 # Generated reports are committed selectively; drafts are not
 reports/**/draft/
 
+# Daily schedule run: database and log of local runs
+/deploy/out/
+/out/
+
 # datakit downloads
 datakit/cache/
 datakit/processed/
