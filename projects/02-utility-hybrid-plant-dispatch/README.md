@@ -8,8 +8,8 @@ Energy-Charts data for the calendar years 2024 and 2025.**
 
 | | |
 |---|---|
-| **Status** | Ladder B0 to B3 implemented and evaluated, with and without aFRR capacity; the project stops at B3, on purpose (below). 325 tests, all offline |
-| **Method** | B0 no battery · B1 rule-based storage · B2 perfect-foresight LP · B3 rolling LP-MPC on synthetic forecasts |
+| **Status** | Ladder B0 to B3 implemented and evaluated, with and without aFRR capacity; the project stops at B3, on purpose (below). 327 tests, all offline |
+| **Method** | B0 no battery · B1 rule-based storage · B2 perfect-foresight LP · B3 rolling LP-MPC on synthetic forecasts, and on a day-ahead price forecast issued at noon the day before |
 | **Asset** | 50 MW onshore wind + 30 MWp PV + a 20 MW / 40 MWh battery behind a 60 MW connection; not a real site |
 | **Markets** | Day-ahead price and the EEG market premium, computed per technology and paid as one blended plant rate. Not modelled: intraday trading, a day-ahead schedule settled at reBAP, redispatch. aFRR capacity reserved by the battery (0.6), without activation |
 | **Data** | National wind and solar generation, installed capacity and day-ahead prices from Energy-Charts (CC BY 4.0); aFRR capacity results from regelleistung.net |
@@ -71,6 +71,14 @@ B2 knows prices and generation in advance, so its figures are upper bounds.
   in each of three random draws, it takes its negative-price mask from the true prices, and
   the connection never binds in either 30-day window. It plans on the previous month's realised premium, 0.00 and 27.34 EUR/MWh, and is
   settled on 1.48 and 8.74 EUR/MWh.
+- **On a day-ahead price forecast** issued at noon the day before, from past prices, the TSO's
+  load forecast and the calendar, with its negative-price mask from the forecast, B3 recovers
+  19.5 % to 34.3 % of the gain from B1 to B2 in January 2025 and 64.0 % to 71.0 % in July
+  2025 over the three rungs of the forecast ladder, against 94.1 % and 95.4 % on the
+  synthetic forecast with the same generation errors. With the TSO's wind and PV forecast,
+  which is published only after the gate, it recovers 59.8 % and 76.7 %; with the realised
+  price as its forecast, 99.6 % and 99.7 %. The price forecast, not the generation forecast,
+  is what costs B3 most of the gain.
 - **Every tightening of the negative-price rule** lowers B0's revenue and raises the energy
   B2 chooses to curtail, for both vintages in both years. Under the rule of the newest
   plants, a counterfactual before 25 February 2025, B2 curtails 6,715 MWh in 2024 and
@@ -91,7 +99,7 @@ B2 knows prices and generation in advance, so its figures are upper bounds.
 ### Reproduce
 
 ```bash
-pip install -e ".[dev,forecast]" && python -m pytest tests/ -q   # 325 tests, offline
+pip install -e ".[dev,forecast]" && python -m pytest tests/ -q   # 327 tests, offline
 python -m hybrid.cli report                     # every table below, in series: about 80 minutes
 python -m hybrid.cli report --only sizing_2024  # one table, by the name of its CSV
 ```
@@ -327,7 +335,9 @@ B3 re-solves the LP every quarter-hour over the next 24 hours and applies the fi
 forecasts are synthetic: the truth with a 15 % AR(1) error, drawn with seed 0 for the table
 below and with seeds 1 and 2 for the one after it (Limitation 5).
 It knows the current quarter-hour exactly, and its negative-price mask comes from the true
-prices, so its recovery is optimistic; a forecast layer (WP6) is not built. It plans each
+prices, so its recovery is optimistic; the last table of this section replaces the price
+forecast and the mask with a day-ahead price forecast, while a wind and PV forecast layer
+(WP6) is not built. It plans each
 month on the previous month's realised premium rate, computed against that month's market
 value: December 2024's in the January window and June 2025's in the July window. Every rung
 is settled on the realised annual market value of 2025, at the plant's rate for the window's
@@ -356,6 +366,64 @@ B3 over three seeds of its forecast errors, as its share of the B1-to-B2 gain ([
 B0, B1 and B2 earn the same in all three tables of a window, as the seed draws only B3's
 forecast errors. Three draws show how far one draw moves B3's share; they are too few to
 give it a distribution.
+
+#### B3 on a day-ahead price forecast
+
+Here B3 plans on a forecast of the day-ahead price instead of the synthetic one. The forecast
+for a delivery day D is issued at 12:00 Berlin time on D-1, when the day-ahead auction
+closes, from what is published by then ([`src/hybrid/price_forecast.py`](src/hybrid/price_forecast.py)).
+Energy-Charts serves the TSO forecasts without a publication time, so the times below are the
+deadlines of the EU transparency regulation 543/2013, not observed ones:
+
+| Input | Published | Known at 12:00 on D-1 |
+|---|---|---|
+| Day-ahead prices up to the end of D-1 | after the auction at 12:00 on D-2 | yes |
+| TSO day-ahead load forecast for D | by 10:00 on D-1 (Art. 6.1(b)) | yes |
+| TSO day-ahead wind and solar forecast for D-1 | by 18:00 on D-2 (Art. 14.1(d)) | yes |
+| TSO day-ahead wind and solar forecast for D | by 18:00 on D-1 (Art. 14.1(d)) | no |
+| Calendar: hour, weekday, national holiday, season | always | yes |
+
+The forecast ladder follows Project 03's: the price of the same hour a week earlier, then a
+linear regression and LightGBM on every input known at the gate. Two references follow that a
+controller at the gate could not have had: LightGBM that also reads the TSO's wind and solar
+forecast for D, which shows what a wind and PV forecast at the gate would add, and the
+realised price. Each model is fitted once per window, on every delivery hour from 2 January
+2024 to the last hour before the window, with fixed settings that were not tuned on either
+window.
+
+B3 prices every quarter-hour after the current one on the forecast, also those whose price
+has cleared already, and takes its negative-price mask from the forecast. A quarter-hour whose
+forecast is not issued yet when B3 decides, before 12:00 on the day before it, is priced at
+the forecast for 24 hours earlier, so B3 never reads a forecast before it exists. Its wind and
+PV forecasts are the synthetic ones of the seed-0 ladder table, so the price forecast is all
+that changes; B0, B1 and B2 earn there what they earn in that table.
+
+B3's recovery by price forecast, against the synthetic forecast ([`ladder_2025-01-01_30d.csv`](reports/ladder_2025-01-01_30d.csv), [`price_forecast_2025-01-01_30d.csv`](reports/price_forecast_2025-01-01_30d.csv), [`ladder_2025-07-01_30d.csv`](reports/ladder_2025-07-01_30d.csv), [`price_forecast_2025-07-01_30d.csv`](reports/price_forecast_2025-07-01_30d.csv)):
+
+| Window, Berlin time | Price forecast | Known at 12:00 on D-1 | Mean absolute error EUR/MWh | Negative-price hours forecast negative | B3 EUR | B3's share of the B1-to-B2 gain |
+|---|---|---|---:|---:|---:|---:|
+| 1 to 30 January 2025 | synthetic: the truth with a 15 % AR(1) error | no | n/a | n/a | 996,131 | 94.1 % |
+| 1 to 30 January 2025 | last week | yes | 54.19 | 0 of 14 | 927,529 | 19.5 % |
+| 1 to 30 January 2025 | linear regression | yes | 35.26 | 0 of 14 | 941,151 | 34.3 % |
+| 1 to 30 January 2025 | LightGBM | yes | 35.81 | 0 of 14 | 940,071 | 33.2 % |
+| 1 to 30 January 2025 | LightGBM with TSO wind and PV | no | 20.35 | 4 of 14 | 964,529 | 59.8 % |
+| 1 to 30 January 2025 | realised price | no | 0.00 | 14 of 14 | 1,001,144 | 99.6 % |
+| 1 to 30 July 2025 | synthetic: the truth with a 15 % AR(1) error | no | n/a | n/a | 652,164 | 95.4 % |
+| 1 to 30 July 2025 | last week | yes | 18.90 | 6 of 12 | 623,124 | 67.1 % |
+| 1 to 30 July 2025 | linear regression | yes | 15.74 | 6 of 12 | 627,091 | 71.0 % |
+| 1 to 30 July 2025 | LightGBM | yes | 20.70 | 7 of 12 | 619,951 | 64.0 % |
+| 1 to 30 July 2025 | LightGBM with TSO wind and PV | no | 15.05 | 9 of 12 | 633,002 | 76.7 % |
+| 1 to 30 July 2025 | realised price | no | 0.00 | 12 of 12 | 656,598 | 99.7 % |
+
+The mean absolute error is taken over the window's delivery hours. On every forecast known at
+the gate, B3 keeps far less of the gain than on the synthetic forecast, and least in January,
+the window with the higher mean price, where none of them forecast any of the negative hours.
+The TSO's wind and PV forecast for D recovers more than any of them in both windows; a wind
+and PV forecast at the gate, from weather forecasts, would have to take its place, as the
+TSO's is published too late. The realised price keeps the synthetic generation errors and
+recovers almost all of the gain, so the price forecast is where B3 loses it. In both windows
+the four forecasts rank the same by mean absolute error as by B3's revenue. Two windows of
+30 days are too few to rank the three forecasts known at the gate beyond them.
 
 ### 0.5 B3 against a terminal value, on synthetic inputs
 
@@ -679,7 +747,7 @@ flowchart TB
     RULE --> SET
 ```
 
-Not built: NWP-driven generation, a forecast layer, intraday prices, a day-ahead schedule
+Not built: NWP-driven generation, a wind and PV forecast layer, intraday prices, a day-ahead schedule
 (the reBAP settlement is built, but settles nothing without one), redispatch orders, aFRR
 activation and a learned policy. The diagram leaves out aFRR capacity, whose prices enter B2
 and B3 only (0.6).
@@ -744,6 +812,7 @@ distributional critic or a CVaR objective would target, exist in the model.
 | National solar feed-in to the public grid | PV weight of the market-value proxy | Energy-Charts `public_power` | 15 min |
 | Installed onshore wind and Solar DC fleet | Capacity factors, denominators | Energy-Charts `installed_power` | One value per month |
 | DE-LU day-ahead price | Revenue and market values | Energy-Charts `price` (Bundesnetzagentur, SMARD.de) | Hourly; 15 min from 1 October 2025 |
+| TSO day-ahead forecasts of load, onshore and offshore wind and solar | Inputs of the day-ahead price forecast (0.4) | Energy-Charts `public_power_forecast` | 15 min, averaged to hours |
 | German aFRR capacity prices, average and marginal | aFRR bids, awards and payments (0.6) | regelleistung.net yearly result files, 2024 and 2025 | 4-hour products |
 
 The Energy-Charts series are under CC BY 4.0 and read through the repository's `datakit`.
@@ -770,7 +839,7 @@ weather-to-power chain exists.
 | **B1** | Stores what the connection would spill and discharges into headroom; reads no prices. Equals B0 wherever the connection never binds |
 | **B2** | Perfect-foresight LP over the whole window, on the realised premium: the ceiling of the ladder |
 | **B2 no battery** | B2 with the battery taken out: perfect foresight that can only curtail. Splits B2's gain over B0 into the battery and curtailing at low prices |
-| **B3** | Rolling LP-MPC: a 24-hour horizon re-solved every quarter-hour on synthetic forecasts, planning on the previous month's realised premium against that month's market value, with no terminal value |
+| **B3** | Rolling LP-MPC: a 24-hour horizon re-solved every quarter-hour on synthetic forecasts, or with its prices from a day-ahead price forecast issued at noon the day before (0.4), planning on the previous month's realised premium against that month's market value, with no terminal value |
 | **RL** | Not implemented (future work) |
 
 **KPIs, as built:** net revenue over the window, split into spot revenue, premium, marketing
@@ -814,7 +883,7 @@ modelled), the wear cost, and the safety layer on or off.
 | WP3 | Plant model incl. battery, degradation, point of interconnection | WP1 | `src/model` | Built (`plant.py`), with linear wear only |
 | WP4 | Settlement: EEG premium with the vintage switch, imbalance, redispatch compensation | WP2 | `src/market` | Built (`market.py`) without redispatch; imbalance settles a committed schedule, which no rung has |
 | WP5 | B0 + B1 + **validation gate** against aggregate generation | WP1, WP3, WP4 | Validation report, **gate** | B0 and B1 built; no validation gate |
-| WP6 | Probabilistic wind/PV forecast layer with true issue times (shared with Project 03) | WP1 | `src/forecast` | Not built; B3 uses synthetic forecasts |
+| WP6 | Probabilistic wind/PV forecast layer with true issue times (shared with Project 03) | WP1 | `src/forecast` | Not built; B3 uses synthetic wind and PV forecasts. A day-ahead price forecast is built (`price_forecast.py`, 0.4) |
 | WP7 | LP B2 + B3 rolling MPC | WP3, WP4, WP6 | Strong baseline | Built (`baselines.py`) |
 | WP8 | Gymnasium environment + safety layer | WP3, WP6 | `src/envs`, `src/safety` | Future work |
 | WP9 | Distributional RL training, seeds | WP8 | Trained policies | Future work |
@@ -861,7 +930,9 @@ modelled), the wear cost, and the safety layer on or off.
    tables the price forecast is the effective price plus σ times the standard deviation of
    the 2024 day-ahead price times AR(1). One error series serves every issue time, so the
    error does not grow with lead time. B3 knows the current quarter-hour exactly, and its
-   premium mask comes from the true prices.
+   premium mask comes from the true prices. In the price-forecast tables (0.4) the price
+   forecast and the mask come from a day-ahead forecast issued at noon the day before; the
+   wind and PV forecasts stay synthetic there.
 6. **The results cover the calendar years 2024 and 2025 only.** B3 runs on 30-day windows:
    two of 2025 without aFRR, and two of 2024 and two of 2025 in the aFRR tables.
 7. **B2 is perfect foresight**, so its figures, the battery's value included, are upper
@@ -910,6 +981,7 @@ src/hybrid/
   plant.py       plant physics and safety layer
   baselines.py   B0, B1, B2, B2 no battery and B3; the ladder and its invariant
   synthetic.py   the portfolio showcase's synthetic demo inputs
+  price_forecast.py  the day-ahead price forecast B3 can plan on, issued at noon the day before
   tables.py      result tables as CSV
   provenance.py  commit, versions and input hashes of a result
   report.py      the publish set, into reports/

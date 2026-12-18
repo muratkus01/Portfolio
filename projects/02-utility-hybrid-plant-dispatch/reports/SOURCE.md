@@ -1,13 +1,19 @@
 # Where these tables come from
 
 Every CSV in this folder was written by `python -m hybrid.cli report` (`src/hybrid/report.py`)
-on 10 December 2026, all from one commit, `5f0062a`. No CSV was edited by hand. For each
-experiment, `run_meta.csv` records the commit it ran from (`git_commit`) and that the working
-tree had no uncommitted changes outside this folder (`git_dirty` is False).
+on 18 December 2026, all from one commit, `a532e2c`, on the branch
+`auto/2026-12-18-p02-forecast`, which was not pushed when the tables were written: the driver
+ran with `--no-remote-check`, so the commit is reachable only once that branch is pushed. No
+CSV was edited by hand. For each experiment, `run_meta.csv` records the commit it ran from
+(`git_commit`) and that the working tree had no uncommitted changes outside this folder
+(`git_dirty` is False).
 
-This run reproduced every table of the run of 27 November 2026 cell for cell, apart from its
-timing columns, on the same cached responses, and added B3's tables for seeds 1 and 2. The
-run of 27 November replaced the tables of 31 October and 1 November 2026 and added the ten
+This run reproduced every table of the run of 10 December 2026 (commit `5f0062a`) cell for
+cell, apart from its timing columns, on the same cached responses, and added the two tables
+of B3 on a day-ahead price forecast. The run of 10 December reproduced the run of 27
+November 2026 in the same way and added B3's tables for seeds 1 and 2.
+
+The run of 27 November replaced the tables of 31 October and 1 November 2026 and added the ten
 aFRR tables. It read fresh Energy-Charts responses, and three of the frames it loaded hash
 differently from the earlier run: `load_year(2024, days=None, dt=0.25)`, `load_year(2025, days=30, dt=0.25)` and
 `load_year(2025, days=None, dt=0.25)`. Energy-Charts had revised its data in between: in the
@@ -29,20 +35,20 @@ staging folder outside the clone:
 
 ```bash
 python -m hybrid.cli report --only afrr_2025-07-01_30d --reports-dir staged_reports
+python -m hybrid.cli report --only price_forecast_2025-01-01_30d --reports-dir staged_reports
+python -m hybrid.cli report --only price_forecast_2025-07-01_30d --reports-dir staged_reports
 python -m hybrid.cli report --only afrr_2024-07-01_30d --reports-dir staged_reports
 python -m hybrid.cli report --only afrr_2024-01-01_30d --reports-dir staged_reports
 python -m hybrid.cli report --only afrr_2025-01-01_30d --reports-dir staged_reports
-python -m hybrid.cli report --only negprice_2024 ladder_2025-07-01_30d --reports-dir staged_reports
-python -m hybrid.cli report --only negprice_2025 ladder_2025-01-01_30d --reports-dir staged_reports
-python -m hybrid.cli report --only ladder_2025-07-01_30d_seed-2 --reports-dir staged_reports
-python -m hybrid.cli report --only ladder_2025-07-01_30d_seed-1 --reports-dir staged_reports
-python -m hybrid.cli report --only ladder_2025-01-01_30d_seed-2 --reports-dir staged_reports
-python -m hybrid.cli report --only ladder_2025-01-01_30d_seed-1 --reports-dir staged_reports
-python -m hybrid.cli report --only decompose_2024 decompose_2024_conn-30 afrr_2025_fast_basis-average --reports-dir staged_reports
-python -m hybrid.cli report --only sizing_2024 afrr_2025_fast_up-hours-1 --reports-dir staged_reports
-python -m hybrid.cli report --only sizing_2025 afrr_2024_fast --reports-dir staged_reports
-python -m hybrid.cli report --only afrr_2025_fast afrr_2024_fast_up-hours-1 --reports-dir staged_reports
-python -m hybrid.cli report --only decompose_2025 decompose_2025_conn-30 b3_ablation_synthetic_demo afrr_2025_fast_basis-marginal --reports-dir staged_reports
+python -m hybrid.cli report --only negprice_2025 decompose_2025 decompose_2024_conn-30 b3_ablation_synthetic_demo --reports-dir staged_reports
+python -m hybrid.cli report --only sizing_2025 afrr_2025_fast --reports-dir staged_reports
+python -m hybrid.cli report --only sizing_2024 afrr_2025_fast_basis-marginal --reports-dir staged_reports
+python -m hybrid.cli report --only afrr_2024_fast_up-hours-1 afrr_2025_fast_basis-average --reports-dir staged_reports
+python -m hybrid.cli report --only afrr_2025_fast_up-hours-1 ladder_2025-01-01_30d_seed-1 --reports-dir staged_reports
+python -m hybrid.cli report --only afrr_2024_fast ladder_2025-01-01_30d_seed-2 --reports-dir staged_reports
+python -m hybrid.cli report --only ladder_2025-07-01_30d ladder_2025-07-01_30d_seed-1 --reports-dir staged_reports
+python -m hybrid.cli report --only ladder_2025-01-01_30d ladder_2025-07-01_30d_seed-2 --reports-dir staged_reports
+python -m hybrid.cli report --only negprice_2024 decompose_2024 decompose_2025_conn-30 --reports-dir staged_reports
 ```
 
 Each experiment writes its own table and replaces only its own rows in `window_stats.csv` and
@@ -53,12 +59,13 @@ hashed as `run_meta.csv` recorded it. After the run, every committed table repro
 for cell apart from its timing columns, so the script installed the tables and committed
 them. The run of 27 November used `--fresh-inputs`, which stages the tables without
 installing them; they were installed after a cell-by-cell comparison with the earlier ones. To rerun the whole set in one process, run `python -m hybrid.cli report`; the wall
-times in `run_meta.csv` add up to about 80 minutes.
+times in `run_meta.csv` add up to about 98 minutes.
 
 Software: Python 3.12.9, numpy 2.5.4, pandas 3.1.0, PuLP 3.3.0 and the CBC binary that PuLP
-ships (section `environment` of `run_meta.csv`), with pyarrow 26.0.0 installed beside pandas.
+ships (section `environment` of `run_meta.csv`), with pyarrow 26.0.0 installed beside pandas,
+and LightGBM 4.7.0 for the price forecast.
 The machine was a laptop with an Intel Core i7-14650HX (24 logical CPUs, Windows 11), and the
-fifteen parts took 10.7 minutes on it. They shared its cores, so the wall times in `run_meta.csv`
+fifteen parts took 12 minutes on it. They shared its cores, so the wall times in `run_meta.csv`
 and B3's solve times in the ladder tables show the order of magnitude, not a benchmark.
 
 ## Windows
@@ -69,6 +76,7 @@ and B3's solve times in the ladder tables show the order of magnitude, not a ben
 | ladder (B0 to B3), with B3 on seeds 0, 1 and 2 | 30 days from 1 January 2025, and 30 days from 1 July 2025 | 2,880 each |
 | afrr fast (B0 to B2) | the calendar year 2024, and the calendar year 2025 | 35,136 and 35,040 |
 | afrr (B0 to B3) | 30 days from 1 January and from 1 July, in 2024 and in 2025 | 2,880 each |
+| price-forecast (B0 to B3, B3 on each rung of the price forecast) | 30 days from 1 January 2025, and 30 days from 1 July 2025 | 2,880 each |
 | b3-ablation | the three synthetic days of the portfolio showcase (`showcase.py`, demo_05) | 288 |
 
 The ladder experiments also read 2024. B3's price-forecast error is sized on the standard
@@ -129,8 +137,16 @@ are kept in `datakit/cache/`, which is not committed.
 - B3's forecasts. The true series plus AR(1) noise with a step-to-step correlation of 0.8,
   seeded with 0, and with 1 and 2 in the ladder tables named `_seed-1` and `_seed-2`. In the
   ladder tables the error is 15 % of wind and PV, and for the price 15 %
-  of the 2024 day-ahead price's standard deviation; the ablation runs 0 and 15 %. No forecast
-  product is used.
+  of the 2024 day-ahead price's standard deviation; the ablation runs 0 and 15 %.
+- The day-ahead price forecast of the `price_forecast_*` tables. Issued at 12:00 Berlin time
+  the day before each delivery day (`src/hybrid/price_forecast.py`), from Energy-Charts'
+  day-ahead prices and the TSO day-ahead forecasts of load, onshore and offshore wind and
+  solar it serves at `public_power_forecast?country=de&production_type=...&forecast_type=day-ahead`,
+  for 2024 and 2025, under CC BY 4.0. Energy-Charts gives no publication time; the README
+  (section 0.4) lists the regulation's deadline for each input and which ones are known at
+  the gate. The hash of the hourly frame they make is in `input_sha256` as
+  `price_forecast.load_inputs([2024, 2025])`. B3's wind and PV forecasts stay the synthetic
+  ones of seed 0 there.
 - reBAP. A synthetic series that settles nothing: no rung commits a schedule, so
   `imbalance_cost_eur` is 0 in every row.
 - `b3_ablation_synthetic_demo.csv`. Every input is synthetic (`src/hybrid/synthetic.py`): three

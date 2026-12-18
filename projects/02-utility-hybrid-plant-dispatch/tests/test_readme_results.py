@@ -59,6 +59,8 @@ TABLES = {
     "B3 on 30 days of Energy-Charts data": LADDER,
     "B3 over three seeds of its forecast errors": (LADDER[0], SEEDS[0], SEEDS[1], LADDER[1],
                                                    SEEDS[2], SEEDS[3]),
+    "B3's recovery by price forecast": (LADDER[0], PRICE_FORECAST[0], LADDER[1],
+                                        PRICE_FORECAST[1]),
     "B3 ablation on synthetic inputs": ("b3_ablation_synthetic_demo.csv",),
     "aFRR capacity prices by window": (AFRR[0], AFRR[8], AFRR[9], AFRR[1], AFRR[6], AFRR[7]),
     "aFRR capacity in B2, calendar years": AFRR[:2],
@@ -404,6 +406,96 @@ def test_the_seed_table_quotes_its_csvs():
         shares = [_share(d) for d in tables]
         assert_row(cells, [window_name(tables[0].loc[B3]), *shares, float(np.mean(shares)),
                            min(shares), max(shares)], names[0])
+
+
+def _forecast_b3(name: str) -> pd.DataFrame:
+    """B3's rows of a price-forecast table, indexed by the price forecast B3 planned on."""
+    d = report(name)
+    return d[d["rung"] == B3].set_index("price_forecast")
+
+
+def test_the_price_forecast_table_quotes_its_csvs():
+    """Per 2025 window: B3 on the synthetic forecast of the seed-0 ladder table, then on each
+    rung of the day-ahead price forecast: whether all its inputs are published by 12:00 on
+    D-1, its mean absolute error, the negative-price hours it forecast negative, B3's net
+    revenue and its share of the B1-to-B2 gain. As the README says, B0, B1 and B2 earn what
+    the ladder table says, and B3 keeps that table's generation errors: seed 0, the same
+    sigma."""
+    header, rows = table("B3's recovery by price forecast")
+    assert header == ["Window, Berlin time", "Price forecast", "Known at 12:00 on D-1",
+                      "Mean absolute error EUR/MWh", "Negative-price hours forecast negative",
+                      "B3 EUR", "B3's share of the B1-to-B2 gain"]
+    expected = []
+    for ladder, name in zip(LADDER, PRICE_FORECAST):
+        lad = report(ladder).set_index("rung")
+        sigma = lad.loc[B3, "b3_forecast_sigma"]
+        expected.append([window_name(lad.loc[B3]),
+                         f"synthetic: the truth with a {100 * sigma:.0f} % AR(1) error", "no",
+                         "n/a", "n/a", lad.loc[B3, "net_revenue_eur"], _share(lad)])
+        for forecast, g in report(name).groupby("price_forecast", sort=False):
+            g = g.set_index("rung")
+            for rung in (B0, B1, B2):
+                assert g.loc[rung, "net_revenue_eur"] == pytest.approx(
+                    lad.loc[rung, "net_revenue_eur"], abs=0.01), (name, forecast, rung)
+            b3 = g.loc[B3]
+            assert (b3["b3_seed"], b3["b3_forecast_sigma"]) == (lad.loc[B3, "b3_seed"], sigma)
+            assert lad.loc[B3, "b3_seed"] == 0
+            assert 100 * b3["recovery"] == pytest.approx(_share(g))
+            expected.append([window_name(b3), forecast, "yes" if b3["known_at_gate"] else "no",
+                             b3["forecast_mae_eur_mwh"],
+                             f"{b3['negative_hours_caught']} of {b3['negative_hours']}",
+                             b3["net_revenue_eur"], 100 * b3["recovery"]])
+    assert len(rows) == len(expected)
+    for cells, want in zip(rows, expected):
+        assert_row(cells, want, f"{want[0]}, {want[1]}")
+
+
+def test_the_price_forecast_key_result_and_prose_quote_their_csvs():
+    """The key result on the price forecast, and the statements around its table: the hours
+    the models were fitted on, the window with the higher mean price, the negative hours the
+    gate forecasts caught, the TSO forecast against them, and the ranking by error."""
+    b3 = [_forecast_b3(name) for name in PRICE_FORECAST]
+    for d in b3:
+        assert list(d.index) == ["last week", "linear regression", "LightGBM",
+                                 "LightGBM with TSO wind and PV", "realised price"]
+        assert list(d["known_at_gate"]) == [True, True, True, False, False]
+    gate = [100 * d.loc[d["known_at_gate"], "recovery"] for d in b3]
+    tso = [100 * d.loc["LightGBM with TSO wind and PV", "recovery"] for d in b3]
+    real = [100 * d.loc["realised price", "recovery"] for d in b3]
+    synthetic = [_share(report(name).set_index("rung")) for name in LADDER]
+    month = [pd.Timestamp(d["window_start_berlin"].iloc[0]) for d in b3]
+    text = key_results()
+    assert (f"B3 recovers {gate[0].min():.1f} % to {gate[0].max():.1f} % of the gain from B1 to "
+            f"B2 in {month[0].month_name()} {month[0].year} and {gate[1].min():.1f} % to "
+            f"{gate[1].max():.1f} % in {month[1].month_name()} {month[1].year} over the three "
+            f"rungs of the forecast ladder, against {synthetic[0]:.1f} % and {synthetic[1]:.1f} % "
+            "on the synthetic forecast with the same generation errors") in text
+    assert (f"it recovers {tso[0]:.1f} % and {tso[1]:.1f} %; with the realised price as its "
+            f"forecast, {real[0]:.1f} % and {real[1]:.1f} %") in text
+
+    text = prose()
+    for d in b3:
+        assert (d["training_start_berlin"] == "2024-01-02T00:00:00+01:00").all()
+        last = pd.Timestamp(d["training_end_berlin"].iloc[0]) + pd.Timedelta(hours=1)
+        assert last == pd.Timestamp(d["window_start_berlin"].iloc[0])
+    assert ("on every delivery hour from 2 January 2024 to the last hour before the window"
+            in text)
+    stats = report("window_stats.csv").set_index("window")
+    assert (stats.loc["2025-01-01_30d", "mean_price_eur_mwh"]
+            > stats.loc["2025-07-01_30d", "mean_price_eur_mwh"])
+    assert all(g.max() < s for g, s in zip(gate, synthetic))
+    assert gate[0].max() < gate[1].min() and month[0].month == 1
+    assert (b3[0].loc[b3[0]["known_at_gate"], "negative_hours_caught"] == 0).all()
+    assert ("least in January, the window with the higher mean price, where none of them "
+            "forecast any of the negative hours") in text
+    assert all(t > g.max() for t, g in zip(tso, gate))
+    assert "recovers more than any of them in both windows" in text
+    for d in b3:
+        rated = d.drop(index="realised price")
+        assert (list(rated["forecast_mae_eur_mwh"].sort_values().index)
+                == list(rated["net_revenue_eur"].sort_values(ascending=False).index))
+    assert ("In both windows the four forecasts rank the same by mean absolute error as by "
+            "B3's revenue") in text
 
 
 def test_the_ablation_table_quotes_its_csv():
