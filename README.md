@@ -166,17 +166,17 @@ Portfolio/
 ├── datakit/                           ← Shared market data loaders & spot price connectors
 ├── deploy/                            ← Daily schedule run: script and Dockerfile
 ├── docs/                              ← Energy market primers, regulatory guides & math
-├── projects/                          ← The three active projects (461 tests)
-│   ├── 01-prosumer-pv-bess-mpc-rl/    ← Package: prosumer (213 tests; data tests skip without the gitignored data)
-│   ├── 02-utility-hybrid-plant-dispatch/ ← Package: hybrid (180 tests, all offline)
-│   └── 03-probabilistic-forecast-to-bid/ ← Package: f2b (68 tests)
+├── projects/                          ← The three active projects (650 tests)
+│   ├── 01-prosumer-pv-bess-mpc-rl/    ← Package: prosumer (220 tests; data tests skip without the gitignored data)
+│   ├── 02-utility-hybrid-plant-dispatch/ ← Package: hybrid (327 tests)
+│   └── 03-probabilistic-forecast-to-bid/ ← Package: f2b (103 tests)
 └── archive/                           ← Set aside 2026-10-09, still tested (88 tests)
     ├── 02-pumped-storage-rl-multimarket/ ← Package: psw (27 tests)
     ├── 03-smart-ev-charging-14a/      ← Package: evc (20 tests)
     └── 04-energy-sharing-rec/         ← Package: rec (41 tests)
 ```
 
-Test counts as `pytest --collect-only` gave them on 2026-11-02: 549 in all. Started without the gitignored data and with network access, the full suite gave 509 passed and 40 skipped, all 40 of them Project 01's data tests. Project 01's tests download two public inputs from GitHub when they are missing: the BDEW H0 table and the thesis input year. CI installs Project 03's forecast extra, so it runs the LightGBM test as well.
+Test counts as `pytest --collect-only` gave them on 2026-12-25: 762 in all, 24 of them in the root `tests/` folder. Started without the gitignored data and with network access, the full suite gave 725 passed and 37 skipped, all 37 of them Project 01's data tests. Project 01's tests download two public inputs from GitHub when they are missing: the BDEW H0 table and the thesis input year. CI installs Project 03's forecast extra, so it runs the LightGBM test as well.
 
 ---
 
