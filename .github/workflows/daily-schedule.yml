@@ -1,0 +1,43 @@
+name: Daily schedule
+
+# Manual runs only. For a daily run, uncomment the two `schedule` lines. 12:30 UTC is 13:30 in
+# winter and 14:30 in summer in Germany, after the day-ahead results in both.
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Delivery day YYYY-MM-DD (empty: tomorrow, only after 13:00 German time)"
+        required: false
+        default: ""
+  # schedule:
+  #   - cron: "30 12 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  schedule:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the image
+        run: docker build -f deploy/Dockerfile -t daily-schedule .
+
+      - name: Compute the schedule
+        env:
+          DELIVERY_DATE: ${{ inputs.date }}
+        run: |
+          mkdir -p out
+          docker run --rm -v "$PWD/out:/app/deploy/out" daily-schedule \
+            ${DELIVERY_DATE:+--date "$DELIVERY_DATE"}
+
+      # Also after an aborted run: the database and the log say why. Nothing is committed.
+      - name: Upload the run
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-schedule-${{ github.run_id }}-${{ github.run_attempt }}
+          path: out/
+          if-no-files-found: warn
