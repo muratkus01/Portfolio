@@ -95,3 +95,7 @@ datakit/processed/
 
 # Obsidian vault settings and plugin code: local to each machine, not part of the portfolio.
 .obsidian/
+
+# Local results database (python scripts/build_results_db.py), derived from the committed report CSVs
+/results.duckdb
+/results.duckdb.wal
