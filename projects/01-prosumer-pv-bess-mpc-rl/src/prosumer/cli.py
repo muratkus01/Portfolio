@@ -5,6 +5,7 @@
     python -m prosumer.cli resolution --data <csv>          60-min vs 15-min bias study
     python -m prosumer.cli modules  --data <csv>            s14a module comparison
     python -m prosumer.cli fetch    --start .. --end ..     download DE-LU spot prices
+    python -m prosumer.cli learned-load                     B3 with a learned load forecast
 """
 from __future__ import annotations
 
@@ -207,6 +208,16 @@ def cmd_rolling_eval(args) -> None:
         print(res["capture"].round(1).to_string())
 
 
+def cmd_learned_load(args) -> None:
+    from .experiments.learned_load import run_learned_load
+    res = run_learned_load(args.data, args.htw, args.screen, out_dir=args.out,
+                           household=args.household, model=args.model)
+    with pd.option_context("display.width", 140, "display.max_columns", 20):
+        print(res["accuracy"].round(4).to_string())
+        print()
+        print(res["summary"].round(2).to_string())
+
+
 def cmd_household_sweep(args) -> None:
     from .experiments.household_sweep import run_household_sweep
     screen = pd.read_csv(args.screen, index_col=0)
@@ -360,6 +371,16 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--out", default="reports/rolling_eval")
     sp.add_argument("--variants", default="all", choices=["all", "main"])
     sp.set_defaults(func=cmd_rolling_eval)
+
+    sp = sub.add_parser("learned-load",
+                        help="B3 with a load forecast learned on the other HTW households")
+    sp.add_argument("--data", default="data/processed/site_2024_2026_htw_H28.parquet")
+    sp.add_argument("--htw", default="data/processed/htw_74_15min_2010.parquet")
+    sp.add_argument("--screen", default="reports/htw_pv_screen.csv")
+    sp.add_argument("--household", default="H28")
+    sp.add_argument("--model", default="lightgbm", choices=["lightgbm", "linear"])
+    sp.add_argument("--out", default="reports/learned_load_H28")
+    sp.set_defaults(func=cmd_learned_load)
 
     sp = sub.add_parser("household-sweep", help="rolling evaluation for all HTW households")
     sp.add_argument("--data", default="data/processed/site_2024_2026.parquet")

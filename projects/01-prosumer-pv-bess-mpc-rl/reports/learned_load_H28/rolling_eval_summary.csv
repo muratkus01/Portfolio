@@ -1,0 +1,8 @@
+,net cost EUR,capture of B1->B2 %,cycles,violations,mean_solve_ms,mean_horizon_h
+B1 rule-based,-324.9827,0.0,289.22,0.0,,
+B2 perfect foresight,-716.6751,100.0,510.5838,0.0,,
+"B3 NWP PV, perfect load, fitted TV",-693.8636,94.1762,496.1158,0.0,3.2506,23.1067
+"B3 perfect PV, learned load, fitted TV",-688.345,92.7673,500.5551,0.0,3.4082,23.1067
+"B3 NWP PV, learned load, fitted TV",-677.433,89.9814,492.9037,0.0,3.2362,23.1067
+"B3 perfect PV, persistence load, fitted TV",-677.9438,90.1118,499.3665,0.0,3.27,23.1067
+"B3 NWP PV, persistence load, fitted TV",-668.159,87.6137,492.6737,0.0,3.2579,23.1067

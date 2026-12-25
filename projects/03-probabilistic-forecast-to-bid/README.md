@@ -157,7 +157,7 @@ three seeds:
 
 F3 cuts the day-ahead error of the naive rungs to a third. Its day-ahead median sits slightly
 high (56 % of outcomes fall below it, calibration error 0.048); half an hour before delivery
-its calibration error is 0.008 to 0.010. The recalibration slice works for
+its calibration error is 0.0075 to 0.0095. The recalibration slice works for
 F3 but not for the linear model: fitted on November and December, F2's day-ahead shift
 overshoots in 2026 (bias +4.11 MW), and fitted on May and June it undershot in late 2025
 (-4.46 MW): a linear model's bias moves with the season. F4 has only three forecast vintages,

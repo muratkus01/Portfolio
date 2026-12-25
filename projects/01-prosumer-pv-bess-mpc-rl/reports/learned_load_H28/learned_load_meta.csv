@@ -1,0 +1,6 @@
+,value
+household,H28
+training households,72
+training rows,2433024
+model,lightgbm
+trees,400

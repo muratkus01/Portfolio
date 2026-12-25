@@ -790,6 +790,100 @@ def test_the_htw_findings_quote_their_reports():
             f"at most {spread.item():.2f} %") in text
 
 
+LEARNED = "learned_load_H28"
+LEARNED_NWP, LEARNED_PERFECT_PV = ("B3 NWP PV, learned load, fitted TV",
+                                   "B3 perfect PV, learned load, fitted TV")
+WEEK_NWP, WEEK_PERFECT_PV = ("B3 NWP PV, persistence load, fitted TV",
+                             "B3 perfect PV, persistence load, fitted TV")
+PERFECT_LOAD_NWP = "B3 NWP PV, perfect load, fitted TV"
+
+
+def learned_load_run() -> tuple[pd.DataFrame, pd.Series, pd.Series, list[str]]:
+    """The learned-load run's summary, its forecast MAE in kW by forecast, its meta data, and
+    the households it trained on: every one that passes the PV screen except H28.
+
+    Its B1 and B2 must be the main evaluation's, cent for cent, or its shares of the gap would
+    rest on a different gap than the rows they stand beside."""
+    run, main = summary(LEARNED), summary("rolling_eval_htw_H28")
+    for rung in (B1, B2):
+        for column in ("net cost EUR", CAPTURE, "cycles", "violations"):
+            assert run.loc[rung, column] == main.loc[rung, column], (rung, column)
+    assert (run["violations"] == 0).all()
+    mae = report(f"{LEARNED}/load_forecast_accuracy.csv", index_col=0)["MAE kW"]
+    meta = report(f"{LEARNED}/learned_load_meta.csv", index_col=0)["value"]
+    screen = report("htw_pv_screen.csv", index_col=0)
+    others = [h for h in screen.index[~screen["pv_suspect"]] if h != meta["household"]]
+    assert meta["household"] == "H28" and meta["model"] == "lightgbm"
+    assert int(meta["training households"]) == len(others)
+    return run, mae, meta, others
+
+
+def test_the_load_forecast_table_quotes_the_learned_load_run():
+    """Per load forecast: its MAE over the test period and B3's share of the gap on H28 with
+    NWP and with perfect PV. The standard profile's two shares and perfect load with perfect
+    PV are the main evaluation's; the rest are the learned-load run's. Perfect load has no
+    error by definition."""
+    run, mae, _, others = learned_load_run()
+    main = summary("rolling_eval_htw_H28")
+    header, rows = table("Load forecast error over the test period and B3's share")
+    assert header == ["Load forecast", "MAE", "Capture, NWP PV", "Capture, perfect PV"]
+    expected = [
+        ["Standard load profile (BDEW H0)", (mae["standard load profile"], " kW"),
+         (main.loc[B3, CAPTURE], " %"), (main.loc[PERFECT_PV, CAPTURE], " %")],
+        ["Last week", (mae["persistence (last week)"], " kW"),
+         (run.loc[WEEK_NWP, CAPTURE], " %"), (run.loc[WEEK_PERFECT_PV, CAPTURE], " %")],
+        [f"Learned on {len(others)} other households", (mae["learned"], " kW"),
+         (run.loc[LEARNED_NWP, CAPTURE], " %"), (run.loc[LEARNED_PERFECT_PV, CAPTURE], " %")],
+        ["Perfect", "0 kW", (run.loc[PERFECT_LOAD_NWP, CAPTURE], " %"),
+         (main.loc[PERFECT, CAPTURE], " %")],
+    ]
+    assert len(rows) == len(expected)
+    for cells, want in zip(rows, expected):
+        assert_row(cells, want, f"load forecast, {want[0]}")
+
+
+def test_the_learned_load_prose_quotes_the_learned_load_run():
+    """What the model trained on, and how the learned forecast compares with the standard
+    profile, perfect load and last week's load. The README says the learned forecast is
+    better than the standard profile, so its error and both shares must be."""
+    run, mae, meta, others = learned_load_run()
+    main = summary("rolling_eval_htw_H28")
+    # one row per quarter-hour of the 2024 replay, less the first 14 days, which lack lags
+    year = pd.date_range("2024-01-01", "2025-01-01", freq="15min", tz=LOCAL_TZ,
+                         inclusive="left")
+    assert int(meta["training rows"]) == len(others) * (len(year) - 14 * 96)
+    text = prose()
+    assert (f"replaces the standard profile in B3 with a forecast learned by LightGBM on the "
+            f"2024 replay of the {len(others)} other households that pass the PV screen, never "
+            f"on {meta['household']} itself") in text
+    # learned_load_run() holds them to the cent
+    assert "B1 and B2 of this run equal those of the main evaluation to the cent" in text
+
+    gain_nwp = run.loc[LEARNED_NWP, CAPTURE] - main.loc[B3, CAPTURE]
+    gain_pv = run.loc[LEARNED_PERFECT_PV, CAPTURE] - main.loc[PERFECT_PV, CAPTURE]
+    assert mae["learned"] < mae["standard load profile"] and gain_nwp > 0 and gain_pv > 0
+    assert (f"The learned forecast is better than the standard profile, by a small margin: "
+            f"{gain_nwp:.1f} points of capture with NWP PV and {gain_pv:.1f} with perfect PV."
+            ) in text
+    saved = main.loc[B3, "net cost EUR"] - run.loc[LEARNED_NWP, "net cost EUR"]
+    learned = report(f"{LEARNED}/rolling_eval_monthly_cost.csv", index_col=0)[LEARNED_NWP]
+    profile = report("rolling_eval_htw_H28/rolling_eval_monthly_cost.csv", index_col=0)[B3]
+    assert list(learned.index) == list(profile.index)
+    cheaper = int((learned < profile).sum())
+    assert (f"With NWP PV it costs {saved:.2f} EUR less over the 20.5 months and less in "
+            f"{cheaper} of the {len(profile)} months.") in text
+    load_nwp = run.loc[PERFECT_LOAD_NWP, CAPTURE] - main.loc[B3, CAPTURE]
+    load_pv = main.loc[PERFECT, CAPTURE] - main.loc[PERFECT_PV, CAPTURE]
+    assert (f"Perfect load would add {load_nwp:.1f} and {load_pv:.1f} points, so the learned "
+            f"forecast buys back {100 * gain_nwp / load_nwp:.0f} % of the load share with NWP "
+            f"PV and {100 * gain_pv / load_pv:.0f} % with perfect PV.") in text
+    assert mae["persistence (last week)"] > mae["standard load profile"]
+    assert run.loc[WEEK_NWP, CAPTURE] < main.loc[B3, CAPTURE]
+    assert run.loc[WEEK_PERFECT_PV, CAPTURE] < main.loc[PERFECT_PV, CAPTURE]
+    assert ("Last week's load is worse than the standard profile in error and in capture."
+            in text)
+
+
 def _tracked() -> tuple[set[str], str]:
     """Every file git tracks, by its path from the repository's root in git's own case, and
     this project's folder in the same form, e.g. "projects/01-prosumer-pv-bess-mpc-rl/"."""
