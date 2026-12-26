@@ -1,0 +1,29 @@
+{
+  "year": 2025,
+  "battery": {
+    "power_mw": 10.0,
+    "energy_mwh": 20.0,
+    "soc_min_frac": 0.05,
+    "soc_max_frac": 0.95,
+    "eta_c": 0.95,
+    "eta_d": 0.95,
+    "wear_eur_mwh": 3.0
+  },
+  "lightgbm": {
+    "objective": "regression",
+    "learning_rate": 0.05,
+    "num_leaves": 31,
+    "min_data_in_leaf": 20,
+    "bagging_fraction": 1.0,
+    "feature_fraction": 1.0,
+    "seed": 0,
+    "num_threads": 1,
+    "deterministic": true,
+    "force_row_wise": true,
+    "verbose": -1
+  },
+  "rounds": 400,
+  "first_training_hour_utc": "2024-02-16 23:00:00+00:00",
+  "training_hours_first_month": 7649,
+  "perfect_foresight_without_daily_reset_upper_bound_eur": 771113.9554025476
+}

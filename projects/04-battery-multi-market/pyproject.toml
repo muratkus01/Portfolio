@@ -1,0 +1,19 @@
+[project]
+name = "bessbid"
+version = "0.1.0"
+description = "Standalone grid battery in Germany: day-ahead price forecast at gate closure to euro"
+requires-python = ">=3.10"
+# Also imports `hybrid` (Project 02, price and TSO forecast loader) and `f2b` (Project 03,
+# weather forecasts as issued): install both from this repository first, as the README shows.
+dependencies = ["numpy>=1.24", "pandas>=2.0", "scipy>=1.10"]
+
+[project.optional-dependencies]
+forecast = ["lightgbm>=4.3,<5"]
+dev = ["pytest>=7.0", "ruff>=0.1"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]

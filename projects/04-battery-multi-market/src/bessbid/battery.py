@@ -1,0 +1,76 @@
+"""A price-taking battery that sells fixed hourly volumes in the day-ahead auction.
+
+The plan for a delivery day is a small MILP. The battery starts and ends each day empty, for
+every forecast and for perfect foresight alike, so a day's result depends on that day's
+forecast and not on what an earlier one left in storage.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+from scipy.optimize import Bounds, LinearConstraint, milp
+from scipy.sparse import diags, eye, hstack
+
+
+@dataclass(frozen=True)
+class Battery:
+    """Rating and losses; the losses, limits and wear cost are Project 02's."""
+    power_mw: float = 10.0
+    energy_mwh: float = 20.0
+    soc_min_frac: float = 0.05
+    soc_max_frac: float = 0.95
+    eta_c: float = 0.95
+    eta_d: float = 0.95
+    wear_eur_mwh: float = 3.0        # per MWh charged and per MWh discharged
+
+    @property
+    def usable_mwh(self) -> float:
+        """Energy between the two state-of-charge limits, MWh in storage."""
+        return self.energy_mwh * (self.soc_max_frac - self.soc_min_frac)
+
+
+def plan(price: np.ndarray, bat: Battery, binary: bool = True) -> tuple[np.ndarray, np.ndarray]:
+    """Charge and discharge volumes (MW, constant over each hour) that maximise net revenue.
+
+    price: EUR/MWh per hour of the horizon, the planner's forecast.
+    binary: forbid charging and discharging in the same hour. Without it the problem is a
+        linear relaxation, which at negative prices burns energy through the losses, so its
+        value is an upper bound and not a schedule.
+    The battery starts empty (at its lower limit) and ends empty.
+    Raises RuntimeError if the solver does not prove optimality.
+    """
+    price = np.asarray(price, float)
+    n, p = len(price), bat.power_mw
+    # variables per hour: charge, discharge, energy above the lower limit, charging allowed
+    cost = np.concatenate([price + bat.wear_eur_mwh, -(price - bat.wear_eur_mwh),
+                           np.zeros(2 * n)])
+    unit, before = eye(n), diags([1.0], [-1], shape=(n, n))
+    balance = hstack([-bat.eta_c * unit, unit / bat.eta_d, unit - before, 0 * unit]).tocsr()
+    charging = hstack([unit, 0 * unit, 0 * unit, -p * unit]).tocsr()
+    discharging = hstack([0 * unit, unit, 0 * unit, p * unit]).tocsr()
+    level = np.full(n, bat.usable_mwh)
+    level[-1] = 0.0                                      # empty at the end
+    res = milp(cost,
+               constraints=[LinearConstraint(balance, 0.0, 0.0),
+                            LinearConstraint(charging, -np.inf, 0.0),
+                            LinearConstraint(discharging, -np.inf, p)],
+               bounds=Bounds(0.0, np.concatenate([np.full(2 * n, p), level, np.ones(n)])),
+               integrality=np.repeat([0, 0, 0, int(binary)], n),
+               options={"mip_rel_gap": 1e-9})
+    if res.status != 0:
+        raise RuntimeError(f"battery plan not solved to optimality: {res.message}")
+    return res.x[:n], res.x[n:2 * n]
+
+
+def settle(charge: np.ndarray, discharge: np.ndarray, price: np.ndarray, bat: Battery) -> float:
+    """Net revenue in EUR of hourly volumes at the realised price, after wear."""
+    charge, discharge, price = (np.asarray(a, float) for a in (charge, discharge, price))
+    return float(np.sum(price * (discharge - charge))
+                 - bat.wear_eur_mwh * np.sum(charge + discharge))
+
+
+def state_of_charge(charge: np.ndarray, discharge: np.ndarray, bat: Battery) -> np.ndarray:
+    """Energy in storage after each hour, MWh, for a day that starts at the lower limit."""
+    moved = bat.eta_c * np.asarray(charge, float) - np.asarray(discharge, float) / bat.eta_d
+    return bat.energy_mwh * bat.soc_min_frac + np.cumsum(moved)
