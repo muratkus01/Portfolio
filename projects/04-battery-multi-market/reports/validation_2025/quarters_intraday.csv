@@ -1,0 +1,13 @@
+auction,intraday,net_revenue_eur,traded_mwh
+4 schedules,no intraday trading,130505.330246715,0.0
+4 schedules,day-ahead price,135375.37367551652,2835.6783632497854
+4 schedules,calibrated pattern,129633.39027642718,3565.4529128183744
+4 schedules,with last deviation,130127.95386249588,4054.337833326946
+4 schedules,coming hour's index seen,203987.6402264781,9239.623631562648
+4 schedules,realised index,269400.050648683,9394.492626952953
+24 schedules,no intraday trading,134696.85690077502,0.0
+24 schedules,day-ahead price,134514.21652649847,2529.1892175321263
+24 schedules,calibrated pattern,129556.04381111109,3242.268182003901
+24 schedules,with last deviation,130654.53873131477,3783.675574778092
+24 schedules,coming hour's index seen,202898.09549022993,9207.863867275686
+24 schedules,realised index,268975.3392856419,9380.388229571075

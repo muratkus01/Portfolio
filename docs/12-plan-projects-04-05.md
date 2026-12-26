@@ -43,7 +43,7 @@ reported per day with a weekly block bootstrap.
 
 **What WP2 changed.** With many schedules on offer, the day-ahead forecast is hardly needed and little day-ahead revenue is left to win. WP3 and WP4 therefore start from the group bid, not from fixed volumes, and measure what intraday and aFRR add to it.
 
-**What WP3 found.** The intraday gain of 2025 came from the shape within the hour, and none of it came after 1 October 2025, when the auction began to trade quarter-hours. That change is the likely cause; one quarter is too short to prove it. The next step is therefore to bid the schedules in quarter-hours and to measure intraday prices against the quarter-hourly auction price. This comes before aFRR, and before any use of 2026, where every day has such an auction.
+**What WP3 found.** The intraday gain of 2025 came from the shape within the hour, and none of it came after 1 October 2025, when the auction began to trade quarter-hours. That change is the likely cause; one quarter is too short to prove it. The schedules were therefore moved to quarter-hours the same day, which 2026 needs as well, because every day of it has such an auction. On October to December 2025 that added more than intraday trading, and intraday trading on top showed no reliable gain. aFRR (WP4) starts from quarter-hourly schedules.
 
 **Test year data.** ID AEP, reBAP and weather forecasts for January to November 2026 were downloaded on 2026-12-26 into folders of their own, which no study reads. Day-ahead prices for 2026 are still missing for this project.
 

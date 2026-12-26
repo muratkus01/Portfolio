@@ -15,15 +15,24 @@ from .features import BERLIN, delivery_day
 WINDOW_DAYS = 90                 # chosen before any result was seen, not tuned
 
 
+def local_slot(index: pd.DatetimeIndex, quarters: bool) -> np.ndarray:
+    """The local hour (0 to 23), or with `quarters` the local quarter-hour (0 to 95)."""
+    local = index.tz_convert(BERLIN)
+    return np.asarray(local.hour * 4 + local.minute // 15 if quarters else local.hour)
+
+
 def error_table(forecast: pd.Series, price: pd.Series) -> pd.DataFrame:
-    """Realised price minus forecast, one row per delivery day and one column per local hour.
+    """Realised price minus forecast, one row per delivery day and one column per local hour,
+    or per local quarter-hour if the forecast is quarter-hourly.
 
     The hour the spring clock change skips is interpolated from its neighbours; the one the
     autumn change repeats is averaged.
     """
     err = price.reindex(forecast.index) - forecast
-    table = err.groupby([delivery_day(err.index), err.index.tz_convert(BERLIN).hour]).mean()
-    return table.unstack().reindex(columns=range(24)).interpolate(axis=1)
+    quarters = bool(forecast.index.minute.any())
+    table = err.groupby([delivery_day(err.index), local_slot(err.index, quarters)]).mean()
+    return (table.unstack().reindex(columns=range(96 if quarters else 24))
+            .interpolate(axis=1))
 
 
 def past_errors(errors: pd.DataFrame, day: pd.Timestamp, window: int = WINDOW_DAYS) -> np.ndarray:
@@ -39,10 +48,10 @@ def past_errors(errors: pd.DataFrame, day: pd.Timestamp, window: int = WINDOW_DA
 
 def price_scenarios(forecast_day: pd.Series, errors: pd.DataFrame,
                     window: int = WINDOW_DAYS) -> np.ndarray:
-    """Scenarios (rows) of the day's hourly prices: its forecast plus each past day's errors."""
+    """Scenarios (rows) of the day's prices: its forecast plus each past day's errors."""
     day = delivery_day(forecast_day.index)[0]
-    hours = forecast_day.index.tz_convert(BERLIN).hour
-    return forecast_day.to_numpy() + past_errors(errors, day, window)[:, hours]
+    slots = local_slot(forecast_day.index, quarters=errors.shape[1] == 96)
+    return forecast_day.to_numpy() + past_errors(errors, day, window)[:, slots]
 
 
 def _daily(index: pd.DatetimeIndex, first_day: pd.Timestamp):

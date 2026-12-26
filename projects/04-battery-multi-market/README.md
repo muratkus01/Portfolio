@@ -1,6 +1,6 @@
 # Project 04 · Grid Battery: from Price Forecast to Euro
 
-> **Status: day-ahead forecast, group bids and intraday trading are built (work packages 1 to 3 of 6).** Still open from them: planning on scenarios after the auction, and schedules in quarter-hours. All results are for the validation year 2025. The test year 2026 is downloaded into separate folders and has not been evaluated. The plan is in [docs/12](../../docs/12-plan-projects-04-05.md).
+> **Status: day-ahead forecast, group bids and intraday trading are built (work packages 1 to 3 of 6).** Schedules can be bid in quarter-hours, as the auction has traded them since October 2025. Still open: planning on scenarios after the auction. All results are for the validation year 2025. The test year 2026 is downloaded into separate folders and has not been evaluated. The plan is in [docs/12](../../docs/12-plan-projects-04-05.md).
 
 **In short.** A 10 MW / 20 MWh battery bids into the day-ahead auction at 12:00 on the day before, using only what is known by then, and may trade intraday afterwards. All shares are of the day-ahead revenue that perfect price knowledge would have earned in 2025.
 
@@ -8,6 +8,7 @@
 - **A better forecast is worth less once the bids react to the price.** With fixed volumes, weather forecasts and averaging two models add 19,909 EUR over the plain linear regression. With 24 schedules they add 2,928 EUR (95 % interval 447 to 5,728 EUR).
 - **With many schedules the forecast is hardly needed at all.** Offering the best schedules of the last 24 days, without any forecast, earns 98.0 %. The forecast's lead over that is 571 EUR, and the interval includes zero (-2,944 to 4,152 EUR). With four schedules the lead is 18,757 EUR (12,959 to 25,098 EUR).
 - **Intraday trading added 60,935 EUR in 2025 (95 % interval 29,241 to 99,704 EUR), but only until September.** Since October 2025 the auction trades quarter-hours itself, and the same rule lost 8,269 EUR in those three months.
+- **Bidding in quarter-hours is worth more than intraday trading now.** From October to December 2025 it added 13,072 EUR with 24 schedules (95 % interval 5,557 to 22,334 EUR) and 16,392 EUR with fixed volumes (9,561 to 25,394 EUR). Intraday trading on top showed no reliable gain.
 - **An uncalibrated intraday forecast shows no gain** (-18,160 EUR, interval -71,189 to 45,664 EUR), although perfect knowledge would have added 804,562 EUR.
 - **LightGBM alone does not beat the linear regression** in euro. The plain mean of the two weather models had the highest revenue with fixed volumes.
 - **The raw quantile forecast was too narrow** (18.2 % of hours below its 10 % quantile). After recalibration on past errors it is 12.0 %.
@@ -113,7 +114,7 @@ The auction leaves a position per hour. Every hour until midnight the battery pl
 
 Season is part of the reason, but not all of it. For a battery without an auction position, the pattern added 172 EUR per day to the control in October to December 2024 and -50 EUR per day in the same months of 2025 ([`intraday_same_months.csv`](reports/validation_2025/intraday_same_months.csv); 2024 is the year the pattern was calibrated on, so its figure is flattered). The likely cause is the auction: it can now price the shape within the hour that only intraday trading could sell before. One quarter is too short to prove that.
 
-The yearly gain therefore says little about today's market. Before the test year is run, the schedules have to be bid in quarter-hours, and intraday prices have to be compared with the quarter-hourly auction price.
+The yearly gain therefore says little about today's market. Section 4 bids in quarter-hours and measures intraday prices against the quarter-hourly auction price.
 
 **Costs decide.** The same rule at other half-spreads ([`intraday_half_spread.csv`](reports/validation_2025/intraday_half_spread.csv)):
 
@@ -137,7 +138,52 @@ The yearly gain therefore says little about today's market. Before the test year
 
 Trading only intraday earns about as much on average, but the intervals are wide. It also assumes that 10 MW can always be traded at the index, which matters most for the battery that has no auction position.
 
-## 4. How uncertain the forecast is
+## 4. Quarter-hours since October 2025
+
+Since 1 October 2025 the auction trades quarter-hours. Over the 92 days to the end of the year, perfect knowledge would have earned 126,703 EUR with hourly schedules and 157,940 EUR with quarter-hourly ones ([`quarters_perfect_knowledge.csv`](reports/validation_2025/quarters_perfect_knowledge.csv)). The hourly forecast is kept, the mean of both weather models. What is new is a forecast of the shape within the hour. Share of the 157,940 EUR by the number of schedules offered ([`quarters_bids.csv`](reports/validation_2025/quarters_bids.csv)):
+
+| Shape within the hour | Fixed volumes | 1 | 2 | 4 | 8 | 16 | 24 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Hourly schedules | 69.8 % | 68.4 % | 70.8 % | 73.9 % | 75.3 % | 76.7 % | 77.0 % |
+| None | 69.4 % | 68.5 % | 74.1 % | 77.3 % | 80.1 % | 82.2 % | 82.8 % |
+| Intraday index's pattern | 74.4 % | 74.1 % | 75.2 % | 79.0 % | 80.9 % | 82.7 % | 83.1 % |
+| Auction's own last days | 75.5 % | 75.8 % | 76.7 % | 79.6 % | 80.6 % | 82.1 % | 82.9 % |
+| Slope of the hourly prices | 80.2 % | 80.0 % | 81.0 % | 82.6 % | 84.1 % | 84.7 % | 85.3 % |
+| Realised shape | 88.9 % | 88.7 % | 88.8 % | 90.9 % | 91.6 % | 92.2 % | 92.9 % |
+| No forecast: best schedules of the last days | n/a | 68.7 % | 75.9 % | 80.1 % | 84.7 % | 85.6 % | 86.2 % |
+
+- **Hourly schedules** are those of section 2 on the same days. **None** plans in quarter-hours, but its price forecast is flat within the hour.
+- **Intraday index's pattern** and **auction's own last days** are mean shapes of past days.
+- **Slope of the hourly prices** uses that prices which rise from hour to hour also rise within the hour. Its forecast has a correlation of 0.77 with the realised shape, against 0.64 for the auction's own last days ([`quarters_shape_accuracy.csv`](reports/validation_2025/quarters_shape_accuracy.csv)). Each price scenario gets the shape that belongs to its own hourly prices.
+- **Realised shape** knows the shape but not the hourly prices, as a reference.
+
+For the slope method: the gain over hourly schedules ([`quarters_against_hours.csv`](reports/validation_2025/quarters_against_hours.csv)), and the lead over the control without a forecast ([`quarters_against_no_forecast.csv`](reports/validation_2025/quarters_against_no_forecast.csv)):
+
+| Schedules | Gain over hourly schedules EUR | 95 % interval | Lead over no forecast EUR | 95 % interval |
+|---:|---:|---|---:|---|
+| Fixed volumes | 16,392 | 9,561 to 25,394 | n/a | n/a |
+| 1 | 18,378 | 11,511 to 26,904 | 17,908 | 9,928 to 26,635 |
+| 2 | 16,110 | 9,453 to 24,659 | 7,945 | 4,592 to 11,289 |
+| 4 | 13,775 | 5,981 to 23,111 | 4,007 | 833 to 7,651 |
+| 8 | 13,890 | 6,770 to 22,912 | -991 | -4,160 to 1,918 |
+| 16 | 12,630 | 4,734 to 22,109 | -1,510 | -4,182 to 865 |
+| 24 | 13,072 | 5,557 to 22,334 | -1,416 | -4,175 to 1,166 |
+
+**Why scenarios have to be coherent.** The mean shapes were tried first. With eight or more schedules they earned less than the control without any forecast. Their scenarios combine the hourly level of one day with the shape of another, and no real day looks like that. The slope method was added after that result, on the same 92 days, so its advantage still has to be confirmed on the test year.
+
+**Intraday trading adds nothing reliable any more.** The rules of section 3, now measured against the quarter-hourly auction price, after 24 schedules of the slope method ([`quarters_intraday_against_auction_only.csv`](reports/validation_2025/quarters_intraday_against_auction_only.csv)):
+
+| Intraday forecast | Gain EUR | 95 % interval | Traded MWh |
+|---|---:|---|---:|
+| Day-ahead price, no intraday forecast | -183 | -6,619 to 5,225 | 2,529 |
+| Calibrated quarter-hour pattern | -5,141 | -13,593 to 2,406 | 3,242 |
+| Calibrated pattern and last deviation | -4,042 | -11,353 to 2,977 | 3,784 |
+| The same, coming hour's index seen | 68,201 | 51,729 to 87,618 | 9,208 |
+| Realised index, whole day | 134,278 | 110,333 to 163,382 | 9,380 |
+
+The pattern starts over on 1 October and needs 28 days, so it is empty for most of October. Whether intraday trading pays now depends on what a trader sees while trading, which an index cannot show.
+
+## 5. How uncertain the forecast is
 
 Share of 2025's hours at or below the quantile; a calibrated forecast shows 10, 50 and 90 % ([`quantiles.csv`](reports/validation_2025/quantiles.csv)):
 
@@ -150,34 +196,36 @@ Share of 2025's hours at or below the quantile; a calibrated forecast shows 10, 
 
 Recalibration shifts each quantile, per hour of the day, by what would have made it right over the last 90 days. The upper quantiles are now close to their target. The lower and middle ones still lie a little too high.
 
-## 5. Method
+## 6. Method
 
 - **Forecast.** Prices of D-1 and D-7, the TSO load forecast and the calendar come from Project 02. Wind, radiation and temperature forecasts for D come from Open-Meteo's archive of past model runs through Project 03's loader. Each hour reads the newest run that was already published at 12:00 on D-1, with six hours allowed for publication.
 - **Training.** The models are refitted each month on all earlier delivery days since February 2024, when the weather archive begins. The LightGBM settings are Project 02's and were not tuned.
 - **Battery.** 95 % efficiency each way, state of charge between 5 and 95 %, 3 EUR wear per MWh charged and discharged. A mixed-integer programme plans hourly volumes per day. The battery starts and ends each day empty.
 - **Intraday.** Trades for an hour are decided one hour before it starts. The day's auction prices are known by then, and so is the index of every quarter-hour that has ended. The pattern uses days up to D-2. Clipping limits and scaling factors are fitted on 2024 and stay fixed.
-- **Settlement.** Every executed schedule is paid at the realised hourly price. Since 1 October 2025 the auction trades quarter-hours; the project then uses the mean of the four, which is what a constant hourly volume is paid.
+- **Settlement.** Every executed schedule is paid at the realised hourly price. Since 1 October 2025 the auction trades quarter-hours. Hourly schedules are then paid the mean of the four, which is what a constant hourly volume earns; quarter-hourly schedules are paid each quarter-hour's price.
 
-## 6. Checks
+## 7. Checks
 
 - Tests corrupt everything published after the gate and require the features, the calibration and the offered schedules to stay the same. Two of them also show that the check can fail.
+- The quarter-hour forecast gets the same test: prices from the delivery day on and the index from the day before on are corrupted, and forecast and scenarios have to stay the same.
 - The same is done for intraday trading: the index is corrupted from the moment of a decision on, and every plan made up to then has to stay the same.
 - Every offered schedule can be delivered in full, and the battery always delivers its position after intraday trades, so nothing is left for imbalance settlement.
 - The plan is compared with a hand calculation and with every schedule on a grid. No bid may earn more than perfect knowledge.
 - Every table in this README is compared with the committed ones. The bid tables follow from one table of daily revenues ([`bids_daily_net_revenue_eur.csv`](reports/validation_2025/bids_daily_net_revenue_eur.csv)).
 
-## 7. Limits
+## 8. Limits
 
 - **2025 is the validation year.** The choice between forecasts was made on it, so its figures are not a final result. The calibrated pattern was added after the raw one had lost money on 2025. Its numbers were fitted on 2024 only, but the idea was not blind.
+- **The quarter-hour results rest on 92 days**, all in autumn and winter.
 - **Intraday prices are an index.** ID AEP is an average over trades. The model assumes that the battery's full power can be traded at it, plus or minus the half-spread, without moving the price. No open order book data was found to test this.
-- **The number of schedules is a parameter.** The brochure gives no maximum for a group, and I have not found the exchange's current limit. The table shows the result for small groups for that reason.
+- **The number of schedules is a parameter.** The brochure gives no maximum for a group, and I have not found the exchange's current limit, nor its block rules for quarter-hours. The gain with fixed volumes does not depend on them. The table shows the result for small groups for that reason.
 - **The auction may reject a block that is in the money**, because one price must clear every order. This is not modelled and makes the bids look better than they would be. Fixed volumes do not carry that risk.
 - **Intraday trading wears the battery more:** 2.15 full cycles per day instead of 1.67. The 3 EUR/MWh wear cost is Project 02's assumption; a sweep follows in work package 5.
 - The battery is a price taker and always available. Volumes are not rounded to the exchange's 0.1 MW step. aFRR follows in work package 4.
 - Emptying the battery every midnight costs little: a yearly plan without that rule earns at most 771,114 EUR under perfect knowledge ([`run.json`](reports/validation_2025/run.json)).
 - Network charges, taxes and the marketing fee are not included.
 
-## 8. Run it
+## 9. Run it
 
 ```bash
 pip install -e "projects/02-utility-hybrid-plant-dispatch" -e "projects/03-probabilistic-forecast-to-bid"
@@ -185,7 +233,8 @@ pip install -e "projects/04-battery-multi-market[forecast]"
 python -m bessbid.cli ladder       # section 1; downloads prices and weather on the first run
 python -m bessbid.cli bids         # section 2; a few minutes
 python -m bessbid.cli intraday     # section 3; a few minutes, needs ID AEP (see below)
-python -m bessbid.cli quantiles    # section 4
+python -m bessbid.cli quarters     # section 4; about two minutes, needs ID AEP too
+python -m bessbid.cli quantiles    # section 5
 pytest projects/04-battery-multi-market/tests -q
 ```
 
