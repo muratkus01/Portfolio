@@ -1,0 +1,11 @@
+auction,intraday,reference,difference_eur,ci_low_eur,ci_high_eur,days_better,days_worse
+4 schedules,day-ahead price,no intraday trading,4870.043428801523,-5291.8131772004635,19110.762092085988,45,46
+4 schedules,calibrated pattern,no intraday trading,-871.939970287833,-10363.21603010574,12444.082510567654,41,50
+4 schedules,with last deviation,no intraday trading,-377.37638421912015,-10262.278014656762,13399.061455841047,37,55
+4 schedules,coming hour's index seen,no intraday trading,73482.3099797631,54070.438356181825,96219.4907398901,85,7
+4 schedules,realised index,no intraday trading,138894.720401968,113204.54814483426,169038.37834167012,92,0
+24 schedules,day-ahead price,no intraday trading,-182.64037427654335,-6619.367664212421,5225.064790408091,44,47
+24 schedules,calibrated pattern,no intraday trading,-5140.813089663935,-13593.148428520997,2405.6675392804655,42,49
+24 schedules,with last deviation,no intraday trading,-4042.318169460217,-11353.227699716186,2977.2798297138343,36,56
+24 schedules,coming hour's index seen,no intraday trading,68201.23858945494,51728.569337903755,87618.44611977416,82,10
+24 schedules,realised index,no intraday trading,134278.4823848669,110332.91219271375,163382.15859113866,92,0

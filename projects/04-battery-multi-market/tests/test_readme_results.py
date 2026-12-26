@@ -12,6 +12,7 @@ REPORTS = ROOT / "reports/validation_2025"
 TEXT = " ".join((ROOT / "README.md").read_text(encoding="utf-8").replace("**", "").split())
 MEAN = "mean of both with weather"
 CONTROL = "no forecast: best schedules of the last days"
+OWN_DAYS = "auction's own last days"
 SIZES = ["1", "2", "4", "8", "16", "24"]
 
 
@@ -127,6 +128,68 @@ def test_intraday_tables_follow_from_the_daily_one() -> None:
     bids = _csv("bids", "forecast", "blocks")["net_revenue_eur"]
     for name, blocks in (("fixed volumes", "fixed"), ("4 schedules", "4"), ("24 schedules", "24")):
         assert totals[(name, "no intraday trading")] == pytest.approx(bids[(MEAN, blocks)], abs=1)
+
+
+SLOPE = "slope of the hourly prices"
+
+
+def test_quarter_hour_tables() -> None:
+    share = _csv("quarters_bids", "shape", "blocks")["capture_pct"]
+    for name in share.index.get_level_values(0).unique():
+        cells = [f"{share[(name, k)]:.1f} %" if (name, k) in share.index else "n/a"
+                 for k in ["fixed", *SIZES]]
+        assert f"| {_label(name)} | {' | '.join(cells)} |" in TEXT
+    gain = _csv("quarters_against_hours", "blocks", "shape")
+    lead = _csv("quarters_against_no_forecast", "blocks", "shape")
+    g = gain.loc[("fixed", SLOPE)]
+    assert f"| Fixed volumes | {_euro(g)} | {_interval(g)} | n/a | n/a |" in TEXT
+    for k in SIZES:
+        g, w = gain.loc[(k, SLOPE)], lead.loc[(k, SLOPE)]
+        assert f"| {k} | {_euro(g)} | {_interval(g)} | {_euro(w)} | {_interval(w)} |" in TEXT
+    value = _csv("quarters_intraday", "auction", "intraday").loc["24 schedules"]
+    after = _csv("quarters_intraday_against_auction_only", "auction",
+                 "intraday").loc["24 schedules"]
+    for kind, r in after.iterrows():
+        assert (f"| {INTRADAY_ROWS[kind]} | {_euro(r)} | {_interval(r)} | "
+                f"{value.loc[kind, 'traded_mwh']:,.0f} |") in TEXT
+
+
+def test_quarter_hour_statements() -> None:
+    best = _csv("quarters_perfect_knowledge")["net_revenue_eur"]
+    assert (f"would have earned {best['hours']:,.0f} EUR with hourly schedules and "
+            f"{best['quarter-hours']:,.0f} EUR with quarter-hourly ones") in TEXT
+    corr = _csv("quarters_shape_accuracy")["shape_correlation"]
+    assert (f"a correlation of {corr[SLOPE]:.2f} with the realised shape, against "
+            f"{corr[OWN_DAYS]:.2f} for the auction's own last days") in TEXT
+    gain = _csv("quarters_against_hours", "blocks", "shape")
+    many, fixed = gain.loc[("24", SLOPE)], gain.loc[("fixed", SLOPE)]
+    assert many["ci_low_eur"] > 0 and fixed["ci_low_eur"] > 0
+    assert (f"it added {_euro(many)} EUR with 24 schedules (95 % interval {_interval(many)} EUR) "
+            f"and {_euro(fixed)} EUR with fixed volumes ({_interval(fixed)} EUR)") in TEXT
+    # what the text says in words
+    lead = _csv("quarters_against_no_forecast", "blocks", "shape")
+    for name in ("intraday index's pattern", OWN_DAYS):
+        assert all(lead.loc[(k, name), "ci_high_eur"] < 0 for k in ("8", "16", "24"))
+    after = _csv("quarters_intraday_against_auction_only", "auction", "intraday")
+    for kind in ("day-ahead price", "calibrated pattern", "with last deviation"):
+        r = after.loc[("24 schedules", kind)]
+        assert r["ci_low_eur"] < 0 < r["ci_high_eur"]
+
+
+def test_quarter_hour_tables_follow_from_the_daily_one() -> None:
+    daily = pd.read_csv(REPORTS / "quarters_daily_net_revenue_eur.csv", header=[0, 1], index_col=0)
+    bids = _csv("quarters_bids", "shape", "blocks")["net_revenue_eur"]
+    intraday = _csv("quarters_intraday", "auction", "intraday")["net_revenue_eur"]
+    assert len(daily) == 92 and len(daily.columns) == len(bids) + len(intraday)
+    for (name, column), values in daily.items():
+        after = name.removeprefix("intraday after ")
+        want = bids[(name, column)] if after == name else intraday[(after, column)]
+        assert values.sum() == pytest.approx(want, abs=0.1)
+    # hourly schedules earn what the bid study found for the same days
+    year = pd.read_csv(REPORTS / "bids_daily_net_revenue_eur.csv", header=[0, 1], index_col=0)
+    for k in ("fixed", *SIZES):
+        same = year.loc[daily.index[0]:, (MEAN, k)].sum()
+        assert same == pytest.approx(bids[("hourly schedules", k)], abs=1)
 
 
 def test_quantile_table() -> None:

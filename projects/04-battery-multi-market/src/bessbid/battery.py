@@ -42,11 +42,21 @@ class Battery:
         return -self.wear_eur_mwh * (1 + e) / (1 - e)
 
 
-def plan(price: np.ndarray, bat: Battery, binary: bool = True) -> tuple[np.ndarray, np.ndarray]:
-    """Charge and discharge volumes (MW, constant over each hour) that maximise net revenue.
+def step_hours(steps_per_day: int) -> float:
+    """Length in hours of one step of a delivery day: 23 to 25 hours or 92 to 100 quarters."""
+    if 23 <= steps_per_day <= 25:
+        return 1.0
+    if 92 <= steps_per_day <= 100:
+        return 0.25
+    raise ValueError(f"{steps_per_day} steps are neither a day of hours nor of quarter-hours")
 
-    price: EUR/MWh per hour of the horizon, the planner's forecast.
-    binary: forbid charging and discharging in the same hour. Without it the problem is a
+
+def plan(price: np.ndarray, bat: Battery, binary: bool = True,
+         dt: float = 1.0) -> tuple[np.ndarray, np.ndarray]:
+    """Charge and discharge power (MW, constant over each step) that maximises net revenue.
+
+    price: EUR/MWh per step of the horizon, the planner's forecast. dt: hours per step.
+    binary: forbid charging and discharging in the same step. Without it the problem is a
         linear relaxation, which at negative prices burns energy through the losses, so its
         value is an upper bound and not a schedule.
     The binaries are left out where every price lies above `burn_price`: both at once never
@@ -58,10 +68,11 @@ def plan(price: np.ndarray, bat: Battery, binary: bool = True) -> tuple[np.ndarr
     n, p = len(price), bat.power_mw
     binary = binary and price.min() <= bat.burn_price
     # variables per hour: charge, discharge, energy above the lower limit, charging allowed
-    cost = np.concatenate([price + bat.wear_eur_mwh, -(price - bat.wear_eur_mwh),
-                           np.zeros(2 * n)])
+    cost = dt * np.concatenate([price + bat.wear_eur_mwh, -(price - bat.wear_eur_mwh),
+                                np.zeros(2 * n)])
     unit, before = eye(n), diags([1.0], [-1], shape=(n, n))
-    balance = hstack([-bat.eta_c * unit, unit / bat.eta_d, unit - before, 0 * unit]).tocsr()
+    balance = hstack([-dt * bat.eta_c * unit, dt * unit / bat.eta_d,
+                      unit - before, 0 * unit]).tocsr()
     charging = hstack([unit, 0 * unit, 0 * unit, -p * unit]).tocsr()
     discharging = hstack([0 * unit, unit, 0 * unit, p * unit]).tocsr()
     level = np.full(n, bat.usable_mwh)
@@ -78,14 +89,16 @@ def plan(price: np.ndarray, bat: Battery, binary: bool = True) -> tuple[np.ndarr
     return res.x[:n], res.x[n:2 * n]
 
 
-def settle(charge: np.ndarray, discharge: np.ndarray, price: np.ndarray, bat: Battery) -> float:
-    """Net revenue in EUR of hourly volumes at the realised price, after wear."""
+def settle(charge: np.ndarray, discharge: np.ndarray, price: np.ndarray, bat: Battery,
+           dt: float = 1.0) -> float:
+    """Net revenue in EUR of a schedule in MW at the realised price, after wear."""
     charge, discharge, price = (np.asarray(a, float) for a in (charge, discharge, price))
-    return float(np.sum(price * (discharge - charge))
-                 - bat.wear_eur_mwh * np.sum(charge + discharge))
+    return float(dt * (np.sum(price * (discharge - charge))
+                       - bat.wear_eur_mwh * np.sum(charge + discharge)))
 
 
-def state_of_charge(charge: np.ndarray, discharge: np.ndarray, bat: Battery) -> np.ndarray:
-    """Energy in storage after each hour, MWh, for a day that starts at the lower limit."""
+def state_of_charge(charge: np.ndarray, discharge: np.ndarray, bat: Battery,
+                    dt: float = 1.0) -> np.ndarray:
+    """Energy in storage after each step, MWh, for a day that starts at the lower limit."""
     moved = bat.eta_c * np.asarray(charge, float) - np.asarray(discharge, float) / bat.eta_d
-    return bat.energy_mwh * bat.soc_min_frac + np.cumsum(moved)
+    return bat.energy_mwh * bat.soc_min_frac + np.cumsum(dt * moved)

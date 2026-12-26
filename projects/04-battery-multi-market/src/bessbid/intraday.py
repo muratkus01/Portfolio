@@ -99,7 +99,18 @@ def _split(x: pd.Series) -> tuple[pd.Series, pd.Series]:
     return mean, x - mean
 
 
-def calibrated_pattern(deviation: pd.Series, until: pd.Timestamp) -> pd.Series:
+def _restarted(deviation: pd.Series, restart: pd.Timestamp | None) -> pd.Series:
+    """The pattern; from `restart` on, only days since then count, and it is 0 until there are
+    enough of them. Without that, days of an hourly auction would describe a quarter-hourly one."""
+    usual = pattern(deviation)
+    if restart is None:
+        return usual
+    late = deviation.index >= restart
+    return usual.where(~late, pattern(deviation.where(late)).fillna(0.0))
+
+
+def calibrated_pattern(deviation: pd.Series, until: pd.Timestamp,
+                       restart: pd.Timestamp | None = None) -> pd.Series:
     """The pattern, clipped and scaled by what it was worth before `until`.
 
     A mean over 28 days that holds one price spike promises far more than follows. So the
@@ -110,7 +121,7 @@ def calibrated_pattern(deviation: pd.Series, until: pd.Timestamp) -> pd.Series:
     past = deviation.index < until
     limit = float(np.abs(deviation[past].quantile([0.01, 0.99])).max())
     clipped = deviation.clip(-limit, limit)
-    usual = pattern(clipped)
+    usual = _restarted(clipped, restart)
     fit = past & usual.notna().to_numpy()
     out = 0.0
     for x, y in zip(_split(usual), _split(clipped)):
@@ -147,17 +158,18 @@ def fit_decay(surprise: pd.Series, until: pd.Timestamp) -> tuple[np.ndarray, flo
     return np.array(slopes), limit
 
 
-def market_frame(price: pd.Series, id_aep: pd.Series,
-                 until: pd.Timestamp) -> tuple[pd.DataFrame, np.ndarray]:
+def market_frame(price: pd.Series, id_aep: pd.Series, until: pd.Timestamp,
+                 restart: pd.Timestamp | None = None) -> tuple[pd.DataFrame, np.ndarray]:
     """`trade_year`'s frame, and the decay slopes fitted on quarter-hours before `until`.
 
-    price: hourly day-ahead price. id_aep: the index per quarter-hour. Both UTC, interval starts.
+    price: day-ahead price per hour or quarter-hour. id_aep: the index per quarter-hour. Both
+    UTC, interval starts. restart: when the auction's resolution changed, if `price` shows it.
     """
     f = pd.DataFrame({"id_aep": id_aep})
     f["price"] = price.reindex(f.index, method="ffill", limit=Q - 1)
     deviation = f["id_aep"] - f["price"]
-    f["raw"] = pattern(deviation)
-    f["usual"] = calibrated_pattern(deviation, until)
+    f["raw"] = _restarted(deviation, restart)
+    f["usual"] = calibrated_pattern(deviation, until, restart)
     slopes, limit = fit_decay(deviation - f["usual"], until)
     f["recent"] = last_deviation(deviation - f["usual"], limit).reindex(f.index)
     return f, slopes
@@ -169,7 +181,7 @@ def _one_day(day_ahead: np.ndarray, raw: np.ndarray, usual: np.ndarray, recent: 
     """One delivery day, hour by hour. Returns (trading result after spread and all wear in EUR,
     energy discharged in MWh, energy traded in MWh)."""
     n, level, charge, discharge = len(real), 0.0, [], []
-    held = np.repeat(position, Q)
+    held = position if len(position) == n else np.repeat(position, Q)
     step = n if kind == "realised index" else Q      # a perfect plan never needs changing
     for h in range(0, n, step):
         rest = n - h
@@ -202,8 +214,9 @@ def trade_year(positions: dict[pd.Timestamp, np.ndarray], frame: pd.DataFrame, k
                workers: int = 10) -> pd.DataFrame:
     """Every day of `positions`: trading result, energy discharged and energy traded.
 
-    positions: per delivery day, the auction's net sale per hour, MW. frame: quarter-hourly
-    `price` (day-ahead), `raw` and `usual` (patterns), `recent` (last deviation, read on full
+    positions: per delivery day, the auction's net sale in MW per hour or quarter-hour. frame:
+    quarter-hourly `price` (day-ahead), `raw` and `usual` (patterns), `recent` (last deviation,
+    read on full
     hours) and `id_aep`. The result holds the wear of everything the battery does, but not the
     auction's revenue.
     """

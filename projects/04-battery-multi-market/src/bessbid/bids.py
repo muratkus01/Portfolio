@@ -23,7 +23,7 @@ from itertools import repeat
 import numpy as np
 import pandas as pd
 
-from .battery import Battery, plan
+from .battery import Battery, plan, step_hours
 from .features import delivery_day
 from .scenarios import error_table, price_scenarios
 
@@ -33,9 +33,11 @@ BLOCKS = (1, 2, 4, 8, 16, 24)    # sizes of the exclusive group that are reporte
 def candidate_schedules(point: np.ndarray, scenarios: np.ndarray, bat: Battery) -> np.ndarray:
     """Distinct schedules (rows): the best one for the point forecast and for each scenario.
 
-    Each row holds the day's charge volumes, then its discharge volumes, in MW.
+    Each row holds the day's charge volumes, then its discharge volumes, in MW per hour or
+    quarter-hour, whichever the prices come in.
     """
-    rows = [np.concatenate(plan(p, bat)) for p in (point, *scenarios)]
+    dt = step_hours(len(point))
+    rows = [np.concatenate(plan(p, bat, dt=dt)) for p in (point, *scenarios)]
     return np.unique(np.round(rows, 6), axis=0)
 
 
@@ -44,7 +46,7 @@ def values(schedules: np.ndarray, prices: np.ndarray, bat: Battery) -> np.ndarra
     n = schedules.shape[1] // 2
     charge, discharge = schedules[:, :n], schedules[:, n:]
     wear = bat.wear_eur_mwh * (charge + discharge).sum(axis=1)
-    return np.atleast_2d(prices) @ (discharge - charge).T - wear
+    return step_hours(n) * (np.atleast_2d(prices) @ (discharge - charge).T - wear)
 
 
 def choose(value: np.ndarray, size: int) -> list[int]:
@@ -71,8 +73,12 @@ def offer(point: pd.Series, errors: pd.DataFrame, bat: Battery,
     point: the day's price forecast. errors: `error_table`'s frame; only the days before the
     delivery day are read.
     """
-    scenarios = price_scenarios(point, errors)
-    schedules = candidate_schedules(point.to_numpy(), scenarios, bat)
+    return best_group(point.to_numpy(), price_scenarios(point, errors), bat, size)
+
+
+def best_group(point: np.ndarray, scenarios: np.ndarray, bat: Battery, size: int) -> np.ndarray:
+    """Up to `size` schedules (rows), best first, for one forecast and its scenarios (rows)."""
+    schedules = candidate_schedules(point, scenarios, bat)
     return schedules[choose(values(schedules, scenarios, bat), size)]
 
 
@@ -80,11 +86,12 @@ def recent_plans(index: pd.DatetimeIndex, past_prices: pd.DataFrame, bat: Batter
                  size: int = max(BLOCKS)) -> np.ndarray:
     """A control without any forecast: the best schedules of the last `size` days, latest first.
 
-    past_prices: `error_table` of a zero forecast, i.e. realised prices by day and local hour.
+    past_prices: `error_table` of a zero forecast, i.e. realised prices by day and local slot.
     """
     zero = pd.Series(0.0, index=index)
     prices = price_scenarios(zero, past_prices, window=size)[::-1]
-    return np.array([np.concatenate(plan(p, bat)) for p in prices])
+    dt = step_hours(len(index))
+    return np.array([np.concatenate(plan(p, bat, dt=dt)) for p in prices])
 
 
 def executed(schedules: np.ndarray, real: np.ndarray, bat: Battery) -> list[float]:
@@ -96,7 +103,7 @@ def executed(schedules: np.ndarray, real: np.ndarray, bat: Battery) -> list[floa
 
 
 def executed_schedule(schedules: np.ndarray, real: np.ndarray, bat: Battery) -> np.ndarray:
-    """The schedule the auction executes, as net sale per hour in MW; zeros if it takes none."""
+    """The schedule the auction executes, as net sale per step in MW; zeros if it takes none."""
     n = len(real)
     if not len(schedules):
         return np.zeros(n)
@@ -131,34 +138,46 @@ def daily_bid_value(forecast: pd.Series, price: pd.Series, first_day: pd.Timesta
     return pd.DataFrame(rows, index=[d for d, _ in days], columns=list(BLOCKS))
 
 
-def _positions(point: pd.Series, real: np.ndarray, errors: pd.DataFrame, bat: Battery,
-               sizes: tuple[int, ...]) -> list[np.ndarray]:
-    group = offer(point, errors, bat, max(sizes))
+def _positions(point: pd.Series, real: np.ndarray, known: pd.DataFrame | np.ndarray,
+               bat: Battery, sizes: tuple[int, ...], control: bool) -> list[np.ndarray]:
+    if control:
+        group = recent_plans(point.index, known, bat, max(sizes))
+    elif isinstance(known, np.ndarray):
+        group = best_group(point.to_numpy(), known, bat, max(sizes))
+    else:
+        group = offer(point, known, bat, max(sizes))
     return [executed_schedule(group[:k], real, bat) for k in sizes]
 
 
 def auction_positions(forecast: pd.Series, price: pd.Series, first_day: pd.Timestamp,
-                      bat: Battery, sizes: tuple[int, ...],
+                      bat: Battery, sizes: tuple[int, ...], control: bool = False,
+                      scenarios: dict[pd.Timestamp, np.ndarray] | None = None,
                       workers: int = 10) -> dict[int, dict[pd.Timestamp, np.ndarray]]:
-    """What the auction leaves the battery with: net sale per hour in MW, by group size and day.
+    """What the auction leaves the battery with: net sale in MW, by group size and day.
 
+    One value per hour, or per quarter-hour if forecast and price are quarter-hourly.
     Size 0 stands for fixed volumes, the plan on the forecast itself, always executed.
+    control: as in `daily_bid_value`; size 0 is then not allowed. scenarios: each day's price
+    paths (rows); without them they are the forecast plus its past errors.
     """
-    errors = error_table(forecast, price)
+    if control and 0 in sizes:
+        raise ValueError("the control without a forecast has no fixed volumes")
+    errors = error_table(0.0 * forecast if control else forecast, price)
     days = [(d, g) for d, g in forecast.groupby(delivery_day(forecast.index)) if d >= first_day]
     points = [g for _, g in days]
     reals = [price.reindex(g.index).to_numpy(float) for g in points]
-    known = [errors.loc[: d - pd.Timedelta(days=1)] for d, _ in days]
+    known = [errors.loc[: d - pd.Timedelta(days=1)] if scenarios is None else scenarios[d]
+             for d, _ in days]
     groups = tuple(k for k in sizes if k)
     out: dict[int, dict[pd.Timestamp, np.ndarray]] = {k: {} for k in sizes}
     if 0 in sizes:
         for d, g in days:
-            charge, discharge = plan(g.to_numpy(float), bat)
+            charge, discharge = plan(g.to_numpy(float), bat, dt=step_hours(len(g)))
             out[0][d] = discharge - charge
     if groups:
         with ProcessPoolExecutor(workers) as pool:
             for (d, _), row in zip(days, pool.map(_positions, points, reals, known, repeat(bat),
-                                                  repeat(groups), chunksize=4)):
+                                                  repeat(groups), repeat(control), chunksize=4)):
                 for k, position in zip(groups, row):
                     out[k][d] = position
     return out

@@ -1,0 +1,37 @@
+blocks,shape,reference,difference_eur,ci_low_eur,ci_high_eur,days_better,days_worse
+1,hourly schedules,no forecast: best schedules of the last days,-469.9868880363628,-10223.605265846034,9498.409460869132,40,49
+1,none,no forecast: best schedules of the last days,-367.44858456134665,-10055.980716688735,10056.72755186159,40,47
+1,intraday index's pattern,no forecast: best schedules of the last days,8498.839901793654,432.3660577295204,17267.01625575269,51,40
+1,auction's own last days,no forecast: best schedules of the last days,11160.23967387866,3666.6094052957824,19303.220907436993,48,39
+1,realised shape,no forecast: best schedules of the last days,31525.909753301155,22950.186563516516,40858.691670401735,79,10
+1,slope of the hourly prices,no forecast: best schedules of the last days,17907.813061423654,9928.128458203355,26634.90825177687,61,27
+2,hourly schedules,no forecast: best schedules of the last days,-8164.86109845512,-16977.348610297842,-935.0319432896794,36,54
+2,none,no forecast: best schedules of the last days,-2981.501293970099,-8447.468860575225,2428.1870572412145,37,50
+2,intraday index's pattern,no forecast: best schedules of the last days,-1188.3452398351,-6528.211172059559,3875.9440211746028,42,49
+2,auction's own last days,no forecast: best schedules of the last days,1128.2516131499044,-2720.945780971811,5100.500498527464,42,45
+2,realised shape,no forecast: best schedules of the last days,20231.6812008474,14795.109343066117,25737.90635954999,76,15
+2,slope of the hourly prices,no forecast: best schedules of the last days,7944.716526467401,4591.573484492113,11288.924030811595,54,36
+4,hourly schedules,no forecast: best schedules of the last days,-9768.087515009165,-20608.92599563651,-1001.2312290467482,39,52
+4,none,no forecast: best schedules of the last days,-4403.707225471644,-8121.334777987675,-459.9344183999118,36,52
+4,intraday index's pattern,no forecast: best schedules of the last days,-1648.6003055991428,-5479.947019646659,2396.511167993223,35,56
+4,auction's own last days,no forecast: best schedules of the last days,-706.2119152816422,-4029.514503522286,2905.9266392919944,33,55
+4,realised shape,no forecast: best schedules of the last days,17113.159303898356,11621.393736419623,23333.577704361072,78,13
+4,slope of the hourly prices,no forecast: best schedules of the last days,4007.176942005856,832.5161332853236,7650.765744338177,49,41
+8,hourly schedules,no forecast: best schedules of the last days,-14881.185137723902,-24319.694190648668,-7256.1468182688795,28,63
+8,none,no forecast: best schedules of the last days,-7342.571454838881,-10464.481844106822,-4240.379646148861,25,65
+8,intraday index's pattern,no forecast: best schedules of the last days,-6046.746290306377,-8978.634337679443,-3148.3642157195486,22,69
+8,auction's own last days,no forecast: best schedules of the last days,-6546.317407268882,-9902.305317128816,-3603.429934085428,22,68
+8,realised shape,no forecast: best schedules of the last days,10856.64962933362,7813.282673761093,14102.028172370961,76,15
+8,slope of the hourly prices,no forecast: best schedules of the last days,-990.7620657713803,-4159.877547084889,1918.206495989249,38,52
+16,hourly schedules,no forecast: best schedules of the last days,-14139.62707533116,-23828.723032923142,-6261.257822166611,25,66
+16,none,no forecast: best schedules of the last days,-5348.9348664186355,-8065.762974934509,-2905.6738048795487,28,63
+16,intraday index's pattern,no forecast: best schedules of the last days,-4669.384273098637,-7147.412831901335,-2156.8358792931244,24,67
+16,auction's own last days,no forecast: best schedules of the last days,-5622.678877333642,-9147.587159305782,-2672.3123343752945,24,67
+16,realised shape,no forecast: best schedules of the last days,10434.642623996364,7604.332208513583,13444.019116616331,77,14
+16,slope of the hourly prices,no forecast: best schedules of the last days,-1509.8648779361386,-4181.893846650626,864.691964465258,38,53
+24,hourly schedules,no forecast: best schedules of the last days,-14487.519986077472,-24098.577786808833,-6867.4175784798645,25,66
+24,none,no forecast: best schedules of the last days,-5337.09383481245,-8284.315103083009,-2780.1345497053553,30,61
+24,intraday index's pattern,no forecast: best schedules of the last days,-4794.856239689955,-7296.950889282138,-2295.558941040906,25,66
+24,auction's own last days,no forecast: best schedules of the last days,-5121.003437569956,-8407.836599619386,-2172.396797543675,28,63
+24,realised shape,no forecast: best schedules of the last days,10607.69362035005,7848.391981527911,13644.278781937775,80,11
+24,slope of the hourly prices,no forecast: best schedules of the last days,-1415.9731184424538,-4174.648995302566,1166.1486058371136,35,56
