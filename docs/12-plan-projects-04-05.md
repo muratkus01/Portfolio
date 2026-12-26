@@ -33,7 +33,7 @@ measure scenarios against them.
 | 1 | Hourly day-ahead price forecast known at 12:00 on the day before, with weather forecasts; quantiles; battery schedule with fixed volumes | cached prices, Open-Meteo | ladder on validation year 2025 is committed, with paired differences and intervals |
 | 2 | Bids that depend on the price: several day schedules offered as one exclusive group, of which the auction executes at most one; quantiles recalibrated on past errors. **Built 2026-12-26.** Changed from hourly bid curves, because a schedule executed as a whole can always be delivered and needs no imbalance price | WP1 | groups of 1 to 24 schedules compared with fixed volumes and with a control without a forecast on 2025 |
 | 3 | Intraday correction: re-plan after the auction at the ID AEP index with a half-spread sweep; plan on the mean against plan on scenarios. **Intraday trading built 2026-12-26 on ID AEP; scenarios after the auction are open** | WP2, ID AEP from netztransparenz.de | value of the second market and of scenarios reported separately |
-| 4 | aFRR capacity next to energy, reusing Project 02's `reserve.py`; the capacity auction closes before the day-ahead auction, so it is decided first | WP3 | revenue by market in one table |
+| 4 | aFRR capacity next to energy, reusing Project 02's `reserve.py`; the capacity auction closes before the day-ahead auction, so it is decided first. **Built 2026-12-26**, on Project 02's data loader and its reading of the prequalification conditions | WP3 | revenue by market in one table |
 | 5 | Ageing: sweep of wear cost and cycles per day; solve time by horizon and solver | WP3 | one sensitivity table |
 | 6 | Test year 2026, evaluated once with every setting frozen beforehand | WP2 to WP5 | frozen settings are committed before the run |
 
@@ -45,7 +45,9 @@ reported per day with a weekly block bootstrap.
 
 **What WP3 found.** The intraday gain of 2025 came from the shape within the hour, and none of it came after 1 October 2025, when the auction began to trade quarter-hours. That change is the likely cause; one quarter is too short to prove it. The schedules were therefore moved to quarter-hours the same day, which 2026 needs as well, because every day of it has such an auction. On October to December 2025 that added more than intraday trading, and intraday trading on top showed no reliable gain. aFRR (WP4) starts from quarter-hourly schedules.
 
-**Test year data.** ID AEP, reBAP and weather forecasts for January to November 2026 were downloaded on 2026-12-26 into folders of their own, which no study reads. Day-ahead prices for 2026 are still missing for this project.
+**What WP4 found.** Capacity sold before the day-ahead auction nearly doubles the revenue of 2025, if one hour of energy per MW is enough. With four hours, the rule for a battery without storage management, the gain is a sixth of that. The energy stored at midnight and the bid price were chosen on 2024. The rule itself still has to be checked against the current prequalification conditions.
+
+**Test year data.** The yearly file with the aFRR results of 2026 is published on 2 January 2027; the loader refuses 2026 until its rules have been checked for that year. ID AEP, reBAP and weather forecasts for January to November 2026 were downloaded on 2026-12-26 into folders of their own, which no study reads. Day-ahead prices for 2026 are still missing for this project.
 
 **Stop rule.** If WP3 finds no reliable gain from scenarios over the mean, that is the result,
 and WP4 uses the simpler planner.

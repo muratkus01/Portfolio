@@ -42,6 +42,26 @@ class Battery:
         return -self.wear_eur_mwh * (1 + e) / (1 - e)
 
 
+@dataclass(frozen=True)
+class Limits:
+    """What a day's schedule must stay within, one value per step where an array.
+
+    charge_max, discharge_max: MW. level_min, level_max: energy above the battery's lower limit
+    at the end of the step, MWh. start: that energy at the start and at the end of the day.
+    """
+    charge_max: np.ndarray
+    discharge_max: np.ndarray
+    level_min: np.ndarray
+    level_max: np.ndarray
+    start: float = 0.0
+
+    @property
+    def idle(self) -> bool:
+        """Whether a battery that trades nothing all day stays within the limits."""
+        return bool((self.level_min <= self.start + 1e-9).all()
+                    and (self.level_max >= self.start - 1e-9).all())
+
+
 def step_hours(steps_per_day: int) -> float:
     """Length in hours of one step of a delivery day: 23 to 25 hours or 92 to 100 quarters."""
     if 23 <= steps_per_day <= 25:
@@ -51,8 +71,8 @@ def step_hours(steps_per_day: int) -> float:
     raise ValueError(f"{steps_per_day} steps are neither a day of hours nor of quarter-hours")
 
 
-def plan(price: np.ndarray, bat: Battery, binary: bool = True,
-         dt: float = 1.0) -> tuple[np.ndarray, np.ndarray]:
+def plan(price: np.ndarray, bat: Battery, binary: bool = True, dt: float = 1.0,
+         limits: Limits | None = None) -> tuple[np.ndarray, np.ndarray]:
     """Charge and discharge power (MW, constant over each step) that maximises net revenue.
 
     price: EUR/MWh per step of the horizon, the planner's forecast. dt: hours per step.
@@ -61,7 +81,8 @@ def plan(price: np.ndarray, bat: Battery, binary: bool = True,
         value is an upper bound and not a schedule.
     The binaries are left out where every price lies above `burn_price`: both at once never
     pays there, so the relaxation's optimum is already a schedule.
-    The battery starts empty (at its lower limit) and ends empty.
+    limits: what else the schedule must stay within, e.g. what sold reserve leaves free.
+    Without them the battery starts empty (at its lower limit) and ends empty.
     Raises RuntimeError if the solver does not prove optimality.
     """
     price = np.asarray(price, float)
@@ -75,13 +96,19 @@ def plan(price: np.ndarray, bat: Battery, binary: bool = True,
                       unit - before, 0 * unit]).tocsr()
     charging = hstack([unit, 0 * unit, 0 * unit, -p * unit]).tocsr()
     discharging = hstack([0 * unit, unit, 0 * unit, p * unit]).tocsr()
-    level = np.full(n, bat.usable_mwh)
+    level, lowest = np.full(n, bat.usable_mwh), np.zeros(4 * n)
+    power, begin = np.full(2 * n, p), np.zeros(n)
     level[-1] = 0.0                                      # empty at the end
+    if limits is not None:
+        power = np.concatenate([limits.charge_max, limits.discharge_max])
+        level, begin[0] = np.array(limits.level_max, float), limits.start
+        lowest[2 * n:3 * n] = limits.level_min
+        level[-1] = lowest[3 * n - 1] = limits.start
     res = milp(cost,
-               constraints=[LinearConstraint(balance, 0.0, 0.0),
+               constraints=[LinearConstraint(balance, begin, begin),
                             LinearConstraint(charging, -np.inf, 0.0),
                             LinearConstraint(discharging, -np.inf, p)],
-               bounds=Bounds(0.0, np.concatenate([np.full(2 * n, p), level, np.ones(n)])),
+               bounds=Bounds(lowest, np.concatenate([power, level, np.ones(n)])),
                integrality=np.repeat([0, 0, 0, int(binary)], n),
                options={"mip_rel_gap": 1e-9})
     if res.status != 0:

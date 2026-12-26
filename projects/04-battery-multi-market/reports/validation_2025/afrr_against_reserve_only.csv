@@ -1,0 +1,4 @@
+schedules,reference,difference_eur,ci_low_eur,ci_high_eur,days_better,days_worse
+fixed volumes,"aFRR only, no energy traded",277458.5586951697,241559.00647758128,313749.7759376668,331,34
+4 schedules,"aFRR only, no energy traded",285727.6025318875,250915.4291358566,321640.133643767,335,30
+24 schedules,"aFRR only, no energy traded",292448.7508654825,257642.89513633546,327986.74050402857,338,27

@@ -1,9 +1,10 @@
 # Project 04 · Grid Battery: from Price Forecast to Euro
 
-> **Status: day-ahead forecast, group bids and intraday trading are built (work packages 1 to 3 of 6).** Schedules can be bid in quarter-hours, as the auction has traded them since October 2025. Still open: planning on scenarios after the auction. All results are for the validation year 2025. The test year 2026 is downloaded into separate folders and has not been evaluated. The plan is in [docs/12](../../docs/12-plan-projects-04-05.md).
+> **Status: day-ahead forecast, group bids, intraday trading and aFRR capacity are built (work packages 1 to 4 of 6).** Schedules can be bid in quarter-hours, as the auction has traded them since October 2025. Still open: planning on scenarios after the auction. All results are for the validation year 2025. The test year 2026 is downloaded into separate folders and has not been evaluated. The plan is in [docs/12](../../docs/12-plan-projects-04-05.md).
 
-**In short.** A 10 MW / 20 MWh battery bids into the day-ahead auction at 12:00 on the day before, using only what is known by then, and may trade intraday afterwards. All shares are of the day-ahead revenue that perfect price knowledge would have earned in 2025.
+**In short.** A 10 MW / 20 MWh battery bids into the day-ahead auction at 12:00 on the day before, using only what is known by then. It may sell reserve capacity before that and trade intraday afterwards. All shares are of the day-ahead revenue that perfect price knowledge would have earned in 2025.
 
+- **Selling aFRR capacity first nearly doubles the revenue:** 1,385,290 EUR instead of 767,619 EUR in 2025, a gain of 617,671 EUR (95 % interval 494,710 to 748,323 EUR). That needs a storage management that recharges the battery during a call. Without one the gain is 97,119 EUR (58,682 to 139,150 EUR). Calls themselves are not modelled.
 - **How the battery bids matters more than which forecast it uses.** With fixed volumes on the best forecast it earns 93.6 %. Offering four alternative schedules, of which the auction executes at most one, raises that to 96.2 %, and 24 schedules raise it to 98.0 %.
 - **A better forecast is worth less once the bids react to the price.** With fixed volumes, weather forecasts and averaging two models add 19,909 EUR over the plain linear regression. With 24 schedules they add 2,928 EUR (95 % interval 447 to 5,728 EUR).
 - **With many schedules the forecast is hardly needed at all.** Offering the best schedules of the last 24 days, without any forecast, earns 98.0 %. The forecast's lead over that is 571 EUR, and the interval includes zero (-2,944 to 4,152 EUR). With four schedules the lead is 18,757 EUR (12,959 to 25,098 EUR).
@@ -183,7 +184,82 @@ For the slope method: the gain over hourly schedules ([`quarters_against_hours.c
 
 The pattern starts over on 1 October and needs 28 days, so it is empty for most of October. Whether intraday trading pays now depends on what a trader sees while trading, which an index cannot show.
 
-## 5. How uncertain the forecast is
+## 5. Before the auction: aFRR capacity
+
+Automatic frequency restoration reserve (aFRR) is power a battery keeps ready for the grid operators. It is sold in 12 products a day: six blocks of four hours, each for positive reserve (deliver more) and negative reserve (take more). Bids close at 09:00 on the day before and awards are known at 09:30, before the day-ahead auction at 12:00. The model keeps that order. It offers whole MW, learns what was awarded, and then bids day-ahead schedules that leave the sold reserve available at every moment.
+
+Validation year 2025, 24 schedules, hourly until September and quarter-hourly from October ([`afrr_revenue.csv`](reports/validation_2025/afrr_revenue.csv)):
+
+| Markets | aFRR capacity EUR | Day-ahead after wear EUR | Net revenue EUR | Mean MW up | Mean MW down |
+|---|---:|---:|---:|---:|---:|
+| Day-ahead only | 0 | 767,619 | 767,619 | 0.00 | 0.00 |
+| aFRR and day-ahead | 1,057,347 | 327,943 | 1,385,290 | 3.12 | 1.85 |
+| aFRR only, no energy traded | 1,092,841 | 0 | 1,092,841 | 3.27 | 2.95 |
+| No power kept for recharging | 1,454,108 | 170,416 | 1,624,524 | 4.89 | 5.44 |
+| Four hours of energy, no recharging | 281,020 | 583,718 | 864,738 | 0.63 | 0.61 |
+| All prices known | 3,238,140 | 170,241 | 3,408,380 | 5.57 | 3.40 |
+
+- **aFRR and day-ahead** is the main result. Each MW is sold once, and one hour of energy is kept per MW of reserve.
+- **aFRR only** leaves the battery half full all year. That alone earns more than the day-ahead market. Trading on top adds 292,449 EUR (95 % interval 257,643 to 327,987 EUR, [`afrr_against_reserve_only.csv`](reports/validation_2025/afrr_against_reserve_only.csv)).
+- The two rows below it use other rules for the energy and power behind the reserve (see below).
+- **All prices known** bids exactly the marginal price of every product. Nobody can do that; it is an upper reference for these rules.
+
+Gain over the day-ahead market alone, by the number of schedules ([`afrr_against_day_ahead_only.csv`](reports/validation_2025/afrr_against_day_ahead_only.csv)):
+
+| Schedules | Day-ahead only EUR | With aFRR EUR | Gain EUR | 95 % interval |
+|---|---:|---:|---:|---|
+| Fixed volumes | 736,652 | 1,370,300 | 633,648 | 510,597 to 764,188 |
+| 4 schedules | 753,859 | 1,378,569 | 624,710 | 501,878 to 753,972 |
+| 24 schedules | 767,619 | 1,385,290 | 617,671 | 494,710 to 748,323 |
+
+With aFRR the way of bidding day-ahead matters less: 24 schedules earn 14,990 EUR more than fixed volumes, against 30,967 EUR without aFRR.
+
+**One rule decides how large the gain is.** The prequalification conditions, as read for Project 02, ask for one hour of energy per MW if a storage management buys back what a call takes, and for four hours without one:
+
+| Rule | Energy and power behind each MW | Gain EUR | 95 % interval |
+|---|---|---:|---|
+| aFRR and day-ahead | 1 hour, every MW sold once | 617,671 | 494,710 to 748,323 |
+| No power kept for recharging | 1 hour, each direction on its own | 856,905 | 681,379 to 1,038,971 |
+| Four hours of energy, no recharging | 4 hours, each direction on its own | 97,119 | 58,682 to 139,150 |
+
+This battery may charge from the grid, so one hour is the main case. Buying back at full rate needs power as well. I found no figure for that, so the main case takes the careful reading: a MW serves one direction or the energy market, never two at once. Without a working storage management the gain falls to 97,119 EUR.
+
+**Where the money comes from** ([`afrr_products.csv`](reports/validation_2025/afrr_products.csv)):
+
+| Block, Berlin time | Up: mean MW awarded | Up: EUR/MW/h | Up: share of revenue | Down: mean MW awarded | Down: EUR/MW/h | Down: share of revenue |
+|---|---:|---:|---:|---:|---:|---:|
+| 00 to 04 h | 3.82 | 4.38 | 2.3 % | 2.25 | 8.22 | 2.6 % |
+| 04 to 08 h | 3.65 | 11.33 | 5.7 % | 0.41 | 12.72 | 0.7 % |
+| 08 to 12 h | 2.01 | 27.71 | 7.7 % | 3.19 | 31.90 | 14.1 % |
+| 12 to 16 h | 1.74 | 15.01 | 3.6 % | 4.16 | 61.71 | 35.4 % |
+| 16 to 20 h | 3.07 | 29.83 | 12.6 % | 0.81 | 31.24 | 3.5 % |
+| 20 to 24 h | 4.41 | 19.14 | 11.7 % | 0.27 | 3.83 | 0.1 % |
+
+Negative reserve from 12 to 16 h alone brings 35.4 % of the capacity revenue. By quarter of 2025 ([`afrr_by_quarter.csv`](reports/validation_2025/afrr_by_quarter.csv)):
+
+| Quarter | Day-ahead only EUR | With aFRR EUR | Of which capacity EUR |
+|---:|---:|---:|---:|
+| 1 | 164,063 | 198,186 | 128,727 |
+| 2 | 249,370 | 505,580 | 397,128 |
+| 3 | 219,490 | 437,920 | 348,051 |
+| 4 | 134,697 | 243,604 | 183,442 |
+
+**What was chosen on 2024.** Two settings were picked on the year before and then kept:
+
+- *The bid price.* Bids are paid as bid. Bidding the previous day's average, Project 02's rule, earned more than the bid that would have been best over the last 7, 14 or 28 days. Mean payment per MW offered in every product, February to December ([`afrr_bid_rules.csv`](reports/validation_2025/afrr_bid_rules.csv)):
+
+| Bid | 2024 up EUR/MW/h | 2024 down EUR/MW/h | 2025 up EUR/MW/h | 2025 down EUR/MW/h |
+|---|---:|---:|---:|---:|
+| Previous day's average | 8.02 | 6.78 | 8.95 | 10.76 |
+| Best of the last 7 days | 6.54 | 6.12 | 7.85 | 7.94 |
+| Best of the last 14 days | 7.00 | 6.46 | 8.41 | 7.80 |
+| Best of the last 28 days | 7.26 | 6.48 | 7.93 | 8.86 |
+
+- *The energy stored at midnight.* Sections 1 to 4 start and end each day empty. An empty battery cannot hold positive reserve at midnight. With aFRR, half full earned 1,002,644 EUR in February to December 2024 and empty 983,151 EUR. Without aFRR, empty was better (659,658 against 623,668 EUR), so the comparison leaves the day-ahead battery empty at midnight ([`afrr_settings_2024.csv`](reports/validation_2025/afrr_settings_2024.csv)).
+
+**How much is offered.** Part of the weather forecast used at 12:00 is published after 09:00. The offer therefore uses only the day-ahead prices of the last 28 days, as 28 scenarios, and weighs the capacity payment against what the best schedules would lose. The 28 days were set, not tuned.
+
+## 6. How uncertain the forecast is
 
 Share of 2025's hours at or below the quantile; a calibrated forecast shows 10, 50 and 90 % ([`quantiles.csv`](reports/validation_2025/quantiles.csv)):
 
@@ -196,36 +272,42 @@ Share of 2025's hours at or below the quantile; a calibrated forecast shows 10, 
 
 Recalibration shifts each quantile, per hour of the day, by what would have made it right over the last 90 days. The upper quantiles are now close to their target. The lower and middle ones still lie a little too high.
 
-## 6. Method
+## 7. Method
 
 - **Forecast.** Prices of D-1 and D-7, the TSO load forecast and the calendar come from Project 02. Wind, radiation and temperature forecasts for D come from Open-Meteo's archive of past model runs through Project 03's loader. Each hour reads the newest run that was already published at 12:00 on D-1, with six hours allowed for publication.
 - **Training.** The models are refitted each month on all earlier delivery days since February 2024, when the weather archive begins. The LightGBM settings are Project 02's and were not tuned.
 - **Battery.** 95 % efficiency each way, state of charge between 5 and 95 %, 3 EUR wear per MWh charged and discharged. A mixed-integer programme plans hourly volumes per day. The battery starts and ends each day empty.
+- **aFRR.** Capacity results of regelleistung.net, German average and marginal prices. A bid up to the marginal price counts as accepted. The offer is planned as if every bid were accepted; a refused bid only frees the battery. Calls are left out.
 - **Intraday.** Trades for an hour are decided one hour before it starts. The day's auction prices are known by then, and so is the index of every quarter-hour that has ended. The pattern uses days up to D-2. Clipping limits and scaling factors are fitted on 2024 and stay fixed.
 - **Settlement.** Every executed schedule is paid at the realised hourly price. Since 1 October 2025 the auction trades quarter-hours. Hourly schedules are then paid the mean of the four, which is what a constant hourly volume earns; quarter-hourly schedules are paid each quarter-hour's price.
 
-## 7. Checks
+## 8. Checks
 
 - Tests corrupt everything published after the gate and require the features, the calibration and the offered schedules to stay the same. Two of them also show that the check can fail.
 - The quarter-hour forecast gets the same test: prices from the delivery day on and the index from the day before on are corrupted, and forecast and scenarios have to stay the same.
 - The same is done for intraday trading: the index is corrupted from the moment of a decision on, and every plan made up to then has to stay the same.
+- aFRR offers get the same test: prices from the delivery day on are corrupted, and the offers have to stay the same. A separate test checks from the physics that every schedule can deliver the sold reserve for an hour from any moment.
+- Without aFRR, the study of section 5 earns to the euro what sections 2 and 4 found for the same days.
 - Every offered schedule can be delivered in full, and the battery always delivers its position after intraday trades, so nothing is left for imbalance settlement.
 - The plan is compared with a hand calculation and with every schedule on a grid. No bid may earn more than perfect knowledge.
 - Every table in this README is compared with the committed ones. The bid tables follow from one table of daily revenues ([`bids_daily_net_revenue_eur.csv`](reports/validation_2025/bids_daily_net_revenue_eur.csv)).
 
-## 8. Limits
+## 9. Limits
 
 - **2025 is the validation year.** The choice between forecasts was made on it, so its figures are not a final result. The calibrated pattern was added after the raw one had lost money on 2025. Its numbers were fitted on 2024 only, but the idea was not blind.
 - **The quarter-hour results rest on 92 days**, all in autumn and winter.
 - **Intraday prices are an index.** ID AEP is an average over trades. The model assumes that the battery's full power can be traded at it, plus or minus the half-spread, without moving the price. No open order book data was found to test this.
 - **The number of schedules is a parameter.** The brochure gives no maximum for a group, and I have not found the exchange's current limit, nor its block rules for quarter-hours. The gain with fixed volumes does not depend on them. The table shows the result for small groups for that reason.
 - **The auction may reject a block that is in the money**, because one price must clear every order. This is not modelled and makes the bids look better than they would be. Fixed volumes do not carry that risk.
+- **aFRR is capacity only.** No call for balancing energy is modelled, so neither its revenue nor its wear and losses are in the figures. A call also moves the state of charge, which the storage management would have to correct at intraday prices.
+- **The rule behind the aFRR result was not checked again for this project.** It is Project 02's reading of the prequalification conditions; the document could not be opened while this was built. A real battery also has to pass prequalification.
+- **aFRR prices are taken as they were.** The 10 MW are assumed not to move them. As more batteries enter this market, prices may fall, and 2025 cannot show by how much.
 - **Intraday trading wears the battery more:** 2.15 full cycles per day instead of 1.67. The 3 EUR/MWh wear cost is Project 02's assumption; a sweep follows in work package 5.
-- The battery is a price taker and always available. Volumes are not rounded to the exchange's 0.1 MW step. aFRR follows in work package 4.
+- The battery is a price taker and always available. Volumes are not rounded to the exchange's 0.1 MW step.
 - Emptying the battery every midnight costs little: a yearly plan without that rule earns at most 771,114 EUR under perfect knowledge ([`run.json`](reports/validation_2025/run.json)).
 - Network charges, taxes and the marketing fee are not included.
 
-## 9. Run it
+## 10. Run it
 
 ```bash
 pip install -e "projects/02-utility-hybrid-plant-dispatch" -e "projects/03-probabilistic-forecast-to-bid"
@@ -234,8 +316,9 @@ python -m bessbid.cli ladder       # section 1; downloads prices and weather on 
 python -m bessbid.cli bids         # section 2; a few minutes
 python -m bessbid.cli intraday     # section 3; a few minutes, needs ID AEP (see below)
 python -m bessbid.cli quarters     # section 4; about two minutes, needs ID AEP too
-python -m bessbid.cli quantiles    # section 5
+python -m bessbid.cli afrr         # section 5; about ten minutes, needs ID AEP too
+python -m bessbid.cli quantiles    # section 6
 pytest projects/04-battery-multi-market/tests -q
 ```
 
-Data: Energy-Charts (Fraunhofer ISE) and Open-Meteo, both CC BY 4.0. ID AEP comes from netztransparenz.de. No open licence was found for it, so it is not in the repository; [its `SOURCE.md`](data/raw/netztransparenz/SOURCE.md) says where to download it.
+Data: Energy-Charts (Fraunhofer ISE) and Open-Meteo, both CC BY 4.0. aFRR results come from regelleistung.net and are downloaded on the first run; they are not in the repository. ID AEP comes from netztransparenz.de. No open licence was found for it, so it is not in the repository; [its `SOURCE.md`](data/raw/netztransparenz/SOURCE.md) says where to download it.

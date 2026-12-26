@@ -5,6 +5,7 @@
     python -m bessbid.cli bids        price-dependent bids (work package 2)
     python -m bessbid.cli intraday    trading after the auction (work package 3)
     python -m bessbid.cli quarters    both again in quarter-hours, October to December
+    python -m bessbid.cli afrr        aFRR capacity before the day-ahead auction (work package 4)
 """
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ from f2b.data import read_netztransparenz
 from f2b.weather import fetch_previous_runs
 from hybrid.price_forecast import LGBM_PARAMS, LGBM_ROUNDS, load_inputs
 
-from . import bids, evaluate, features, forecast, intraday, quarters, scenarios
+from . import bids, evaluate, features, forecast, intraday, quarters, reserve, scenarios
 from .battery import Battery, plan, settle, step_hours
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -38,6 +39,14 @@ NO_AUCTION = "no auction"
 AUCTION_ONLY = "no intraday trading"
 HOURLY = "hourly schedules"
 SLOPE = "slope of the hourly prices"
+DAY_AHEAD_ONLY = "day-ahead only"
+WITH_RESERVE = "aFRR and day-ahead"
+RESERVE_ONLY = "aFRR only, no energy traded"
+PERFECT = "all prices known"
+RESERVE_RULES = {
+    WITH_RESERVE: reserve.Rules(),
+    "no power kept for recharging": reserve.Rules(recharge_power=False),
+    "four hours of energy, no recharging": reserve.Rules(hours=4.0, recharge_power=False)}
 QUARTER_HOUR_AUCTION = pd.Timestamp(2025, 10, 1)
 HALF_SPREADS = (0.0, 1.5, 3.0, 5.0, 10.0, 15.0)
 BID_FORECASTS = ("last week", "linear", "linear with weather", forecast.MEAN_RUNG)
@@ -199,11 +208,22 @@ def intraday_study(out: Path) -> None:
     d.round(4).to_csv(out / "intraday_daily_net_revenue_eur.csv", index_label="delivery_day")
 
 
+def quarter_prices(hourly: pd.Series) -> pd.Series:
+    """The auction's prices per quarter-hour to the validation year's end; until it traded
+    quarter-hours, each hour's price four times."""
+    import datakit
+
+    raw = datakit.day_ahead_price(f"{VALIDATION_YEAR}-01-01",
+                                  f"{VALIDATION_YEAR + 1}-01-01")["price_eur_per_mwh"]
+    past = quarters.to_quarters(hourly[hourly.index < raw.index[0]])
+    grid = quarters.to_quarters(hourly[hourly.index >= raw.index[0]]).index
+    price = pd.concat([past, raw.reindex(grid, method="ffill", limit=3)])
+    return price[features.delivery_day(price.index).year <= VALIDATION_YEAR]
+
+
 def quarter_study(out: Path) -> None:
     """Schedules in quarter-hours, and intraday trading measured against the quarter-hourly
     auction price, on the days of the validation year whose auction trades quarter-hours."""
-    import datakit
-
     index = read_netztransparenz(NETZTRANSPARENZ)
     if index is None or "id_aep" not in index:
         raise SystemExit(f"no ID AEP in {NETZTRANSPARENZ}; its SOURCE.md says where to get it")
@@ -212,12 +232,7 @@ def quarter_study(out: Path) -> None:
     # 90 days of past errors before the first day
     hourly = forecast.forecast_months(f, f"{VALIDATION_YEAR}-07", MONTHS[1],
                                       WEATHER_MODELS)[forecast.MEAN_RUNG]
-    raw = datakit.day_ahead_price(f"{VALIDATION_YEAR}-01-01",
-                                  f"{VALIDATION_YEAR + 1}-01-01")["price_eur_per_mwh"]
-    past = quarters.to_quarters(f["price"][f.index < raw.index[0]])
-    grid = quarters.to_quarters(f["price"][f.index >= raw.index[0]]).index
-    price = pd.concat([past, raw.reindex(grid, method="ffill", limit=3)])
-    price = price[features.delivery_day(price.index).year <= VALIDATION_YEAR]
+    price = quarter_prices(f["price"])
     until = FIRST_DAY.tz_localize(features.BERLIN)
     by_hour, _ = intraday.market_frame(f["price"], index["id_aep"], until)
     flat = quarters.to_quarters(hourly)
@@ -290,6 +305,168 @@ def quarter_study(out: Path) -> None:
     daily.round(4).to_csv(out / "quarters_daily_net_revenue_eur.csv", index_label="delivery_day")
 
 
+def reserve_study(out: Path) -> None:
+    """aFRR capacity next to the day-ahead auction, against the day-ahead auction alone.
+
+    Schedules are hourly until the auction trades quarter-hours and quarter-hourly from then.
+    """
+    index = read_netztransparenz(NETZTRANSPARENZ)
+    if index is None or "id_aep" not in index:
+        raise SystemExit(f"no ID AEP in {NETZTRANSPARENZ}; its SOURCE.md says where to get it")
+    bat, f = Battery(), load_features()
+    average, marginal = reserve.capacity_prices([VALIDATION_YEAR - 1, VALIDATION_YEAR])
+    bid = reserve.previous_average(average)
+    _write(out, "afrr_bid_rules", _bid_rules(average, marginal))
+    _write(out, "afrr_settings_2024", _midnight_levels(f["price"], bid, marginal, bat), "midnight")
+
+    fc = forecast.forecast_months(f, BURN_IN, MONTHS[1], WEATHER_MODELS)[forecast.MEAN_RUNG]
+    price, first = quarter_prices(f["price"]), quarters.AUCTION_START.tz_localize(None)
+    point, paths = quarters.follow_slope(fc, f["price"], price, index["id_aep"], first)
+    # one part per resolution: price, forecast, scenarios, first day
+    late = price.index >= quarters.AUCTION_START
+    parts = [(f["price"][f.index < quarters.AUCTION_START],
+              fc[fc.index < quarters.AUCTION_START], None, FIRST_DAY),
+             (price, point, paths, first)]
+    steps = parts[0][0].index.append(price.index[late])
+    traded = pd.concat([parts[0][0], price[late]])
+    real = {d: g.to_numpy(float) for d, g in traded.groupby(features.delivery_day(traded.index))
+            if d >= FIRST_DAY}
+    days = pd.DatetimeIndex(real)
+    awarded = reserve.paid(bid, marginal).loc[days]
+    start = reserve.START_FRAC * bat.usable_mwh
+
+    def offered(rules: reserve.Rules) -> pd.DataFrame:
+        early, late_days = days[days < first], days[days >= first]
+        return pd.concat([reserve.offers(p, bid, d, bat, rules, start)
+                          for (p, *_), d in zip(parts, (early, late_days))])
+
+    def energy(held: pd.DataFrame | None, rules: reserve.Rules, sizes=tuple(AUCTION)) -> dict:
+        result: dict = {k: {} for k in sizes}
+        for p, expected, scenario, a in parts:
+            within = (None if held is None
+                      else reserve.day_limits(expected.index, held, bat, rules, start))
+            for k, v in bids.auction_positions(expected, p, a, bat, sizes, scenarios=scenario,
+                                               limits=within, workers=16).items():
+                result[k].update(v)
+        return result
+
+    def value(position: dict) -> pd.Series:
+        return pd.Series({d: step_hours(len(q)) * float(
+            real[d] @ q - bat.wear_eur_mwh * np.abs(q).sum()) for d, q in position.items()})
+
+    alone = energy(None, reserve.Rules())
+    capacity = {(DAY_AHEAD_ONLY, name): 0.0 * value(alone[k]) for k, name in AUCTION.items()}
+    day_ahead = {(DAY_AHEAD_ONLY, name): value(alone[k]) for k, name in AUCTION.items()}
+    mean_mw = {key: (0.0, 0.0) for key in capacity}
+    for name, rules in RESERVE_RULES.items():
+        offer = offered(rules)
+        held = offer.where(awarded > 0, 0.0)
+        positions = energy(held, rules)
+        for k, blocks in AUCTION.items():
+            capacity[(name, blocks)] = reserve.capacity_revenue(held, awarded, steps)
+            day_ahead[(name, blocks)] = value(positions[k])
+            mean_mw[(name, blocks)] = held["up"].mean().mean(), held["down"].mean().mean()
+        if name == WITH_RESERVE:
+            _write(out, "afrr_products", _by_product(offer, held, awarded))
+
+    idle = pd.DataFrame([reserve.without_trading(bid.loc[d].to_numpy(), bat, reserve.Rules(), start)
+                         for d in days], days, bid.columns).where(awarded > 0, 0.0)
+    key = (RESERVE_ONLY, "no schedule")
+    capacity[key] = reserve.capacity_revenue(idle, awarded, steps)
+    day_ahead[key], mean_mw[key] = 0.0 * capacity[key], (idle["up"].mean().mean(),
+                                                        idle["down"].mean().mean())
+    key = (PERFECT, "one schedule")
+    known = pd.DataFrame([reserve.decide(real[d], marginal.loc[d].to_numpy(), reserve.blocks(g),
+                                         bat, reserve.Rules(), start)
+                          for d, g in steps.to_series().groupby(features.delivery_day(steps))
+                          if d in real for g in [g.index]], days, bid.columns)
+    within = reserve.day_limits(steps, known, bat, reserve.Rules(), start)
+    capacity[key] = reserve.capacity_revenue(known, marginal, steps)
+    day_ahead[key] = value({d: q - c for d in days for c, q in [
+        plan(real[d], bat, dt=step_hours(len(real[d])), limits=within[d])]})
+    mean_mw[key] = known["up"].mean().mean(), known["down"].mean().mean()
+
+    names = ["markets", "schedules"]
+    _reserve_tables(out, *(pd.DataFrame(x).rename_axis(columns=names)
+                           for x in (capacity, day_ahead)),
+                    pd.DataFrame(mean_mw, index=["mean_mw_up", "mean_mw_down"]))
+
+
+def _reserve_tables(out: Path, capacity: pd.DataFrame, day_ahead: pd.DataFrame,
+                    mean_mw: pd.DataFrame) -> None:
+    """The tables that follow from the daily revenue of both markets, EUR per delivery day.
+
+    Columns are (markets, schedules); mean_mw has the MW held up and down in its two rows.
+    """
+    total, days = capacity + day_ahead, pd.DatetimeIndex(capacity.index)
+    pd.concat({"capacity": capacity, "day-ahead": day_ahead}, axis=1).round(4).to_csv(
+        out / "afrr_daily_revenue_eur.csv", index_label="delivery_day")
+    _write(out, "afrr_revenue", pd.concat([
+        pd.DataFrame({"afrr_capacity_eur": capacity.sum(), "day_ahead_eur": day_ahead.sum(),
+                      "net_revenue_eur": total.sum()}),
+        mean_mw.T], axis=1).rename_axis(capacity.columns.names))
+    wide = {s: total.xs(s, axis=1, level="schedules") for s in AUCTION.values()}
+    _write(out, "afrr_against_day_ahead_only", pd.concat(
+        {s: evaluate.paired_differences(d, DAY_AHEAD_ONLY) for s, d in wide.items()},
+        names=["schedules", "markets"]))
+    _write(out, "afrr_against_reserve_only", evaluate.paired_differences(pd.DataFrame({
+        RESERVE_ONLY: total[(RESERVE_ONLY, "no schedule")],
+        **{s: d[WITH_RESERVE] for s, d in wide.items()}}), RESERVE_ONLY), "schedules")
+    most = AUCTION[24]
+    _write(out, "afrr_by_quarter", pd.DataFrame({
+        "day_ahead_only_eur": wide[most][DAY_AHEAD_ONLY],
+        "with_afrr_eur": wide[most][WITH_RESERVE],
+        "of_which_capacity_eur": capacity[(WITH_RESERVE, most)]}).groupby(days.quarter).sum(),
+        "quarter")
+
+
+def _bid_rules(average: pd.DataFrame, marginal: pd.DataFrame) -> pd.DataFrame:
+    """What one MW offered in every product earns per hour, by bidding rule and year."""
+    rules = {"previous day's average": reserve.previous_average(average),
+             **{f"best of the last {w} days": reserve.best_recent(marginal, w)
+                for w in (7, 14, 28)}}
+    rows = {}
+    for year in (VALIDATION_YEAR - 1, VALIDATION_YEAR):
+        # from February on, so that every rule has a bid on every day of the first year
+        days = marginal.loc[f"{year}-02":f"{year}-12"].index
+        for name, bid in rules.items():
+            paid = reserve.paid(bid, marginal).loc[days]
+            rows[(year, name)] = {f"{what}_{way}": x[way].to_numpy().mean()
+                                  for way in reserve.DIRECTIONS
+                                  for what, x in (("eur_mw_h", paid), ("accepted", paid > 0))}
+    return pd.DataFrame(rows).T.rename_axis(["year", "bid"])
+
+
+def _midnight_levels(price: pd.Series, bid: pd.DataFrame, marginal: pd.DataFrame,
+                     bat: Battery) -> pd.DataFrame:
+    """The year before the validation year with an empty and a half-full battery at midnight.
+
+    The day-ahead price is taken as known once the awards are, because no forecast covers the
+    whole year; the offers read past days only, as everywhere.
+    """
+    days = pd.date_range(f"{VALIDATION_YEAR - 1}-02-01", f"{VALIDATION_YEAR - 1}-12-31")
+    real = {d: g.to_numpy(float) for d, g in price.groupby(features.delivery_day(price.index))}
+    awarded, rules, rows = reserve.paid(bid, marginal).loc[days], reserve.Rules(), {}
+    for name, frac in (("empty", 0.0), ("half full", 0.5)):
+        start = frac * bat.usable_mwh
+        held = reserve.offers(price, bid, days, bat, rules, start).where(awarded > 0, 0.0)
+        for what, mw in (("day_ahead_only", 0.0 * held), ("with_afrr", held)):
+            within = reserve.day_limits(price.index, mw, bat, rules, start)
+            rows.setdefault(name, {})[f"{what}_eur"] = float(
+                reserve.capacity_revenue(mw, awarded, price.index).sum()
+                + sum(settle(*plan(real[d], bat, limits=within[d]), real[d], bat) for d in days))
+    return pd.DataFrame(rows).T
+
+
+def _by_product(offer: pd.DataFrame, held: pd.DataFrame, awarded: pd.DataFrame) -> pd.DataFrame:
+    """Mean MW offered and awarded and the mean price of an awarded MW, per product."""
+    return pd.DataFrame({
+        "offered_mw": offer.mean(), "awarded_mw": held.mean(),
+        "eur_mw_h": (held * awarded).sum() / held.sum(),
+        "share_of_capacity_revenue_pct": 100 * (held * awarded).sum() / (held * awarded)
+        .to_numpy().sum()}).rename_axis(["direction", "block"])
+
+
 def _as_quarters(position: np.ndarray, real: np.ndarray) -> np.ndarray:
     return position if len(position) == len(real) else np.repeat(position, 4)
 
@@ -325,11 +502,13 @@ def _write(out: Path, name: str, table: pd.DataFrame, index_label: str | None = 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("study", choices=("ladder", "quantiles", "bids", "intraday", "quarters"))
+    parser.add_argument("study", choices=("ladder", "quantiles", "bids", "intraday", "quarters",
+                                          "afrr"))
     parser.add_argument("--out", type=Path, default=ROOT / f"reports/validation_{VALIDATION_YEAR}")
     args = parser.parse_args()
     {"ladder": ladder, "quantiles": quantile_study, "bids": bid_study,
-     "intraday": intraday_study, "quarters": quarter_study}[args.study](args.out)
+     "intraday": intraday_study, "quarters": quarter_study,
+     "afrr": reserve_study}[args.study](args.out)
 
 
 if __name__ == "__main__":

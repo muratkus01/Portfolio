@@ -192,6 +192,101 @@ def test_quarter_hour_tables_follow_from_the_daily_one() -> None:
         assert same == pytest.approx(bids[("hourly schedules", k)], abs=1)
 
 
+WITH_RESERVE, MOST = "aFRR and day-ahead", "24 schedules"
+SCHEDULES = ("fixed volumes", "4 schedules", MOST)
+RESERVE_RULES = {WITH_RESERVE: "1 hour, every MW sold once",
+                 "no power kept for recharging": "1 hour, each direction on its own",
+                 "four hours of energy, no recharging": "4 hours, each direction on its own"}
+
+
+def _market(name: str) -> str:
+    return name if name.startswith("aFRR") else _label(name)
+
+
+def test_reserve_tables() -> None:
+    value = _csv("afrr_revenue", "markets", "schedules")
+    gain = _csv("afrr_against_day_ahead_only", "schedules", "markets")
+    for (name, schedules), r in value.iterrows():
+        if schedules in SCHEDULES[:2]:
+            continue
+        assert (f"| {_market(name)} | {r['afrr_capacity_eur']:,.0f} | {r['day_ahead_eur']:,.0f} | "
+                f"{r['net_revenue_eur']:,.0f} | {r['mean_mw_up']:.2f} | "
+                f"{r['mean_mw_down']:.2f} |") in TEXT
+    net = value["net_revenue_eur"]
+    for s in SCHEDULES:
+        g = gain.loc[(s, WITH_RESERVE)]
+        assert (f"| {_label(s)} | {net[('day-ahead only', s)]:,.0f} | "
+                f"{net[(WITH_RESERVE, s)]:,.0f} | {_euro(g)} | {_interval(g)} |") in TEXT
+    for name, rule in RESERVE_RULES.items():
+        g = gain.loc[(MOST, name)]
+        assert f"| {_market(name)} | {rule} | {_euro(g)} | {_interval(g)} |" in TEXT
+    products = _csv("afrr_products", "direction", "block")
+    for block in range(6):
+        cells = [f"{r['awarded_mw']:.2f} | {r['eur_mw_h']:.2f} | "
+                 f"{r['share_of_capacity_revenue_pct']:.1f} %"
+                 for r in (products.loc[(way, block)] for way in ("up", "down"))]
+        assert f"| {4 * block:02d} to {4 * block + 4:02d} h | {' | '.join(cells)} |" in TEXT
+    for quarter, r in _csv("afrr_by_quarter").iterrows():
+        assert (f"| {quarter} | {r['day_ahead_only_eur']:,.0f} | {r['with_afrr_eur']:,.0f} | "
+                f"{r['of_which_capacity_eur']:,.0f} |") in TEXT
+    bid = _csv("afrr_bid_rules", "year", "bid")
+    for name in bid.loc[2024].index:
+        cells = [f"{bid.loc[(y, name), f'eur_mw_h_{way}']:.2f}" for y in (2024, 2025)
+                 for way in ("up", "down")]
+        assert f"| {_label(name)} | {' | '.join(cells)} |" in TEXT
+
+
+def test_reserve_statements() -> None:
+    net = _csv("afrr_revenue", "markets", "schedules")["net_revenue_eur"]
+    gain = _csv("afrr_against_day_ahead_only", "schedules", "markets").loc[MOST]
+    main, four = gain.loc[WITH_RESERVE], gain.loc["four hours of energy, no recharging"]
+    assert main["ci_low_eur"] > 0 and four["ci_low_eur"] > 0
+    assert (f"{net[(WITH_RESERVE, MOST)]:,.0f} EUR instead of {net[('day-ahead only', MOST)]:,.0f} "
+            f"EUR in 2025, a gain of {_euro(main)} EUR (95 % interval {_interval(main)} EUR)"
+            ) in TEXT
+    assert f"Without one the gain is {_euro(four)} EUR ({_interval(four)} EUR)" in TEXT
+    assert f"storage management the gain falls to {_euro(four)} EUR" in TEXT
+    assert net[("aFRR only, no energy traded", "no schedule")] > net[("day-ahead only", MOST)]
+    top = _csv("afrr_against_reserve_only").loc[MOST]
+    assert f"adds {_euro(top)} EUR (95 % interval {_interval(top)} EUR" in TEXT
+    more = [net[(m, MOST)] - net[(m, "fixed volumes")] for m in (WITH_RESERVE, "day-ahead only")]
+    assert (f"24 schedules earn {more[0]:,.0f} EUR more than fixed volumes, against "
+            f"{more[1]:,.0f} EUR without aFRR") in TEXT
+    share = _csv("afrr_products", "direction", "block")["share_of_capacity_revenue_pct"]
+    assert share.idxmax() == ("down", 3) and f"alone brings {share.max():.1f} %" in TEXT
+    front = " ".join((ROOT.parents[1] / "README.md").read_text(encoding="utf-8").split())
+    assert f"adds {_euro(main)} EUR to the {net[('day-ahead only', MOST)]:,.0f} EUR" in front
+    assert f"and {_euro(four)} EUR if not" in front
+    # both settings are the better ones on 2024, the year they were chosen on
+    bid = _csv("afrr_bid_rules", "year", "bid").loc[2024]
+    for way in ("up", "down"):
+        assert bid[f"eur_mw_h_{way}"].idxmax() == "previous day's average"
+    level = _csv("afrr_settings_2024")
+    with_it, without = level["with_afrr_eur"], level["day_ahead_only_eur"]
+    assert with_it.idxmax() == "half full" and without.idxmax() == "empty"
+    assert (f"half full earned {with_it['half full']:,.0f} EUR in February to December 2024 and "
+            f"empty {with_it['empty']:,.0f} EUR") in TEXT
+    assert f"({without['empty']:,.0f} against {without['half full']:,.0f} EUR)" in TEXT
+
+
+def test_reserve_tables_follow_from_the_daily_one() -> None:
+    daily = pd.read_csv(REPORTS / "afrr_daily_revenue_eur.csv", header=[0, 1, 2], index_col=0)
+    value = _csv("afrr_revenue", "markets", "schedules")
+    assert len(daily) == 365 and len(daily.columns) == 2 * len(value)
+    for (part, *key), column in daily.items():
+        which = "afrr_capacity_eur" if part == "capacity" else "day_ahead_eur"
+        assert column.sum() == pytest.approx(value.loc[tuple(key), which], abs=0.1)
+    # without aFRR: section 2 until September, section 4 from October
+    def earlier(name: str) -> pd.DataFrame:
+        return pd.read_csv(REPORTS / f"{name}.csv", header=[0, 1], index_col=0)
+
+    year = earlier("bids_daily_net_revenue_eur")[MEAN]
+    late = earlier("quarters_daily_net_revenue_eur")[SLOPE]
+    for size, schedules in zip(("fixed", "4", "24"), SCHEDULES):
+        same = year.loc[:"2025-09-30", size].sum() + late[size].sum()
+        assert daily[("day-ahead", "day-ahead only", schedules)].sum() == pytest.approx(same, abs=1)
+
+
 def test_quantile_table() -> None:
     q = _csv("quantiles", "method", "quantile")
     for name in q.index.get_level_values(0).unique():

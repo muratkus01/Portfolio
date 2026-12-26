@@ -17,7 +17,6 @@ The battery always ends up delivering its position, so no imbalance is left to s
 """
 from __future__ import annotations
 
-from concurrent.futures import ProcessPoolExecutor
 from itertools import repeat
 
 import numpy as np
@@ -27,6 +26,7 @@ from scipy.sparse import diags, eye, hstack
 
 from .battery import Battery
 from .features import BERLIN, delivery_day
+from .parallel import process_pool
 
 Q = 4                            # quarter-hours per hour
 DT = 1.0 / Q
@@ -228,7 +228,7 @@ def trade_year(positions: dict[pd.Timestamp, np.ndarray], frame: pd.DataFrame, k
         raise ValueError(f"no intraday index for {len(positions) - len(days)} delivery days")
     columns = {c: [groups[d][c].to_numpy(float) for d in days] for c in frame.columns}
     recent = [r[::Q] for r in columns["recent"]]
-    with ProcessPoolExecutor(workers) as pool:
+    with process_pool(workers) as pool:
         rows = list(pool.map(_one_day, columns["price"], columns["raw"], columns["usual"],
                              recent, columns["id_aep"], [positions[d] for d in days],
                              repeat(kind), repeat(slopes), repeat(bat), repeat(half_spread),
