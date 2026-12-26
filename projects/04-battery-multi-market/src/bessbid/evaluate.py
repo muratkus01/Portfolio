@@ -6,7 +6,7 @@ import pandas as pd
 
 from .battery import Battery, plan, settle
 from .features import delivery_day
-from .forecast import RUNGS
+from .forecast import KNOWN_AT_GATE
 
 REFERENCE = "linear"             # Project 02's best forecast known at the gate
 
@@ -47,7 +47,7 @@ def value_table(daily: pd.DataFrame, bat: Battery) -> pd.DataFrame:
     """Net revenue per forecast and its share of what the realised price would have earned."""
     total = daily.sum()
     return pd.DataFrame({
-        "known_at_gate": [RUNGS[n].known_at_gate for n in daily.columns],
+        "known_at_gate": [KNOWN_AT_GATE[n] for n in daily.columns],
         "net_revenue_eur": total,
         "net_revenue_eur_per_mw": total / bat.power_mw,
         "capture_pct": 100 * total / total["realised price"],

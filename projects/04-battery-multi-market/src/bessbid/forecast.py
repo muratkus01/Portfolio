@@ -6,6 +6,7 @@ know. Settings are Project 02's, taken over unchanged and not tuned here.
 """
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
 import numpy as np
@@ -35,6 +36,10 @@ RUNGS = {
     "LightGBM with TSO wind and PV": Rung("lightgbm", "market and TSO wind and PV", False),
     "realised price": Rung("realised", None, False),
 }
+# The plain mean of the two weather models, with no weight to tune.
+MEAN_RUNG, MEAN_OF = "mean of both with weather", ("linear with weather", "LightGBM with weather")
+KNOWN_AT_GATE = {**{n: r.known_at_gate for n, r in RUNGS.items()}, MEAN_RUNG: True}
+WORKERS = 6                      # threads; LightGBM fits single-threaded and deterministic
 
 
 def _design(f: pd.DataFrame, columns: list[str]) -> np.ndarray:
@@ -67,8 +72,10 @@ def _lightgbm(x: pd.DataFrame, y: np.ndarray, x_new: pd.DataFrame, extra: dict) 
     return model.predict(x_new.to_numpy(float))
 
 
-def monthly_splits(f: pd.DataFrame, year: int):
-    """(training rows, target rows) per calendar month of `year`, by Berlin delivery day.
+def monthly_splits(f: pd.DataFrame, first_month: str, last_month: str):
+    """(training rows, target rows) per calendar month, by Berlin delivery day.
+
+    first_month, last_month: "YYYY-MM", both included.
 
     Every rung trains on the same rows: those where every rung's features are complete.
     Raises ValueError if a feature is missing in a month to be forecast.
@@ -76,8 +83,7 @@ def monthly_splits(f: pd.DataFrame, year: int):
     day = delivery_day(f.index)
     needed = sorted({c for cols in FEATURE_SETS.values() for c in cols}) + ["price"]
     complete = f[needed].notna().all(axis=1).to_numpy()
-    for month in range(1, 13):
-        first = pd.Timestamp(year, month, 1)
+    for first in pd.date_range(first_month, last_month, freq="MS"):
         inside = (day >= first) & (day < first + pd.offsets.MonthBegin(1))
         if not complete[inside].all():
             hole = f.index[inside & ~complete][0]
@@ -85,26 +91,41 @@ def monthly_splits(f: pd.DataFrame, year: int):
         yield f[(day < first) & complete], f[inside]
 
 
-def forecast_year(f: pd.DataFrame, year: int) -> pd.DataFrame:
-    """Every rung's price forecast for every delivery hour of `year`, EUR/MWh, by column."""
-    parts = []
-    for train, target in monthly_splits(f, year):
-        parts.append(pd.DataFrame({name: _fit_predict(r, train, target)
-                                   for name, r in RUNGS.items()}, index=target.index))
-    return pd.concat(parts)
+def _per_month(job, splits) -> pd.DataFrame:
+    with ThreadPoolExecutor(WORKERS) as pool:
+        return pd.concat(list(pool.map(lambda split: job(*split), splits)))
 
 
-def quantiles_year(f: pd.DataFrame, year: int, features: str = "market and weather"
-                   ) -> pd.DataFrame:
-    """LightGBM quantiles of the price per delivery hour of `year`, columns QUANTILES.
+def forecast_months(f: pd.DataFrame, first_month: str, last_month: str,
+                    rungs=tuple(RUNGS)) -> pd.DataFrame:
+    """Price forecast per delivery hour of the months, EUR/MWh, one column per rung.
+
+    The mean of the two weather models follows them where both are among `rungs`.
+    """
+    def job(train, target):
+        return pd.DataFrame({name: _fit_predict(r, train, target) for name, r in RUNGS.items() if name in rungs},
+                            index=target.index)
+
+    out = _per_month(job, monthly_splits(f, first_month, last_month))
+    if set(MEAN_OF) <= set(rungs):
+        out.insert(out.columns.get_loc(MEAN_OF[-1]) + 1, MEAN_RUNG,
+                   out[list(MEAN_OF)].mean(axis=1))
+    return out
+
+
+def quantile_months(f: pd.DataFrame, first_month: str, last_month: str,
+                    features: str = "market and weather") -> pd.DataFrame:
+    """LightGBM quantiles of the price per delivery hour of the months, columns QUANTILES.
 
     Each level is its own model; crossing levels are sorted.
     """
-    cols, parts = FEATURE_SETS[features], []
-    for train, target in monthly_splits(f, year):
+    cols = FEATURE_SETS[features]
+
+    def job(train, target):
         y = train["price"].to_numpy(float)
         q = np.column_stack([_lightgbm(train[cols], y, target[cols],
                                        {"objective": "quantile", "alpha": a})
                              for a in QUANTILES])
-        parts.append(pd.DataFrame(np.sort(q, axis=1), index=target.index, columns=QUANTILES))
-    return pd.concat(parts)
+        return pd.DataFrame(np.sort(q, axis=1), index=target.index, columns=QUANTILES)
+
+    return _per_month(job, monthly_splits(f, first_month, last_month))

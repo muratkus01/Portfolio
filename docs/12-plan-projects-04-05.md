@@ -31,8 +31,8 @@ measure scenarios against them.
 | WP | Content | Needs | Done when |
 |---|---|---|---|
 | 1 | Hourly day-ahead price forecast known at 12:00 on the day before, with weather forecasts; quantiles; battery schedule with fixed volumes | cached prices, Open-Meteo | ladder on validation year 2025 is committed, with paired differences and intervals |
-| 2 | Bids that depend on the price: a bid curve per hour from the quantiles, cleared at the realised price, with the volume that cannot be delivered settled as imbalance | WP1, reBAP | bid curves compared with WP1's fixed volumes on 2025 |
-| 3 | Intraday correction: re-plan after the auction at the ID AEP index with a half-spread sweep; plan on the mean against plan on scenarios | WP2, ID AEP from netztransparenz.de (manual download) | value of the second market and of scenarios reported separately |
+| 2 | Bids that depend on the price: several day schedules offered as one exclusive group, of which the auction executes at most one; quantiles recalibrated on past errors. **Built 2026-12-26.** Changed from hourly bid curves, because a schedule executed as a whole can always be delivered and needs no imbalance price | WP1 | groups of 1 to 24 schedules compared with fixed volumes and with a control without a forecast on 2025 |
+| 3 | Intraday correction: re-plan after the auction at the ID AEP index with a half-spread sweep; plan on the mean against plan on scenarios | WP2, ID AEP and reBAP from netztransparenz.de (manual download) | value of the second market and of scenarios reported separately |
 | 4 | aFRR capacity next to energy, reusing Project 02's `reserve.py`; the capacity auction closes before the day-ahead auction, so it is decided first | WP3 | revenue by market in one table |
 | 5 | Ageing: sweep of wear cost and cycles per day; solve time by horizon and solver | WP3 | one sensitivity table |
 | 6 | Test year 2026, evaluated once with every setting frozen beforehand | WP2 to WP5 | frozen settings are committed before the run |
@@ -40,6 +40,8 @@ measure scenarios against them.
 **Protocol.** Training starts in 2024, models are refitted each month on earlier days only, 2025
 is the validation year, and 2026 stays unread until WP6. Differences between methods are
 reported per day with a weekly block bootstrap.
+
+**What WP2 changed.** With many schedules on offer, the day-ahead forecast is hardly needed and little day-ahead revenue is left to win. WP3 and WP4 therefore start from the group bid, not from fixed volumes, and measure what intraday and aFRR add to it.
 
 **Stop rule.** If WP3 finds no reliable gain from scenarios over the mean, that is the result,
 and WP4 uses the simpler planner.
