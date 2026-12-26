@@ -14,16 +14,16 @@ projects live in `projects/`; three earlier ones were archived on 2026-10-09 and
 ## 🚀 Portfolio Projects & Test Suite
 
 The three active projects, all structured packages with full test suites:
-- `projects/01-prosumer-pv-bess-mpc-rl/` (`prosumer`, 213 tests)
-- `projects/02-utility-hybrid-plant-dispatch/` (`hybrid`, 180 tests)
-- `projects/03-probabilistic-forecast-to-bid/` (`f2b`, 68 tests)
+- `projects/01-prosumer-pv-bess-mpc-rl/` (`prosumer`, 220 tests)
+- `projects/02-utility-hybrid-plant-dispatch/` (`hybrid`, 327 tests)
+- `projects/03-probabilistic-forecast-to-bid/` (`f2b`, 103 tests)
 
 Archived, still built and still tested, but not shown in `showcase.html`:
 - `archive/02-pumped-storage-rl-multimarket/` (`psw`, 27 tests)
 - `archive/03-smart-ev-charging-14a/` (`evc`, 20 tests)
 - `archive/04-energy-sharing-rec/` (`rec`, 41 tests)
 
-Run everything, active and archived (549 tests, 2026-11-02: started without the gitignored data and with network access, 509 passed and 40 skipped with LightGBM installed; Project 01's tests download the BDEW H0 table and the thesis input year from GitHub when they are missing; CI installs the forecast extra, so it runs the LightGBM test too):
+Run everything, active and archived (763 tests, 25 of them in the root `tests/`, 2026-12-25: started without the gitignored data and with network access, 726 passed and 37 skipped with LightGBM installed; Project 01's tests download the BDEW H0 table and the thesis input year from GitHub when they are missing; CI installs the forecast extra, so it runs the LightGBM test too):
 ```bash
 pytest -q
 ```

@@ -1,6 +1,14 @@
 # ⚡ AI for Renewable Energy Systems: Applied Research Portfolio
 
-> Three engineering research projects applying **reinforcement learning, model predictive control, mathematical optimization (MILP), and probabilistic forecasting** to European power systems: strictly grounded in actual German market designs and regulatory frameworks.
+> Three projects on German power markets: **battery dispatch optimisation** (LP and MILP, rolling-horizon MPC), **probabilistic forecasting** with a validated LightGBM quantile model, and the **market rules** that set the prices (EEG, §41a EnWG, reBAP, aFRR). Every result is read from a committed table and checked by a test.
+
+**In one minute** · [Deutsche Kurzfassung](README.de.md)
+
+- **[01 · Home PV and battery, 15-minute control](projects/01-prosumer-pv-bess-mpc-rl/).** A rolling MPC that uses only what a home system knows when it decides captures **89.4 %** of the perfect-foresight gain over a rule-based controller, on a measured household over 20.5 months out of sample. A reinforcement learning agent (SAC) is benchmarked against it.
+- **[02 · Wind, PV and battery behind one grid connection](projects/02-utility-hybrid-plant-dispatch/).** Day-ahead dispatch under the EEG negative-price rule of each plant vintage, plus aFRR capacity for the battery priced on real auction results. The rolling MPC recovers on average **94.4 %** and **95.3 %** of the perfect-foresight gain in two 30-day windows of 2025, planning on synthetic forecasts.
+- **[03 · Forecast to bid](projects/03-probabilistic-forecast-to-bid/).** A LightGBM quantile forecast of wind and PV output, tested once on a frozen 2026 window, has a day-ahead pinball loss of **2.41 MW** against 7.29 MW for climatology, and is settled at real intraday and reBAP prices. The TSOs' published forecast is still better (1.56 MW); the project measures why better forecasts do not always earn more.
+- **What this shows:** optimisation models formulated, tested against a perfect-information bound and run on real German data; forecasting with an honest validation protocol; regulation turned into constraints. Python, PuLP with CBC, LightGBM, Gymnasium and Stable-Baselines3, pytest, GitHub Actions.
+- **How it was built:** with an AI coding agent, under checks that every result must pass first; three errors those checks found are in [Working with an AI coding agent](docs/10-working-with-ai-agents.md).
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue.svg)](https://www.python.org/downloads/)
 [![Live Showcase](https://img.shields.io/badge/Live_Showcase-GitHub_Pages-6c63ff.svg)](https://muratkus01.github.io/Portfolio/showcase.html)
@@ -10,7 +18,7 @@
 
 **Author:** Murat Kus · Dipl.-Ing. Mechanical Engineering · M.Sc. Sustainable Energy Systems (FH Upper Austria) · B.Sc. Artificial Intelligence (JKU Linz) - In Progress  
 **Domain:** Power System Economics, Energy Market Optimization, Sequential Decision-Making under Uncertainty  
-**Focus Markets:** Germany (DE-LU bidding zone): EPEX SPOT Day-Ahead (SDAC), continuous Intraday (SIDC, at the ID AEP index), German **reBAP** Imbalance Settlement, and EEG direct marketing with the market premium. No active project models balancing reserve (FCR/aFRR) yet; aFRR for Project 02's battery is planned, not built.
+**Focus Markets:** Germany (DE-LU bidding zone): EPEX SPOT Day-Ahead (SDAC), continuous Intraday (SIDC, at the ID AEP index), German **reBAP** Imbalance Settlement, and EEG direct marketing with the market premium. Balancing reserve: Project 02's battery sells aFRR capacity in the daily 4-hour products, positive and negative, against the published auction results from regelleistung.net, without activation (`python -m hybrid.cli afrr`, [section 0.6](projects/02-utility-hybrid-plant-dispatch/README.md#06-afrr-capacity-reserved-by-the-battery-rq5)). FCR and mFRR are not modelled.
 
 ---
 
@@ -120,6 +128,32 @@ Project 03 climbs a forecast ladder instead: climatology, persistence, linear qu
 
 ---
 
+## Operations
+
+[`deploy/run_daily.py`](deploy/run_daily.py) turns Project 01's controller into a small daily job: a battery plan for the next delivery day, for the reference household (the thesis's PV, battery and inverter, the BDEW H0 standard load profile, PV in Munich).
+
+| Step | What happens |
+|---|---|
+| Prices | Day-ahead DE-LU from Energy-Charts through `datakit`, asked for after 13:00 German time |
+| PV and load | Open-Meteo forecast through Project 01's PV model; standard load profile |
+| Plan | The LP window of the B3 controller over the delivery day, with its monthly terminal value, solved with HiGHS, or with CBC through `--solver cbc` |
+| Record | Plan and run data (status, solve time, input hash) in SQLite, one JSON line per run in a log |
+| Abort | Missing or constant prices, or an incomplete weather forecast: no plan, the reason is recorded, exit code 2 |
+
+```bash
+python deploy/run_daily.py --date 2026-03-10    # a given day; output in deploy/out/
+python deploy/run_daily.py                      # tomorrow
+
+docker build -f deploy/Dockerfile -t daily-schedule .
+docker run --rm -v "$PWD/deploy/out:/app/deploy/out" daily-schedule --date 2026-03-10
+```
+
+Run it locally after installing Project 01 with its data extra (`pip install -e "projects/01-prosumer-pv-bess-mpc-rl[data]"`). The workflow [`daily-schedule.yml`](.github/workflows/daily-schedule.yml) builds the image, runs it and uploads the database and log as an artifact of the run. It starts by hand; its daily trigger is commented out.
+
+What it is not: no device is connected, so the plan starts from an assumed state of charge (`--soc0`) and is not re-planned during the day. On the two clock-change days the plan has 92 or 100 quarter-hours instead of 96.
+
+---
+
 ## 📂 Repository Structure
 
 ```
@@ -130,18 +164,19 @@ Portfolio/
 ├── HANDOFF.md                         ← Durable session state & dual-assistant memory
 ├── CLAUDE.md                          ← Assistant instructions & quickstart guide
 ├── datakit/                           ← Shared market data loaders & spot price connectors
+├── deploy/                            ← Daily schedule run: script and Dockerfile
 ├── docs/                              ← Energy market primers, regulatory guides & math
-├── projects/                          ← The three active projects (461 tests)
-│   ├── 01-prosumer-pv-bess-mpc-rl/    ← Package: prosumer (213 tests; data tests skip without the gitignored data)
-│   ├── 02-utility-hybrid-plant-dispatch/ ← Package: hybrid (180 tests, all offline)
-│   └── 03-probabilistic-forecast-to-bid/ ← Package: f2b (68 tests)
+├── projects/                          ← The three active projects (650 tests)
+│   ├── 01-prosumer-pv-bess-mpc-rl/    ← Package: prosumer (220 tests; data tests skip without the gitignored data)
+│   ├── 02-utility-hybrid-plant-dispatch/ ← Package: hybrid (327 tests)
+│   └── 03-probabilistic-forecast-to-bid/ ← Package: f2b (103 tests)
 └── archive/                           ← Set aside 2026-10-09, still tested (88 tests)
     ├── 02-pumped-storage-rl-multimarket/ ← Package: psw (27 tests)
     ├── 03-smart-ev-charging-14a/      ← Package: evc (20 tests)
     └── 04-energy-sharing-rec/         ← Package: rec (41 tests)
 ```
 
-Test counts as `pytest --collect-only` gave them on 2026-11-02: 549 in all. Started without the gitignored data and with network access, the full suite gave 509 passed and 40 skipped, all 40 of them Project 01's data tests. Project 01's tests download two public inputs from GitHub when they are missing: the BDEW H0 table and the thesis input year. CI installs Project 03's forecast extra, so it runs the LightGBM test as well.
+Test counts as `pytest --collect-only` gave them on 2026-12-25: 763 in all, 25 of them in the root `tests/` folder. Started without the gitignored data and with network access, the full suite gave 726 passed and 37 skipped, all 37 of them Project 01's data tests. Project 01's tests download two public inputs from GitHub when they are missing: the BDEW H0 table and the thesis input year. CI installs Project 03's forecast extra, so it runs the LightGBM test as well.
 
 ---
 

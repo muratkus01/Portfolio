@@ -81,6 +81,10 @@ desktop.ini
 # Generated reports are committed selectively; drafts are not
 reports/**/draft/
 
+# Daily schedule run: database and log of local runs
+/deploy/out/
+/out/
+
 # datakit downloads
 datakit/cache/
 datakit/processed/
@@ -92,3 +96,10 @@ datakit/processed/
 # The plugin's Views/ and Start Here.md stay tracked.
 /TaskNotes/Tasks/
 /TaskNotes/Archive/
+
+# Obsidian vault settings and plugin code: local to each machine, not part of the portfolio.
+.obsidian/
+
+# Local results database (python scripts/build_results_db.py), derived from the committed report CSVs
+/results.duckdb
+/results.duckdb.wal

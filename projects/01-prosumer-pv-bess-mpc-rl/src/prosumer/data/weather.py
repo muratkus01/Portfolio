@@ -32,6 +32,7 @@ _RENAME = {"shortwave_radiation": "ghi", "direct_normal_irradiance": "dni",
 ACTUAL_URL = "https://historical-forecast-api.open-meteo.com/v1/forecast"
 PREVIOUS_RUNS_URL = "https://previous-runs-api.open-meteo.com/v1/forecast"
 ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
+FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 
 
 def _get(url: str, params: dict, retries: int = 3) -> dict:
@@ -107,6 +108,19 @@ def fetch_weather_forecast(start: str, end: str, lead_days: int = 1, location=MU
     df.to_csv(cache)
     _write_source(cache.parent)
     return df
+
+
+def fetch_weather_latest(start: str, end: str, location=MUNICH) -> pd.DataFrame:
+    """Hourly weather from the newest model run, on a UTC index, left-labelled, [start, end).
+
+    For days that have not happened yet, where the previous-runs archive is still empty for
+    part of the day. Not cached: a later call returns a newer run.
+    """
+    last = (pd.Timestamp(end) - pd.Timedelta(days=1)).date().isoformat()
+    data = _get(FORECAST_URL, {"latitude": location[0], "longitude": location[1],
+                               "timezone": "UTC", "start_date": start, "end_date": last,
+                               "hourly": ",".join(VARIABLES)})
+    return _to_frame(data["hourly"], "1h")
 
 
 def fetch_era5_daily_temperature(start: str, end: str, location: tuple[float, float],

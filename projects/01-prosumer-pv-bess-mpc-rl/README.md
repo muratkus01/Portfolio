@@ -31,6 +31,7 @@ pip install -e ".[rl,data,dev]"
 prosumer build-data                         # load, PV, PV forecast, prices 2024-2026 on a 15-min grid
 prosumer rolling-eval --data <household>    # B1 / B2 / B3 variants, train 2024, test 2025-2026
 prosumer household-sweep                    # the deployable B3 for 73 measured households
+prosumer learned-load                       # B3 on H28 with a load forecast learned on the others
 prosumer quarter-hour-study                 # value of quarter-hour prices after 2025-10-01
 prosumer rl-eval                            # SAC on the same information set as B3
 prosumer year-split                         # 2025 against 2026 over the same months, from the CSVs
@@ -155,6 +156,39 @@ half 84.8 to 88.3 %, range 76.8 to 91.2 %). The clock fix moved the median by +1
 capture less: H31, likely with an instantaneous electric water heater, reaches 97.9 % with
 perfect forecasts, 88.8 % with the standard-profile load forecast and 86.1 % as deployed,
 with the PV forecast as well.
+
+#### Does a learned load forecast buy back the load share?
+
+`prosumer learned-load` replaces the standard profile in B3 with a forecast learned by
+LightGBM on the 2024 replay of the 72 other households that pass the PV screen, never on H28
+itself: every household is one 2010 year replayed on the 2024 to 2026 calendar, so a model
+fitted on H28's own 2024 would have seen its test period. Every feature is at least 36 h
+old, so it is known when the first window that uses it is solved: H28's load at the same
+quarter-hour 2, 3, 7 and 14 days earlier, its mean at that quarter-hour over days 2 to 7,
+the mean of the 24 hours that end 36 h before the step, and the calendar (quarter-hour,
+weekday, Bavarian holiday). Weather is left out, because the load was measured in 2010.
+Last week's load runs beside it as the naive forecast. B1 and B2 of this run equal those of
+the main evaluation to the cent, so the shares below rest on the same gap
+([learned_load_H28](reports/learned_load_H28/); the standard profile and perfect load with
+perfect PV are from the
+[main evaluation](reports/rolling_eval_htw_H28/rolling_eval_summary.csv)).
+
+Load forecast error over the test period and B3's share of the B1 to B2 gap on H28:
+
+| Load forecast | MAE | Capture, NWP PV | Capture, perfect PV |
+|---|---:|---:|---:|
+| Standard load profile (BDEW H0) | 0.183 kW | 89.4 % | 92.3 % |
+| Last week | 0.235 kW | 87.6 % | 90.1 % |
+| Learned on 72 other households | 0.176 kW | 90.0 % | 92.8 % |
+| Perfect | 0 kW | 94.2 % | 98.3 % |
+
+The learned forecast is better than the standard profile, by a small margin: 0.6 points of
+capture with NWP PV and 0.5 with perfect PV. With NWP PV it costs 2.16 EUR less over the
+20.5 months and less in 14 of the 21 months. Perfect load would add 4.7 and 6.0 points, so
+the learned forecast buys back 12 % of the load share with NWP PV and 8 % with perfect PV.
+Last week's load is worse than the standard profile in error and in capture. This is one
+household and one trained model; whether the margin holds for the other households has not
+been run.
 
 ### What is the quarter-hour day-ahead market worth?
 

@@ -31,12 +31,20 @@ DECOMPOSE = ("decompose_2024.csv", "decompose_2024_conn-30.csv", "decompose_2025
 LADDER = ("ladder_2025-01-01_30d.csv", "ladder_2025-07-01_30d.csv")
 # The aFRR experiments' tables. scripts/publish_p02.py adds them to reports/ all in one commit,
 # with their rows in the README's tables of commands and windows, which the tests below check
-# as they check every table's; before that run reports/ holds none of them. They join TABLES
-# with the README's aFRR section, which quotes their results and is written after that run.
+# as they check every table's. The README's aFRR section quotes their results.
 AFRR = ("afrr_2024_fast.csv", "afrr_2025_fast.csv", "afrr_2024_fast_up-hours-1.csv",
         "afrr_2025_fast_up-hours-1.csv", "afrr_2025_fast_basis-average.csv",
         "afrr_2025_fast_basis-marginal.csv", "afrr_2025-01-01_30d.csv",
         "afrr_2025-07-01_30d.csv", "afrr_2024-01-01_30d.csv", "afrr_2024-07-01_30d.csv")
+# B3 on the two 2025 windows again, with its forecast errors drawn from seeds 1 and 2. The
+# publish driver adds them to reports/ in one commit, as it added the aFRR tables; the
+# README's table of B3 over three seeds quotes them and is written after that run.
+SEEDS = ("ladder_2025-01-01_30d_seed-1.csv", "ladder_2025-01-01_30d_seed-2.csv",
+         "ladder_2025-07-01_30d_seed-1.csv", "ladder_2025-07-01_30d_seed-2.csv")
+# B3 on the two 2025 windows planning on a day-ahead price forecast instead of the synthetic
+# one, one ladder per rung of the forecast ladder. The publish driver adds them as it added the
+# seed tables; the README's section on them is written after that run.
+PRICE_FORECAST = ("price_forecast_2025-01-01_30d.csv", "price_forecast_2025-07-01_30d.csv")
 # Each result table, by the caption on the line above it, and the CSVs that caption links.
 TABLES = {
     "Windows of the tables": ("window_stats.csv",),
@@ -49,7 +57,15 @@ TABLES = {
     "Negative-price rule, calendar year 2025": ("negprice_2025.csv",),
     "B0's loss of premium from `none`": ("negprice_2024.csv", "negprice_2025.csv"),
     "B3 on 30 days of Energy-Charts data": LADDER,
+    "B3 over three seeds of its forecast errors": (LADDER[0], SEEDS[0], SEEDS[1], LADDER[1],
+                                                   SEEDS[2], SEEDS[3]),
+    "B3's recovery by price forecast": (LADDER[0], PRICE_FORECAST[0], LADDER[1],
+                                        PRICE_FORECAST[1]),
     "B3 ablation on synthetic inputs": ("b3_ablation_synthetic_demo.csv",),
+    "aFRR capacity prices by window": (AFRR[0], AFRR[8], AFRR[9], AFRR[1], AFRR[6], AFRR[7]),
+    "aFRR capacity in B2, calendar years": AFRR[:2],
+    "B2's aFRR value by energy band and price basis": AFRR[:6],
+    "B3's aFRR value on four 30-day windows": (AFRR[8], AFRR[9], AFRR[6], AFRR[7]),
 }
 # A number as the README prints it, e.g. "1,240,768", "-2.7" or "0.00", but not the digits of
 # a name such as B3, RQ1 or new_2025.
@@ -122,6 +138,22 @@ def afrr_tables() -> tuple[str, ...]:
     of them would be a publish run that installed only some, or a table deleted since."""
     held = tuple(name for name in AFRR if (REPORTS / name).is_file())
     assert held in ((), AFRR), f"reports/ holds {len(held)} of the {len(AFRR)} aFRR tables"
+    return held
+
+
+def seed_tables() -> tuple[str, ...]:
+    """B3's seed tables reports/ holds: all of SEEDS once they are published, else none."""
+    held = tuple(name for name in SEEDS if (REPORTS / name).is_file())
+    assert held in ((), SEEDS), f"reports/ holds {len(held)} of the {len(SEEDS)} seed tables"
+    return held
+
+
+def price_forecast_tables() -> tuple[str, ...]:
+    """The price-forecast tables reports/ holds: all of PRICE_FORECAST once published, else
+    none."""
+    held = tuple(name for name in PRICE_FORECAST if (REPORTS / name).is_file())
+    assert held in ((), PRICE_FORECAST), (
+        f"reports/ holds {len(held)} of the {len(PRICE_FORECAST)} price-forecast tables")
     return held
 
 
@@ -345,6 +377,127 @@ def test_the_ladder_table_quotes_its_csvs():
                            b3["b3_premium_rate_mean_eur_mwh"]], name)
 
 
+def _share(d: pd.DataFrame) -> float:
+    """B3's share of the gain from B1 to B2 in %, from a ladder table indexed by rung."""
+    net = d["net_revenue_eur"]
+    return 100 * (net[B3] - net[B1]) / (net[B2] - net[B1])
+
+
+# The ladder tables of each 2025 window, seed 0 first, as the README's table of B3 over
+# three seeds orders them.
+SEED_SETS = ((LADDER[0], SEEDS[0], SEEDS[1]), (LADDER[1], SEEDS[2], SEEDS[3]))
+
+
+def test_the_seed_table_quotes_its_csvs():
+    """Per 2025 window: B3's share of the B1-to-B2 gain under seeds 0, 1 and 2, their mean,
+    the lowest and the highest. The README says that B0, B1 and B2 earn the same under every
+    seed, as the seed draws only B3's forecast errors."""
+    header, rows = table("B3 over three seeds of its forecast errors")
+    assert header == ["Window, Berlin time", "Seed 0", "Seed 1", "Seed 2", "Mean", "Lowest",
+                      "Highest"]
+    assert len(rows) == len(SEED_SETS)
+    for cells, names in zip(rows, SEED_SETS):
+        tables = [report(name).set_index("rung") for name in names]
+        assert [d.loc[B3, "b3_seed"] for d in tables] == [0, 1, 2], names
+        for d in tables[1:]:
+            for rung in (B0, B1, B2):
+                assert d.loc[rung, "net_revenue_eur"] == pytest.approx(
+                    tables[0].loc[rung, "net_revenue_eur"], abs=0.01), (names, rung)
+        shares = [_share(d) for d in tables]
+        assert_row(cells, [window_name(tables[0].loc[B3]), *shares, float(np.mean(shares)),
+                           min(shares), max(shares)], names[0])
+
+
+def _forecast_b3(name: str) -> pd.DataFrame:
+    """B3's rows of a price-forecast table, indexed by the price forecast B3 planned on."""
+    d = report(name)
+    return d[d["rung"] == B3].set_index("price_forecast")
+
+
+def test_the_price_forecast_table_quotes_its_csvs():
+    """Per 2025 window: B3 on the synthetic forecast of the seed-0 ladder table, then on each
+    rung of the day-ahead price forecast: whether all its inputs are published by 12:00 on
+    D-1, its mean absolute error, the negative-price hours it forecast negative, B3's net
+    revenue and its share of the B1-to-B2 gain. As the README says, B0, B1 and B2 earn what
+    the ladder table says, and B3 keeps that table's generation errors: seed 0, the same
+    sigma."""
+    header, rows = table("B3's recovery by price forecast")
+    assert header == ["Window, Berlin time", "Price forecast", "Known at 12:00 on D-1",
+                      "Mean absolute error EUR/MWh", "Negative-price hours forecast negative",
+                      "B3 EUR", "B3's share of the B1-to-B2 gain"]
+    expected = []
+    for ladder, name in zip(LADDER, PRICE_FORECAST):
+        lad = report(ladder).set_index("rung")
+        sigma = lad.loc[B3, "b3_forecast_sigma"]
+        expected.append([window_name(lad.loc[B3]),
+                         f"synthetic: the truth with a {100 * sigma:.0f} % AR(1) error", "no",
+                         "n/a", "n/a", lad.loc[B3, "net_revenue_eur"], _share(lad)])
+        for forecast, g in report(name).groupby("price_forecast", sort=False):
+            g = g.set_index("rung")
+            for rung in (B0, B1, B2):
+                assert g.loc[rung, "net_revenue_eur"] == pytest.approx(
+                    lad.loc[rung, "net_revenue_eur"], abs=0.01), (name, forecast, rung)
+            b3 = g.loc[B3]
+            assert (b3["b3_seed"], b3["b3_forecast_sigma"]) == (lad.loc[B3, "b3_seed"], sigma)
+            assert lad.loc[B3, "b3_seed"] == 0
+            assert 100 * b3["recovery"] == pytest.approx(_share(g))
+            expected.append([window_name(b3), forecast, "yes" if b3["known_at_gate"] else "no",
+                             b3["forecast_mae_eur_mwh"],
+                             f"{b3['negative_hours_caught']} of {b3['negative_hours']}",
+                             b3["net_revenue_eur"], 100 * b3["recovery"]])
+    assert len(rows) == len(expected)
+    for cells, want in zip(rows, expected):
+        assert_row(cells, want, f"{want[0]}, {want[1]}")
+
+
+def test_the_price_forecast_key_result_and_prose_quote_their_csvs():
+    """The key result on the price forecast, and the statements around its table: the hours
+    the models were fitted on, the window with the higher mean price, the negative hours the
+    gate forecasts caught, the TSO forecast against them, and the ranking by error."""
+    b3 = [_forecast_b3(name) for name in PRICE_FORECAST]
+    for d in b3:
+        assert list(d.index) == ["last week", "linear regression", "LightGBM",
+                                 "LightGBM with TSO wind and PV", "realised price"]
+        assert list(d["known_at_gate"]) == [True, True, True, False, False]
+    gate = [100 * d.loc[d["known_at_gate"], "recovery"] for d in b3]
+    tso = [100 * d.loc["LightGBM with TSO wind and PV", "recovery"] for d in b3]
+    real = [100 * d.loc["realised price", "recovery"] for d in b3]
+    synthetic = [_share(report(name).set_index("rung")) for name in LADDER]
+    month = [pd.Timestamp(d["window_start_berlin"].iloc[0]) for d in b3]
+    text = key_results()
+    assert (f"B3 recovers {gate[0].min():.1f} % to {gate[0].max():.1f} % of the gain from B1 to "
+            f"B2 in {month[0].month_name()} {month[0].year} and {gate[1].min():.1f} % to "
+            f"{gate[1].max():.1f} % in {month[1].month_name()} {month[1].year} over the three "
+            f"rungs of the forecast ladder, against {synthetic[0]:.1f} % and {synthetic[1]:.1f} % "
+            "on the synthetic forecast with the same generation errors") in text
+    assert (f"it recovers {tso[0]:.1f} % and {tso[1]:.1f} %; with the realised price as its "
+            f"forecast, {real[0]:.1f} % and {real[1]:.1f} %") in text
+
+    text = prose()
+    for d in b3:
+        assert (d["training_start_berlin"] == "2024-01-02T00:00:00+01:00").all()
+        last = pd.Timestamp(d["training_end_berlin"].iloc[0]) + pd.Timedelta(hours=1)
+        assert last == pd.Timestamp(d["window_start_berlin"].iloc[0])
+    assert ("on every delivery hour from 2 January 2024 to the last hour before the window"
+            in text)
+    stats = report("window_stats.csv").set_index("window")
+    assert (stats.loc["2025-01-01_30d", "mean_price_eur_mwh"]
+            > stats.loc["2025-07-01_30d", "mean_price_eur_mwh"])
+    assert all(g.max() < s for g, s in zip(gate, synthetic))
+    assert gate[0].max() < gate[1].min() and month[0].month == 1
+    assert (b3[0].loc[b3[0]["known_at_gate"], "negative_hours_caught"] == 0).all()
+    assert ("least in January, the window with the higher mean price, where none of them "
+            "forecast any of the negative hours") in text
+    assert all(t > g.max() for t, g in zip(tso, gate))
+    assert "recovers more than any of them in both windows" in text
+    for d in b3:
+        rated = d.drop(index="realised price")
+        assert (list(rated["forecast_mae_eur_mwh"].sort_values().index)
+                == list(rated["net_revenue_eur"].sort_values(ascending=False).index))
+    assert ("In both windows the four forecasts rank the same by mean absolute error as by "
+            "B3's revenue") in text
+
+
 def test_the_ablation_table_quotes_its_csv():
     """Per case of forecast error and terminal value: B0 to B3, B3's recovery and the energy
     B3 holds at the end, all on the showcase's synthetic inputs."""
@@ -377,8 +530,10 @@ def test_no_row_breaks_a_limit_or_settles_imbalance_or_imports():
     """The README says so of every table: no rung commits a schedule or buys grid energy."""
     tables = [pd.read_csv(path) for path in sorted(REPORTS.glob("*.csv"))]
     rungs = [d for d in tables if "violations" in d.columns]
-    # the eleven energy-only experiments' tables, and the aFRR ones once they are published
-    assert len(rungs) == 11 + len(afrr_tables())
+    # the eleven energy-only experiments' tables, and the aFRR, seed and price-forecast ones
+    # once published
+    assert len(rungs) == (11 + len(afrr_tables()) + len(seed_tables())
+                          + len(price_forecast_tables()))
     for d in rungs:
         assert (d["violations"] == 0).all()
         assert (d["imbalance_cost_eur"] == 0).all() and (d["import_cost_eur"] == 0).all()
@@ -452,14 +607,18 @@ def test_each_key_result_sits_in_its_sentence():
 
     b3 = [report(name).set_index("rung") for name in LADDER]
     month = [pd.Timestamp(d.loc[B3, "window_start_berlin"]) for d in b3]
-    recovery = [100 * (d.loc[B3, "net_revenue_eur"] - d.loc[B1, "net_revenue_eur"])
-                / (d.loc[B2, "net_revenue_eur"] - d.loc[B1, "net_revenue_eur"]) for d in b3]
-    assert (f"recovers {recovery[0]:.1f} % ({month[0].month_name()} {month[0].year}) and "
-            f"{recovery[1]:.1f} % ({month[1].month_name()} {month[1].year}) of the gain from "
-            f"B1 to B2") in text
-    sigma = {d.loc[B3, "b3_forecast_sigma"] for d in b3}
-    assert len(sigma) == 1 and {d.loc[B3, "b3_seed"] for d in b3} == {0}
-    assert f"the truth with a {100 * sigma.pop():.0f} % AR(1) error in one random draw" in text
+    shares = [[_share(report(name).set_index("rung")) for name in names] for names in SEED_SETS]
+    mean = [float(np.mean(s)) for s in shares]
+    assert (f"recovers on average {mean[0]:.1f} % ({month[0].month_name()} {month[0].year}) "
+            f"and {mean[1]:.1f} % ({month[1].month_name()} {month[1].year}) of the gain from B1 "
+            f"to B2 over three draws of its forecast errors, from {min(shares[0]):.1f} % to "
+            f"{max(shares[0]):.1f} % and from {min(shares[1]):.1f} % to {max(shares[1]):.1f} %"
+            ) in text
+    every = [report(name).set_index("rung").loc[B3] for names in SEED_SETS for name in names]
+    sigma = {row["b3_forecast_sigma"] for row in every}
+    assert len(sigma) == 1 and {row["b3_seed"] for row in every} == {0, 1, 2}
+    assert (f"the truth with a {100 * sigma.pop():.0f} % AR(1) error in each of three random "
+            f"draws") in text
     planned = [d.loc[B3, "b3_premium_rate_mean_eur_mwh"] for d in b3]
     settled = [d.loc[B3, "premium_rate_mean_eur_mwh"] for d in b3]
     assert (f"It plans on the previous month's realised premium, {planned[0]:.2f} and "
@@ -613,3 +772,116 @@ def test_every_relative_link_in_the_readme_resolves():
         if name.startswith("`") and name.endswith("`"):
             assert target.split("#")[0].endswith(name.strip("`")), f"[{name}]({target})"
     assert not missing, missing
+
+
+# The aFRR tables of the calendar years, of the 30-day windows, and the order of the README's
+# price table.
+AFRR_FAST, AFRR_DAYS = AFRR[:2], (AFRR[8], AFRR[9], AFRR[6], AFRR[7])
+AFRR_PRICED = (AFRR_FAST[0], *AFRR_DAYS[:2], AFRR_FAST[1], *AFRR_DAYS[2:])
+
+
+def _afrr_on(name: str, rung: str) -> pd.DataFrame:
+    """One rung's rows with aFRR of an aFRR table, by connection in MW."""
+    d = report(name)
+    return d[(d["afrr"] == "on") & (d["rung"] == rung)].set_index("conn_mw")
+
+
+def test_the_afrr_price_table_quotes_its_csvs():
+    """Per window: mean and median of the realised German average, and the share of the
+    products after the first day at which the bid rule is accepted."""
+    _, rows = table("aFRR capacity prices by window")
+    assert len(rows) == len(AFRR_PRICED)
+    for cells, name in zip(rows, AFRR_PRICED):
+        r = report(name).iloc[0]
+        assert_row(cells, [window_name(r), r["afrr_up_price_mean_eur_mw_h"],
+                           r["afrr_down_price_mean_eur_mw_h"],
+                           r["afrr_up_price_median_eur_mw_h"],
+                           r["afrr_down_price_median_eur_mw_h"],
+                           100 * r["afrr_up_bid_accepted_share"],
+                           100 * r["afrr_down_bid_accepted_share"]], name)
+
+
+def test_the_afrr_year_table_quotes_its_csvs():
+    """Per year and connection: B2 without aFRR, its aFRR value, the capacity paid, the mean
+    MW held and the rounding bound."""
+    _, rows = table("aFRR capacity in B2, calendar years")
+    expected = []
+    for year, name in zip((2024, 2025), AFRR_FAST):
+        d = report(name)
+        off = d[(d["afrr"] == "off") & (d["rung"] == B2)].set_index("conn_mw")["net_revenue_eur"]
+        for conn, r in _afrr_on(name, B2).iterrows():
+            expected.append([str(year), conn, off[conn], r["afrr_value_b2_eur"],
+                             r["afrr_capacity_revenue_eur"], r["afrr_up_mean_mw"],
+                             r["afrr_down_mean_mw"], r["afrr_rounding_bound_eur"]])
+    assert len(rows) == len(expected)
+    for cells, want in zip(rows, expected):
+        assert_row(cells, want, f"aFRR {want[0]}, {want[1]:g} MW")
+
+
+def test_the_afrr_sensitivity_table_quotes_its_csvs():
+    """Per year and connection: B2's aFRR value under each energy band and price basis. The
+    README says the value falls with the connection with four hours up and rises with one."""
+    _, rows = table("B2's aFRR value by energy band and price basis")
+    suffixes = ("", "_up-hours-1", "_basis-average", "_basis-marginal")
+    expected = []
+    for year in (2024, 2025):
+        names = [f"afrr_{year}_fast{suffix}.csv" for suffix in suffixes]
+        values = [_afrr_on(name, B2)["afrr_value_b2_eur"] if name in AFRR else None
+                  for name in names]
+        assert (np.diff(values[0]) < 0).all() and (np.diff(values[1]) > 0).all(), year
+        assert (values[1] > values[0]).all(), year
+        for conn in values[0].index:
+            expected.append([str(year), conn,
+                             *["not run" if v is None else v[conn] for v in values]])
+    assert len(rows) == len(expected)
+    for cells, want in zip(rows, expected):
+        assert_row(cells, want, f"aFRR sensitivity {want[0]}, {want[1]:g} MW")
+
+
+def test_the_afrr_b3_table_quotes_its_csvs():
+    """Per 30-day window and connection: both rungs' aFRR value, B3's share, the MW it held
+    and the reserve it did not hold. The README says how many gates each window has and that
+    none and no re-plan failed."""
+    _, rows = table("B3's aFRR value on four 30-day windows")
+    expected, gates = [], set()
+    for name in AFRR_DAYS:
+        for conn, r in _afrr_on(name, B3).iterrows():
+            expected.append([window_name(r), conn, r["afrr_value_b2_eur"],
+                             r["afrr_value_b3_eur"], 100 * r["b3_share_of_afrr_value"],
+                             r["afrr_up_mean_mw"], r["afrr_down_mean_mw"],
+                             r["afrr_shortfall_up_mwh"] + r["afrr_shortfall_down_mwh"]])
+            gates.add(int(r["afrr_committed_days"]))
+            assert r["afrr_commit_failures"] == 0 and r["afrr_replan_failures"] == 0
+    assert len(rows) == len(expected)
+    for cells, want in zip(rows, expected):
+        assert_row(cells, want, f"aFRR B3 {want[0]}, {want[1]:g} MW")
+    assert f"It is {gates.pop()} in every window" in prose() and not gates
+
+
+def test_the_afrr_sentences_quote_their_csvs():
+    """The two aFRR key results, the price bases and the one row that holds less than it
+    sold, each figure in its own place."""
+    text = key_results()
+    four = [_afrr_on(name, B2)["afrr_value_b2_eur"] for name in AFRR_FAST]
+    one = [_afrr_on(name.replace(".csv", "_up-hours-1.csv"), B2)["afrr_value_b2_eur"]
+           for name in AFRR_FAST]
+    assert (f"adds to B2 {four[0].min():,.0f} to {four[0].max():,.0f} EUR in 2024 and "
+            f"{four[1].min():,.0f} to {four[1].max():,.0f} EUR in 2025") in text
+    assert (f"With one hour it adds {one[0].min():,.0f} to {one[0].max():,.0f} EUR and "
+            f"{one[1].min():,.0f} to {one[1].max():,.0f} EUR") in text
+    b3 = pd.concat([_afrr_on(name, B3) for name in AFRR_DAYS])
+    shares = 100 * b3["b3_share_of_afrr_value"]
+    assert f"is from {shares.min():.1f} % to {shares.max():.1f} % of B2's" in text
+
+    bid, average, marginal = (
+        _afrr_on(f"afrr_2025_fast{suffix}.csv", B2)["afrr_value_b2_eur"][60.0]
+        for suffix in ("", "_basis-average", "_basis-marginal"))
+    assert (f"{bid:,.0f} EUR on the bid prices, {average:,.0f} EUR if paid the realised average "
+            f"and {marginal:,.0f} EUR if paid the marginal") in prose()
+    short = b3[b3["afrr_shortfall_up_mwh"] + b3["afrr_shortfall_down_mwh"] > 0]
+    assert len(short) == 1 and short["afrr_shortfall_up_mwh"].iloc[0] == 0
+    r = short.iloc[0]
+    assert (f"at {short.index[0]:.0f} MW, {window_name(r)}, B3 misses "
+            f"{r['afrr_shortfall_down_mwh']:.2f} MWh of negative reserve, which costs "
+            f"{r['afrr_shortfall_cost_eur']:,.0f} EUR in penalty and "
+            f"{r['afrr_capacity_cut_eur']:,.0f} EUR of capacity payment") in prose()

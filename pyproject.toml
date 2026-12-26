@@ -5,6 +5,8 @@ minversion = "7.0"
 addopts = "--import-mode=importlib"
 filterwarnings = ["ignore::DeprecationWarning:pulp.*"]
 testpaths = [
+    # the front page against the tables it quotes
+    "tests",
     "projects/01-prosumer-pv-bess-mpc-rl/tests",
     "projects/02-utility-hybrid-plant-dispatch/tests",
     "projects/03-probabilistic-forecast-to-bid/tests",

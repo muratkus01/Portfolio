@@ -9,6 +9,8 @@ dependencies = ["numpy>=1.24", "pandas>=2.0", "pulp>=3.2,<4", "pyarrow>=12"]
 
 [project.optional-dependencies]
 dev = ["pytest>=7.0", "ruff>=0.1"]
+# the day-ahead price forecast B3 can plan on (`hybrid.price_forecast`); its tests skip without it
+forecast = ["lightgbm>=4"]
 
 [build-system]
 requires = ["setuptools>=68"]

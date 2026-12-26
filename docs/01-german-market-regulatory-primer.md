@@ -79,14 +79,14 @@ Key modelling points:
   European merit order, so activation is *stochastic from the bidder's perspective*.
 - Offering capacity **removes headroom** from the energy markets - the opportunity cost
   coupling is the entire optimisation problem for storage. The archived pumped-storage
-  project (A2) modelled it for aFRR; for the battery of Project 02 it is planned, not built.
+  project (A2) modelled it for aFRR, and Project 02 models it for its battery (capacity only).
 - **Prequalification** (*Präqualifikation*) per the TSO Prequalification Conditions is a hard
   gate: minimum bid size, measurement, remote control and proof of availability. A pooled
   bid requires an aggregator's prequalified pool.
 
-**Not implemented in any active project:** FCR, aFRR and mFRR. Project 02 declares aFRR
-settings (`MarketConfig.afrr_*`) that no command reads; aFRR for its battery is planned,
-not built.
+**Implemented:** aFRR capacity for the battery of Project 02, positive and negative, without
+activation (`python -m hybrid.cli afrr`). **Not implemented in any active project:** FCR,
+mFRR, and aFRR activation (balancing energy).
 
 ### 1.4 Imbalance settlement and the balancing group
 

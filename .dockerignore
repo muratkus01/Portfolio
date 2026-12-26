@@ -1,0 +1,13 @@
+# Build context of deploy/Dockerfile: nothing but what it copies.
+*
+!deploy/run_daily.py
+!datakit/__init__.py
+!datakit/datakit.py
+!projects/01-prosumer-pv-bess-mpc-rl/pyproject.toml
+!projects/01-prosumer-pv-bess-mpc-rl/src
+!projects/01-prosumer-pv-bess-mpc-rl/reports/rolling_eval/rolling_eval_terminal_values.csv
+
+# local leftovers inside the source tree (src/prosumer/data is code and stays)
+**/__pycache__
+**/*.egg-info
+projects/01-prosumer-pv-bess-mpc-rl/src/data

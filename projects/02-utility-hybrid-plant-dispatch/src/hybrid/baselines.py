@@ -255,7 +255,8 @@ def b2_no_battery(wind, pv, eff_price, run: RunConfig,
 def b3_rolling(wind, pv, eff_price, wind_fc, pv_fc, price_fc, run: RunConfig,
                export_cap=None, resolve_every: int = 1,
                progress: bool = False, premium=None,
-               afrr: CapacityPrices | None = None) -> dict[str, np.ndarray]:
+               afrr: CapacityPrices | None = None,
+               issued: np.ndarray | None = None) -> dict[str, np.ndarray]:
     """Rolling-horizon MPC on forecast generation and prices.
 
     wind, pv: available generation per step in MW. eff_price: effective price per step in
@@ -267,9 +268,15 @@ def b3_rolling(wind, pv, eff_price, wind_fc, pv_fc, price_fc, run: RunConfig,
         at t, such as the realised value of the month t lies in, which sets next month's rate.
     afrr: the window's aFRR capacity prices, or None, today's B3. With them B3 bids aFRR
         capacity at each gate and re-plans around its awards (`afrr_rungs.b3_reserve`).
+    issued: None, or per step the first step at which price_fc's value for it exists, for a
+        forecast issued once a day (`price_forecast.issued_steps`). A plan made in step t
+        prices a step whose forecast is not issued yet at the forecast for 24 hours earlier,
+        and takes the premium mask from there as well.
     Returns the dispatch arrays of `plant.simulate`, plus per re-solve "solve_time_s" and
     "terminal_price_eur_mwh", the value the plan put on stored energy (0 without one).
     """
+    if afrr is not None and issued is not None:
+        raise NotImplementedError("B3 with aFRR plans on synthetic price forecasts only")
     if afrr is not None:
         # imported here, as afrr_rungs builds on this module
         from .afrr_rungs import b3_reserve
@@ -284,16 +291,22 @@ def b3_rolling(wind, pv, eff_price, wind_fc, pv_fc, price_fc, run: RunConfig,
     terminal_prices: list[float] = []
     plan = None
     offset = 0
+    day = int(round(24 / run.dt))
 
     for t in range(n):
         if t % resolve_every == 0 or plan is None:
             h = min(run.horizon_steps, n - t)
             w = np.concatenate([[wind[t]], wind_fc[t + 1:t + h]])
             s = np.concatenate([[pv[t]], pv_fc[t + 1:t + h]])
-            pr = np.concatenate([[eff_price[t]], price_fc[t + 1:t + h]])
+            # the steps whose forecast prices the plan; the current step's price has cleared
+            ahead = np.arange(t + 1, t + h)
+            if issued is not None:
+                ahead = np.where(issued[ahead] > t, np.maximum(ahead - day, 0), ahead)
+            pr = np.concatenate([[eff_price[t]], price_fc[ahead]])
             if premium is not None:
                 rate, eligible = premium
-                pr = pr + np.where(eligible[t:t + h], rate[t] - rate[t:t + h], 0.0)
+                seen = np.concatenate([[t], ahead])
+                pr = pr + np.where(eligible[seen], rate[t] - rate[seen], 0.0)
             ec = None if export_cap is None else export_cap[t:t + h]
             terminal_prices.append(default_terminal_price(pr, run))
             t0 = time.perf_counter()
@@ -408,7 +421,8 @@ def run_ladder(wind, pv, price, run: RunConfig, premium_rate: float,
                rebap=None, export_cap=None, include_b3=True,
                progress=False, schedule=None, b3_premium_rate=None,
                include_b2_no_battery=False,
-               afrr: CapacityPrices | None = None) -> dict[str, dict]:
+               afrr: CapacityPrices | None = None,
+               price_forecast: tuple[np.ndarray, np.ndarray] | None = None) -> dict[str, dict]:
     """Run every rung on the same window, settle it, and check the ladder invariant.
 
     wind, pv: available generation per step in MW, e.g. np.array([31.2, 29.8, ...]).
@@ -438,6 +452,12 @@ def run_ladder(wind, pv, price, run: RunConfig, premium_rate: float,
         them. A rung may then out-earn B2 by PLAN_MARGIN times its own capacity revenue
         beyond the tolerance: B2 plans its reservations with that margin, so it is a ceiling
         only up to it.
+    price_forecast: None, B3 plans on the synthetic price forecast; or (forecast, issued): a
+        day-ahead price forecast per step, EUR/MWh, and the step from which each value exists
+        (`price_forecast.issued_steps`). B3 then plans every step after the current one on
+        it, with the effective price and the premium mask taken from the forecast instead of
+        the true prices (`b3_rolling`, issued). Its generation forecasts stay synthetic and are
+        drawn as without it, so that the price forecast is all that changes.
     Returns {rung name: dispatch arrays plus "cost" (the settlement) and "violations"}.
     Raises AssertionError when a rung beats perfect foresight B2 on revenue before imbalance,
     NotImplementedError when a rung charged grid energy while the market premium is paid, and
@@ -480,20 +500,28 @@ def run_ladder(wind, pv, price, run: RunConfig, premium_rate: float,
         # B3 plans on the premium it can know, not on the realised value it is settled on: a
         # month's market value is known only once the month is over.
         plan = premium_rate if b3_premium_rate is None else b3_premium_rate
-        # A known limit, optimistic for B3: its effective price and premium mask come from the
-        # true prices, so B3 knows exactly in which steps the premium is lost, also where the
-        # day-ahead auction has not cleared yet when it decides; and under a whole-run rule
-        # the mask at a step depends on how long the run lasts, possibly past the horizon. A
-        # forecaster would see those steps only through its own price forecast.
+        # A known limit, optimistic for B3 on the synthetic forecast: its effective price and
+        # premium mask come from the true prices, so B3 knows exactly in which steps the
+        # premium is lost, also where the day-ahead auction has not cleared yet when it
+        # decides; and under a whole-run rule the mask at a step depends on how long the run
+        # lasts, possibly past the horizon. With price_forecast, B3 sees those steps only
+        # through the forecast, as a deployed controller would.
         eff_b3 = effective_price(price, run.market, plan, run.dt)
         wind_fc, pv_fc, price_fc = make_forecasts(wind, pv, eff_b3, run, rng)
-        eligible = (premium_eligible(price, run.market, run.dt) if run.market.eeg_enabled
+        seen = price if price_forecast is None else price_forecast[0]
+        eligible = (premium_eligible(seen, run.market, run.dt) if run.market.eeg_enabled
                     else np.zeros(len(price), dtype=bool))
         rate = np.broadcast_to(np.asarray(plan, dtype=float), (len(price),))
+        issued = {}
+        if price_forecast is not None:
+            # the forecast replaces the synthetic price forecast and the true-price mask
+            price_fc = effective_price(price_forecast[0], run.market, plan, run.dt)
+            issued = {"issued": price_forecast[1]}
         out["B3 rolling MPC"] = b3_rolling(wind, pv, eff_b3, wind_fc, pv_fc, price_fc, run,
                                            export_cap, progress=progress,
-                                           premium=(rate, eligible), **with_afrr)
-        out["B3 rolling MPC"]["price_error_scale_eur_mwh"] = price_error_scale(eff_b3, run)
+                                           premium=(rate, eligible), **issued, **with_afrr)
+        out["B3 rolling MPC"]["price_error_scale_eur_mwh"] = (
+            price_error_scale(eff_b3, run) if price_forecast is None else None)
 
     # Single-price settlement pays spot on the committed schedule and reBAP on the deviation.
     # settle() pays spot on the whole export, so it must price the deviation at the spread,

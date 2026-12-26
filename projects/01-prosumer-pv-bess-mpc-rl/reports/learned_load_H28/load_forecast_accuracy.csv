@@ -1,0 +1,4 @@
+,MAE kW,RMSE kW,bias kW
+standard load profile,0.1833,0.2997,0.0007
+persistence (last week),0.2354,0.4084,0.0005
+learned,0.1761,0.2937,0.0046

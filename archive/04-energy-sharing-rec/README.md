@@ -1,9 +1,10 @@
 # Project 04 · Energy Sharing and Allocation in Renewable Energy Communities
 
-**Multi-agent reinforcement learning and mechanism design for allocating shared renewable
+**Mechanism design and cooperative game theory for allocating shared renewable
 generation, storage and flexibility across the members of a German energy community - under
 `§42b EnWG` collective building supply, `§21 EEG` Mieterstrom, and the energy-sharing rules
-being transposed from RED II.**
+being transposed from RED II.** Multi-agent reinforcement learning was planned as a later
+rung and was not built (section 0).
 
 ## 0. Implementation status
 
@@ -123,7 +124,7 @@ check is a transformer-level flow limit.
 | | |
 |---|---|
 | **Status** | **Mechanisms, regimes, settlement and cooperative game analysis implemented** · multi-agent RL not yet built |
-| **Method** | Cooperative multi-agent RL (PettingZoo) + allocation mechanism comparison + cooperative game theory |
+| **Method** | Allocation mechanism comparison + cooperative game theory; cooperative multi-agent RL (PettingZoo) planned, not built |
 | **Actors** | 20-200 members: households, small commercial, shared PV, shared battery, heat pumps, wallboxes |
 | **Resolution** | 15 min |
 | **Key question** | Not "how much can a community save?" but "**how should the savings be allocated, and does the allocation rule change the physics?**" |
@@ -192,7 +193,7 @@ is the deliverable most useful to a policymaker.
      which members respond.
 - **Cooperative game analysis** of the resulting payoff allocations: individual rationality,
   stability (core membership), and comparison with Shapley-value and nucleolus benchmarks.
-- **Cooperative multi-agent RL** where members are individually rational agents responding to
+- **Cooperative multi-agent RL** (planned, not built) where members are individually rational agents responding to
   the price signal the mechanism gives them - the feedback loop above.
 - Grid-awareness: a low-voltage feeder model so that "shared" energy respects real network
   limits rather than being a pure accounting exercise.
@@ -301,7 +302,7 @@ their own comfort constraints. **Members are individually rational, not obedient
 the crucial modelling choice, and it is what separates this project from the standard
 community-optimisation study.
 
-### 6.3 Multi-agent MDP
+### 6.3 Multi-agent MDP (planned, not built)
 
 | Element | Definition |
 |---------|-----------|
@@ -356,7 +357,7 @@ sensitivity of results to that correlation is an explicit ablation.
 | **B1** | Static-key sharing with passive members (no behavioural response). **Validation gate** and the realistic status quo |
 | **B2** | Perfect-foresight central optimisation of the entire community as a single entity - the collective ceiling, ignoring individual rationality |
 | **B3** | Rolling-horizon central MPC with realistic forecasts, obedient members |
-| **MARL** | Individually-rational learning agents responding to each mechanism |
+| **MARL** | Individually-rational learning agents responding to each mechanism (planned, not built) |
 
 **Primary KPIs:** collective annual cost (€/a) and, equally weighted in reporting, the
 **per-member distribution** - median, worst-off member, and the count of members worse off
