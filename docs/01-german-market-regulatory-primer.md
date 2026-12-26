@@ -269,17 +269,17 @@ network charges per DSO and grid level.
 | **Mieterstrom** | `§21(3) EEG` | Landlord supplies tenants in the same building with on-site PV electricity, with a *Mieterstromzuschlag* surcharge; supplier obligations apply |
 | **Gemeinschaftliche Gebäudeversorgung** | `§42b EnWG`, introduced by *Solarpaket I* (2024) | A lighter-weight route than Mieterstrom: on-site generation shared among units in a building without the full supplier obligations |
 | **Bürgerenergiegesellschaft** | `§3 Nr. 15 EEG` | Privileged status for citizen energy companies, including tendering exemptions under conditions |
-| **Energy sharing** | RED II Art. 22, IEMD Art. 16 (EU); German transposition via EnWG amendments | Members of a renewable energy community share generation across grid connection points |
+| **Energy sharing** | `§42c EnWG`, implementing Art. 15a of the EU electricity market directive | The operator of a renewable plant shares its electricity with other final customers over the public distribution grid |
 
-**Status note.** Building-level collective supply (`§42b EnWG`) is in force. Broader
-**energy sharing across the public grid** has been the subject of successive EnWG amendment
-drafts; the archived energy-sharing project (A4) was therefore built to be *robust to the
-allocation rule*: it models four allocation mechanisms (static key, dynamic proportional,
-optimisation-based, market-based) under four supply regimes (individual supply, Mieterstrom,
-`§42b EnWG` and energy sharing) and evaluates them on the same physical and economic
-substrate, so the work remains valid regardless of which variant is finally enacted. No
-active project models collective supply or energy sharing, and no project models the
-Bürgerenergiegesellschaft status.
+**Status note.** Building-level collective supply (`§42b EnWG`) is in force. **Energy sharing
+across the public grid** is regulated by [`§42c EnWG`](https://www.gesetze-im-internet.de/enwg_2005/__42c.html):
+grid operators must enable it inside one distribution balancing area from 1 June 2026, and in
+directly adjacent areas of the same control zone from 1 June 2028. It needs quarter-hourly
+metering, a supply contract and a sharing contract with an allocation key, and direct marketing of
+the plant. Network charges and levies are due as usual. The archived energy-sharing project
+([A4](../archive/04-energy-sharing-rec/README.md)) lists the rules with their sources and models
+them next to individual supply, Mieterstrom and `§42b EnWG`. No active project models collective
+supply or energy sharing, and no project models the Bürgerenergiegesellschaft status.
 
 ---
 
@@ -373,7 +373,7 @@ are in no project.
 | Electricity tax | `electricity_tax`; `grid_electricity_tax` in A4 | 2.05 ct/kWh | § 3 StromStG, standard rate, 2024/2025 | 01, A3, A4 |
 | Levies (KWKG, offshore network levy, § 19 StromNEV) as one figure | `levies`; `grid_levies` in A4 | 1.5 ct/kWh | 2024/2025 | 01, A3, A4 |
 | Network charge, energy component | `network_charge` in 01; `grid_network_charge` in A4; `network_energy` in A3 | 8.5 ct/kWh; 6.0 ct/kWh at A3's depot | DSO and BNetzA averages, 2024/2025 | 01, A3, A4 |
-| Feed-in tariff for small PV | `feed_in_tariff` | 7.86 ct/kWh | EEG 2023 § 48 (1) Nr. 1, partial feed-in, February 2025 (A4); a legacy option in 01 | 01, A4 |
+| Feed-in tariff for small PV | `feed_in_tariff` | 7.86 ct/kWh | EEG 2023 § 48 (2) Nr. 1 and § 53 (1), building PV up to 10 kW, partial feed-in, commissioned August 2025 to January 2026 (A4); a legacy option in 01 | 01, A4 |
 | Applicable value, onshore wind | `MarketConfig.anzulegender_wert_wind` | 73.5 EUR/MWh | the BNetzA ceiling of the 2025 onshore tenders (EEG 2023 § 36), as in 2024; not an award | 02 |
 | Applicable value, PV | `MarketConfig.anzulegender_wert_pv` | 68.0 EUR/MWh | the BNetzA ceiling of the 2025 ground-mounted solar tenders (§ 37), 73.7 EUR/MWh in 2024; not an award | 02 |
 | Direct marketing fee | `MarketConfig.direct_marketing_fee` | 3.0 EUR/MWh | a trader's management fee, 2024/2025 | 02 |
@@ -389,5 +389,5 @@ are in no project.
 | aFRR minimum bid | `afrr_min_bid_mw` | 5 MW; A2's RL environment offers nothing below it | the prequalification minimum bid size | A2 |
 | aFRR product block | `block_steps` in A2 | 16 quarter-hours (4 h) | the 4-hour product blocks of regelleistung.net | A2; 02 sets no block length, as it takes the products from Berlin clock time (`afrr_data.capacity_prices`), so the 00-04 product lasts 3 or 5 hours on the daylight-saving days |
 | Mieterstrom surcharge | `mieterstrom_surcharge` | 2.61 ct/kWh, in the Mieterstrom regime | § 21 (3) / § 48a EEG, 2024/2025 | A4 |
-| Internal price of shared energy | `internal_price` | 20 ct/kWh under § 42b EnWG; 24 under Mieterstrom; 18 under energy sharing | an assumption per regime, not a statutory value | A4 |
+| Internal price of shared energy | `internal_price` | 20 ct/kWh under § 42b EnWG; 24 under Mieterstrom; 8 under § 42c EnWG | an assumption per regime, not a statutory value | A4 |
 | Step length | `dt` | 0.25 h | the 15-minute market time unit (section 1.1) | every project |

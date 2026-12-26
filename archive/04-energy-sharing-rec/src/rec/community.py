@@ -10,6 +10,17 @@ from __future__ import annotations
 import numpy as np
 
 from .config import CommunityConfig, MemberConfig, RegimeConfig, RunConfig
+from .para42c import allocate_quarter_hours, consumption_keys
+
+MECHANISMS = ("static_key", "dynamic_proportional", "optimisation", "market")
+KEY_MECHANISMS = ("static_key", "dynamic_proportional")
+
+
+def mechanisms_for(regime: RegimeConfig) -> tuple[str, ...]:
+    """Section 42c (3) no. 2 EnWG requires an agreed allocation key. The two mechanisms that
+    follow a formula can be written into a contract; the greedy ranking of the other two is
+    not treated as a key here. That exclusion is this model's choice, not a court's."""
+    return KEY_MECHANISMS if regime.name == "para_42c" else MECHANISMS
 
 
 # --------------------------------------------------------------------- profiles
@@ -81,6 +92,17 @@ def allocate(generation_kw: np.ndarray, consumption_kw: np.ndarray,
     alloc = np.zeros((n_steps, m))
     gen = np.asarray(generation_kw, dtype=float)
 
+    if run.regime.name == "para_42c":
+        if mechanism in MECHANISMS and mechanism not in KEY_MECHANISMS:
+            raise ValueError(f"{mechanism!r} is not an allocation key (section 42c (3) no. 2 EnWG)")
+        if run.dt != 0.25:
+            raise ValueError("section 42c EnWG is metered and allocated per quarter-hour")
+        if mechanism in KEY_MECHANISMS:
+            draw = consumption_kw * run.dt
+            keys = (ownership_shares(run) if mechanism == "static_key"
+                    else consumption_keys(draw))
+            return allocate_quarter_hours(gen * run.dt, draw, keys).shared / run.dt
+
     if mechanism == "static_key":
         keys = np.array([mem.share_key for mem in run.members], dtype=float)
         keys = keys / keys.sum()
@@ -130,7 +152,7 @@ def member_prices(regime: RegimeConfig) -> tuple[float, float, float]:
               + regime.shared_electricity_tax) * (1 + regime.shared_vat)
     grid = (regime.grid_energy + regime.grid_margin + regime.grid_network_charge
             + regime.grid_levies + regime.grid_electricity_tax) * (1 + regime.grid_vat)
-    export = regime.feed_in_tariff
+    export = regime.market_value if regime.direct_marketing else regime.feed_in_tariff
     return shared, grid, export
 
 
@@ -158,6 +180,25 @@ def sharing_spread(regime: RegimeConfig) -> float:
     return p_grid - external_charge_on_shared(regime) - p_export + regime.mieterstrom_surcharge
 
 
+def internal_price_window(regime: RegimeConfig) -> tuple[float, float]:
+    """(lowest, highest) internal price in EUR/kWh at which neither side loses.
+
+    Below the first value the owner would rather sell the kWh elsewhere. Above the second the
+    consumer pays more for a shared kWh than for one from its other supplier.
+    """
+    _, p_grid, p_export = member_prices(regime)
+    charges = (regime.shared_network_charge + regime.shared_levies
+               + regime.shared_electricity_tax)
+    return p_export - regime.mieterstrom_surcharge, p_grid / (1 + regime.shared_vat) - charges
+
+
+def break_even_residual_markup(res: dict) -> float:
+    """EUR per kWh, VAT included, by which the remaining supply may become dearer before the
+    consumers as a group have lost everything they saved. Section 42c (6) no. 3 EnWG makes the
+    operator warn consumers of exactly this."""
+    return res["consumer_saving"] / res["grid_kwh"]
+
+
 def ownership_shares(run: RunConfig) -> np.ndarray:
     """Each member's share of the community PV, from `share_key`, normalised to sum to 1."""
     k = np.array([m.share_key for m in run.members], dtype=float)
@@ -170,7 +211,8 @@ def settle(consumption_kw: np.ndarray, alloc_kw: np.ndarray, generation_kw: np.n
 
     **Consumers** pay the grid for what is not shared and the internal price (plus charges) for
     what is. **The PV owner** receives the internal price and the Mieterstrom surcharge on
-    shared kWh and the feed-in tariff on the rest. **The community** is both, so internal-price
+    shared kWh and the export price on the rest (the feed-in tariff, or the market value if
+    the plant is in direct marketing). **The community** is both, so internal-price
     payments cancel and only external charges remain.
 
     The identity that ties them together, and that the test suite asserts:
@@ -182,7 +224,7 @@ def settle(consumption_kw: np.ndarray, alloc_kw: np.ndarray, generation_kw: np.n
     perspectives made the internal price look like a real cost rather than a transfer.
 
     The individual counterfactual: every member buys all consumption from the grid, and the PV
-    is exported at the feed-in tariff.
+    is exported at the same export price.
     """
     dt = run.dt
     reg = run.regime

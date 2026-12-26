@@ -159,19 +159,19 @@ def test_mieterstrom_surcharge_rewards_sharing_not_exporting():
 
 # ------------------------------------------------------------------ the policy question
 def test_break_even_charge_zeroes_the_spread():
-    run = RunConfig(members=default_members(4, 0), regime=REGIMES["energy_sharing"])
+    run = RunConfig(members=default_members(4, 0), regime=REGIMES["para_42c"])
     x = break_even_network_charge(run)
-    at = RegimeConfig(**{**REGIMES["energy_sharing"].__dict__, "shared_network_charge": x})
+    at = RegimeConfig(**{**REGIMES["para_42c"].__dict__, "shared_network_charge": x})
     assert sharing_spread(at) == pytest.approx(0.0, abs=1e-12)
 
 
 def test_consumer_cliff_is_a_pricing_failure_not_a_value_failure():
-    """At a charge where every consumer loses, the community still creates value, and a core
+    """At an internal price where every consumer loses, the community still creates value, and a core
     settlement leaves no member worse off than going alone."""
-    reg = RegimeConfig(**{**REGIMES["energy_sharing"].__dict__, "shared_network_charge": 0.05})
+    reg = RegimeConfig(**{**REGIMES["para_42c"].__dict__, "internal_price": 0.14})
     run = RunConfig(days=3, members=default_members(8, 0), regime=reg)
     cons, gen = member_profiles(run), pv_profile(run, 48.0)
-    s = settle(cons, allocate(gen, cons, "optimisation", run), gen, run)
+    s = settle(cons, allocate(gen, cons, "dynamic_proportional", run), gen, run)
     assert individual_rationality(s)["members_worse_off"] == run.members.__len__()
     assert s["coalition_value"] > 0
 

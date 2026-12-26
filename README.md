@@ -109,7 +109,7 @@ The archived projects ([`archive/README.md`](archive/README.md)) carry the numbe
 |:---:|---|---|
 | **A2** · pumped storage | Zero violations; B2 >= B3 >= B1; symmetrical reservation | Reservoir bounds overrode ramp limits during overtopping (resolved by modeling spill). Continuous LP permitted fractional concurrent turbining and pumping to slip past ramp limits (resolved by binary mode mutual exclusion). Capacity sold in aFRR auctions was omitted from heuristics, letting baselines trade through reserved headroom. |
 | **A3** · EV charging | Zero missed declared departures | Per-connector feasibility checks failed to detect collective contention: the price-aware policy missed 108 departures until the Earliest Deadline First (EDF) aggregate floor was implemented. Truncating boundary arrivals at horizon termination falsely scored uncompleted visits as misses (resolved via right-censoring). |
-| **A4** · energy sharing | Core non-emptiness & individual rationality | Coalition value formulation previously mixed retail import savings with operator feed-in revenue; correcting the cooperative surplus proved cooperation remains viable up to a 0.110 EUR/kWh network charge. |
+| **A4** · energy sharing | Core non-emptiness & individual rationality | Coalition value formulation previously mixed retail import savings with operator feed-in revenue; correcting it showed that the internal price only moves value between consumers and owner. Under §42c EnWG both sides gain only between 4.5 and 12.0 ct/kWh. |
 
 ---
 
@@ -175,10 +175,10 @@ Portfolio/
 └── archive/                           ← Set aside 2026-10-09, still tested (88 tests)
     ├── 02-pumped-storage-rl-multimarket/ ← Package: psw (27 tests)
     ├── 03-smart-ev-charging-14a/      ← Package: evc (20 tests)
-    └── 04-energy-sharing-rec/         ← Package: rec (41 tests)
+    └── 04-energy-sharing-rec/         ← Package: rec (88 tests)
 ```
 
-Test counts as `pytest --collect-only` gave them on 2026-12-26: 799 in all, 25 of them in the root `tests/` folder. Started without the gitignored data and with network access, the full suite gave 762 passed and 37 skipped, all 37 of them Project 01's data tests. Project 01's tests download two public inputs from GitHub when they are missing: the BDEW H0 table and the thesis input year. CI installs Project 03's forecast extra, so it runs the LightGBM test as well.
+Test counts as `pytest --collect-only` gave them on 2026-12-26: 846 in all, 25 of them in the root `tests/` folder. Started without the gitignored data and with network access, the full suite gave 806 passed and 40 skipped, all 40 of them Project 01's data tests. Project 01's tests download two public inputs from GitHub when they are missing: the BDEW H0 table and the thesis input year. CI installs Project 03's forecast extra, so it runs the LightGBM test as well.
 
 ---
 

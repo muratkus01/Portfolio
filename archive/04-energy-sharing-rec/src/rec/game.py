@@ -201,6 +201,9 @@ def core_excess(game: Game, x: np.ndarray, values: np.ndarray | None = None,
 def break_even_network_charge(run: RunConfig) -> float:
     """The network charge on shared energy at which sharing stops creating value (s = 0).
 
+    Only the charge on shared energy moves; the rest of the retail price stays. Under section
+    42c EnWG both are the same charge, so there the figure describes a hypothetical rule.
+
     Solved in closed form from `sharing_spread`, because s is linear in the charge. This is
     the number a policymaker needs: below it energy sharing is worth doing, above it no
     allocation rule can rescue it.

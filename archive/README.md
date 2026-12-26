@@ -2,7 +2,7 @@
 
 Three projects were moved here on 2026-10-09 when the portfolio was narrowed from six to
 three. Nothing was deleted and nothing was abandoned mid-flight: each of these ran, was
-tested, and produced the results its README reports. Their 88 tests are still collected by
+tested, and produced the results its README reports. Their tests are still collected by
 the root `pyproject.toml` and still run in CI, so the code stays runnable and the history
 stays honest.
 
@@ -59,7 +59,7 @@ role. The charging sessions are synthetic, so the project cannot yet claim a res
 measured arrivals and departures. The §14a knowledge is retained in
 `docs/01-german-market-regulatory-primer.md`.
 
-### `04-energy-sharing-rec/` (package `rec`, 41 tests)
+### `04-energy-sharing-rec/` (package `rec`, 88 tests)
 
 Cost allocation inside a renewable energy community: a linear production game, the Owen dual
 allocation, the Shapley value, core excess, and the break-even network charge at which sharing
@@ -67,8 +67,10 @@ stops paying.
 
 **What it established.** The cleanest mathematics in the portfolio. The Owen allocation is in
 the core by theorem, the Shapley value is not guaranteed to be, and the sweep across all 1,023
-sub-coalitions shows where that matters. The break-even network charge comes out as a sharp
-threshold rather than a gradual decline.
+sub-coalitions shows where that matters.
+**Updated on 2026-12-26.** Energy sharing now follows §42c EnWG instead of a parametric rule:
+conditions with their sources, allocation per quarter-hour, balancing groups. The old network
+charge sweep and its break-even are superseded.
 
 **Why set aside.** Cooperative game theory appears in none of the nineteen postings collected
 for the job search. It is the most elegant project here and the least employable one.
@@ -83,5 +85,5 @@ pytest archive/03-smart-ev-charging-14a/tests -q
 pytest archive/04-energy-sharing-rec/tests -q
 ```
 
-Their figures, reports and scenario results are untouched under each project directory and
+Apart from the update to `04-energy-sharing-rec/`, their figures, reports and scenario results are untouched under each project directory and
 under `simulations/results/`. They are no longer shown in `showcase.html`.

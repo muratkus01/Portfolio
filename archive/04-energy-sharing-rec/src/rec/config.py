@@ -2,9 +2,9 @@
 
 The project's premise is that the **allocation rule is not neutral**: how shared generation is
 attributed to members determines each member's price signal, which determines their behaviour,
-which changes the community's physical operation. Everything regulatory is therefore a switch,
-so that sensitivity to the still-unsettled German energy-sharing design is a reported result
-rather than an obsolescence risk.
+which would change the community's physical operation once members respond to it (they do not
+respond in this model). The legal route is a set of switches. Energy sharing across the public
+grid follows section 42c EnWG; its conditions and sources are in `para42c.py`.
 """
 from __future__ import annotations
 
@@ -49,12 +49,10 @@ class CommunityConfig:
 class RegimeConfig:
     """The legal route, as a set of switches.
 
-    German energy sharing across the public grid was still moving through successive EnWG
-    amendment drafts, so the enacted detail - above all how network charges and levies apply
-    to shared energy - is uncertain and decisive. Rather than guess, the model parameterises
-    it and reports sensitivity, which is the deliverable most useful to a policymaker.
+    Statutory figures carry their provision. Everything else (retail price parts, internal
+    prices) is a model assumption.
     """
-    name: str = "para_42b"            # individual | mieterstrom | para_42b | energy_sharing
+    name: str = "para_42b"            # individual | mieterstrom | para_42b | para_42c
 
     # what a member pays for a kWh received from within the community
     shared_network_charge: float = 0.0     # EUR/kWh; 0 under building-level supply
@@ -62,39 +60,50 @@ class RegimeConfig:
     shared_electricity_tax: float = 0.0
     shared_vat: float = 0.19
 
-    # residual supply from the grid (full retail price build-up, 2024/2025 BNetzA averages)
+    # residual supply from the grid (assumed retail price build-up)
     grid_energy: float = 0.090
     grid_margin: float = 0.030
     grid_network_charge: float = 0.085
     grid_levies: float = 0.015
-    grid_electricity_tax: float = 0.02050  # EUR/kWh (§ 3 StromStG standard rate, valid 2024/2025)
+    grid_electricity_tax: float = 0.02050  # EUR/kWh (§ 3 StromStG)
     grid_vat: float = 0.19                 # 19% standard VAT (UStG § 12(1))
 
     # export of surplus community generation
-    feed_in_tariff: float = 0.0786         # EUR/kWh (EEG 2023 § 48(1) No. 1, Feb 2025 partial feed-in rate)
-    mieterstrom_surcharge: float = 0.0     # EUR/kWh (§ 21(3) / § 48a EEG Mieterstromzuschlag, 2024/2025)
+    # 7.86 ct/kWh is the rate for building PV up to 10 kW, partial feed-in, commissioned August
+    # 2025 to January 2026 (§ 48 (2), § 53 (1) EEG). Generous for the 120 kWp model plant, which
+    # as a single plant above 100 kW could not claim it at all (§ 21 (1) no. 1 EEG).
+    feed_in_tariff: float = 0.0786
+    # In direct marketing a kWh is worth the market value instead. 4.508 ct/kWh is the annual
+    # market value of solar for 2025 (netztransparenz.de). A market premium comes on top of
+    # every kWh fed in, shared or not, so it cancels when sharing is compared with selling.
+    direct_marketing: bool = False
+    market_value: float = 0.04508
+    mieterstrom_surcharge: float = 0.0     # EUR/kWh (§ 21 (3), § 48a EEG)
 
     # internal price for shared energy, EUR/kWh, before the charges above
     internal_price: float = 0.20
 
     def __post_init__(self) -> None:
-        if self.name not in {"individual", "mieterstrom", "para_42b", "energy_sharing"}:
+        if self.name not in {"individual", "mieterstrom", "para_42b", "para_42c"}:
             raise ValueError(f"unknown regime {self.name!r}")
 
 
 REGIMES = {
     # Every member supplied separately; PV self-consumption only behind their own meter.
     "individual": RegimeConfig(name="individual", internal_price=0.0),
-    # § 21(3) EEG: landlord supplies tenants, surcharge payable, full supplier obligations.
+    # § 21 (3) EEG: supply in the building or quarter without using the grid, surcharge payable.
+    # 2.61 ct/kWh is close to the rate up to 10 kW from August 2024 to January 2025 (2.616).
     "mieterstrom": RegimeConfig(name="mieterstrom", mieterstrom_surcharge=0.0261,
                                 shared_electricity_tax=0.02050, internal_price=0.24),
-    # § 42b EnWG (Solarpaket I, 2024): lighter-weight building-level sharing.
+    # § 42b EnWG: sharing inside one building, without using the grid.
     "para_42b": RegimeConfig(name="para_42b", internal_price=0.20),
-    # Grid-spanning energy sharing: network charges on shared energy are the decisive
-    # unknown, so this regime is swept over that parameter rather than fixed.
-    "energy_sharing": RegimeConfig(name="energy_sharing", shared_network_charge=0.030,
-                                   shared_levies=0.015, shared_electricity_tax=0.02050,
-                                   internal_price=0.18),
+    # § 42c EnWG: sharing over the public distribution grid. Shared energy pays the same network
+    # charge and levies as any other supply, and the plant must be in direct marketing
+    # (sources in para42c.py). The internal price of 8 ct/kWh is an assumption near the middle
+    # of the range in which both sides gain (community.internal_price_window).
+    "para_42c": RegimeConfig(name="para_42c", shared_network_charge=0.085,
+                             shared_levies=0.015, shared_electricity_tax=0.02050,
+                             direct_marketing=True, internal_price=0.08),
 }
 
 
@@ -102,16 +111,13 @@ REGIMES = {
 class RunConfig:
     """Run configuration for REC simulations.
 
-    Note on planned behavioral extensions:
-    - obedient_members: declared for planned price-responsive member behavior
-      (not yet implemented in active static/dynamic sharing allocation baselines).
+    `obedient_members` is read nowhere: members do not respond to prices in this model.
     """
     dt: float = 0.25
     days: int = 14
     seed: int = 0
     mechanism: str = "dynamic_proportional"
     # static_key | dynamic_proportional | optimisation | market
-    # Declared for planned extension; currently members are modeled as non-strategic (obedient)
     obedient_members: bool = True
     correlation: float = 0.35         # inter-member load correlation - see below
 

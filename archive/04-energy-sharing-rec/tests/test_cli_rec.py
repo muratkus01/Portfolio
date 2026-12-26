@@ -12,6 +12,10 @@ SMALL = ["--days", "2", "--members", "6"]
     (["mechanisms"], "Allocation mechanisms"),
     (["regimes"], "Legal regimes"),
     (["policy"], "Network charge on SHARED energy"),
+    (["para42c", "--second-supplier", "2"], "other-supplier"),
+    (["para42c", "--on", "2026-05-31"], "not met"),
+    (["mechanisms", "--regime", "para_42c"], "dynamic_proportional"),
+    (["game", "--regime", "para_42c"], "Core stability"),
     (["game"], "Core stability"),
     (["correlation"], "Inter-member load correlation"),
 ])
