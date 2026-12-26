@@ -13,7 +13,6 @@ prequalification conditions behind `Rules`.
 """
 from __future__ import annotations
 
-from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from itertools import repeat
 
@@ -25,6 +24,7 @@ from scipy.sparse import bmat, coo_matrix, csr_matrix, diags, eye, kron, vstack
 
 from .battery import Battery, Limits, step_hours
 from .features import BERLIN, delivery_day
+from .parallel import process_pool
 from .scenarios import error_table, price_scenarios
 
 DIRECTIONS = ("up", "down")
@@ -220,7 +220,7 @@ def offers(price: pd.Series, bid: pd.DataFrame, days: pd.DatetimeIndex, bat: Bat
                  for d in days]
     steps = [blocks(parts[d].index) for d in days]
     bids = [bid.loc[d].to_numpy(float) for d in days]
-    with ProcessPoolExecutor(workers) as pool:
+    with process_pool(workers) as pool:
         rows = list(pool.map(decide, scenarios, bids, steps, repeat(bat), repeat(rules),
                              repeat(start), chunksize=4))
     return pd.DataFrame(rows, days, bid.columns)

@@ -17,7 +17,6 @@ settle as imbalance.
 """
 from __future__ import annotations
 
-from concurrent.futures import ProcessPoolExecutor
 from itertools import repeat
 
 import numpy as np
@@ -25,6 +24,7 @@ import pandas as pd
 
 from .battery import Battery, Limits, plan, step_hours
 from .features import delivery_day
+from .parallel import process_pool
 from .scenarios import error_table, price_scenarios
 
 BLOCKS = (1, 2, 4, 8, 16, 24)    # sizes of the exclusive group that are reported
@@ -141,7 +141,7 @@ def daily_bid_value(forecast: pd.Series, price: pd.Series, first_day: pd.Timesta
     reals = [price.reindex(g.index).to_numpy(float) for g in points]
     # each day gets only the errors before it, so a later one cannot be read by mistake
     known = [errors.loc[: d - pd.Timedelta(days=1)] for d, _ in days]
-    with ProcessPoolExecutor(workers) as pool:
+    with process_pool(workers) as pool:
         rows = list(pool.map(_one_day, points, reals, known, repeat(bat), repeat(control),
                              chunksize=4))
     return pd.DataFrame(rows, index=[d for d, _ in days], columns=list(BLOCKS))
@@ -194,7 +194,7 @@ def auction_positions(forecast: pd.Series, price: pd.Series, first_day: pd.Times
             charge, discharge = plan(g.to_numpy(float), bat, dt=step_hours(len(g)), limits=lim)
             out[0][d] = discharge - charge
     if groups:
-        with ProcessPoolExecutor(workers) as pool:
+        with process_pool(workers) as pool:
             for (d, _), row in zip(days, pool.map(_positions, points, reals, known, repeat(bat),
                                                   repeat(groups), repeat(control), within,
                                                   chunksize=4)):
