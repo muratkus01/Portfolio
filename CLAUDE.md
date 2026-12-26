@@ -23,7 +23,7 @@ Archived, still built and still tested, but not shown in `showcase.html`:
 - `archive/03-smart-ev-charging-14a/` (`evc`, 20 tests)
 - `archive/04-energy-sharing-rec/` (`rec`, 41 tests)
 
-Run everything, active and archived (762 tests, 24 of them in the root `tests/`, 2026-12-25: started without the gitignored data and with network access, 725 passed and 37 skipped with LightGBM installed; Project 01's tests download the BDEW H0 table and the thesis input year from GitHub when they are missing; CI installs the forecast extra, so it runs the LightGBM test too):
+Run everything, active and archived (763 tests, 25 of them in the root `tests/`, 2026-12-25: started without the gitignored data and with network access, 726 passed and 37 skipped with LightGBM installed; Project 01's tests download the BDEW H0 table and the thesis input year from GitHub when they are missing; CI installs the forecast extra, so it runs the LightGBM test too):
 ```bash
 pytest -q
 ```

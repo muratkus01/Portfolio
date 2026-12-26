@@ -176,7 +176,7 @@ Portfolio/
     └── 04-energy-sharing-rec/         ← Package: rec (41 tests)
 ```
 
-Test counts as `pytest --collect-only` gave them on 2026-12-25: 762 in all, 24 of them in the root `tests/` folder. Started without the gitignored data and with network access, the full suite gave 725 passed and 37 skipped, all 37 of them Project 01's data tests. Project 01's tests download two public inputs from GitHub when they are missing: the BDEW H0 table and the thesis input year. CI installs Project 03's forecast extra, so it runs the LightGBM test as well.
+Test counts as `pytest --collect-only` gave them on 2026-12-25: 763 in all, 25 of them in the root `tests/` folder. Started without the gitignored data and with network access, the full suite gave 726 passed and 37 skipped, all 37 of them Project 01's data tests. Project 01's tests download two public inputs from GitHub when they are missing: the BDEW H0 table and the thesis input year. CI installs Project 03's forecast extra, so it runs the LightGBM test as well.
 
 ---
 

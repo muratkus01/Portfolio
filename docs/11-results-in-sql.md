@@ -82,7 +82,8 @@ Project 02 commits one mean aFRR up price per 30-day window, not an hourly serie
 
 ```sql
 WITH windows AS (
-    SELECT DISTINCT window_start_berlin::DATE AS window_start, afrr_up_price_mean_eur_mw_h AS up_price
+    SELECT DISTINCT (window_start_berlin AT TIME ZONE 'Europe/Berlin')::DATE AS window_start,
+           afrr_up_price_mean_eur_mw_h AS up_price
     FROM (
         SELECT * FROM p02_afrr_2024_01_01_30d UNION ALL BY NAME SELECT * FROM p02_afrr_2024_07_01_30d
         UNION ALL BY NAME SELECT * FROM p02_afrr_2025_01_01_30d UNION ALL BY NAME SELECT * FROM p02_afrr_2025_07_01_30d

@@ -172,6 +172,20 @@ def test_query_matches_doc_output_and_pandas(con, i):
             assert [str(x) for x in got[col]] == [str(x) for x in want[col]], col
 
 
+def test_queries_do_not_depend_on_the_machines_time_zone(con):
+    """DuckDB reads a timestamp with an offset as an instant and casts it to a date in the
+    session's time zone, by default the machine's: a Berlin midnight cast that way is the
+    day before on a machine in UTC."""
+    zones = ("Europe/Berlin", "UTC", "America/New_York")
+    for i, (sql, _) in enumerate(doc_blocks()):
+        got = []
+        for zone in zones:
+            session = con.cursor()
+            session.execute(f"SET TimeZone = '{zone}'")
+            got.append(session.execute(sql).df().to_string(index=False))
+        assert got == [got[0]] * len(zones), f"query {i + 1}"
+
+
 def test_build_names_every_report_csv(con):
     names = {r[0] for r in con.execute("SELECT table_name FROM information_schema.tables").fetchall()}
     csvs = build_results_db.report_csvs()
