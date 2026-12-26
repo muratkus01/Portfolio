@@ -19,14 +19,14 @@ The three active projects, all structured packages with full test suites:
 - `projects/03-probabilistic-forecast-to-bid/` (`f2b`, 103 tests)
 
 In progress since 2026-12-26, plan in `docs/12-plan-projects-04-05.md`:
-- `projects/04-battery-multi-market/` (`bessbid`, 79 tests); imports `hybrid` and `f2b`
+- `projects/04-battery-multi-market/` (`bessbid`, 97 tests); imports `hybrid` and `f2b`
 
 Archived, still built and still tested, but not shown in `showcase.html`:
 - `archive/02-pumped-storage-rl-multimarket/` (`psw`, 27 tests)
 - `archive/03-smart-ev-charging-14a/` (`evc`, 20 tests)
 - `archive/04-energy-sharing-rec/` (`rec`, 41 tests)
 
-Run everything, active and archived (842 tests, 25 of them in the root `tests/`, 2026-12-26: started without the gitignored data and with network access, 805 passed and 37 skipped with LightGBM installed; Project 01's tests download the BDEW H0 table and the thesis input year from GitHub when they are missing; CI installs the forecast extra, so it runs the LightGBM test too):
+Run everything, active and archived (860 tests, 25 of them in the root `tests/`, 2026-12-26: started without the gitignored data and with network access, 823 passed and 37 skipped with LightGBM installed; Project 01's tests download the BDEW H0 table and the thesis input year from GitHub when they are missing; CI installs the forecast extra, so it runs the LightGBM test too):
 ```bash
 pytest -q
 ```

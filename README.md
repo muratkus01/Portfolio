@@ -7,7 +7,7 @@
 - **[01 · Home PV and battery, 15-minute control](projects/01-prosumer-pv-bess-mpc-rl/).** A rolling MPC that uses only what a home system knows when it decides captures **89.4 %** of the perfect-foresight gain over a rule-based controller, on a measured household over 20.5 months out of sample. A reinforcement learning agent (SAC) is benchmarked against it.
 - **[02 · Wind, PV and battery behind one grid connection](projects/02-utility-hybrid-plant-dispatch/).** Day-ahead dispatch under the EEG negative-price rule of each plant vintage, plus aFRR capacity for the battery priced on real auction results. Planning on a day-ahead price forecast known at gate closure, the rolling MPC recovers **19.5 to 34.3 %** (January 2025) and **64.0 to 71.0 %** (July 2025) of the perfect-foresight gain, depending on the forecast model. On synthetic price forecasts it recovers on average 94.4 % and 95.3 %, so the price forecast is where most of the value is lost. Its wind and PV forecasts are synthetic in both cases.
 - **[03 · Forecast to bid](projects/03-probabilistic-forecast-to-bid/).** A LightGBM quantile forecast of wind and PV output, tested once on a frozen 2026 window, has a day-ahead pinball loss of **2.41 MW** against 7.29 MW for climatology, and is settled at real intraday and reBAP prices. The TSOs' published forecast is still better (1.56 MW); the project measures why better forecasts do not always earn more.
-- **In progress: [04 · Grid battery from price forecast to euro](projects/04-battery-multi-market/).** Built so far, on the 2025 validation year: day-ahead price forecasts known at gate closure, bids that offer several schedules at once, and intraday trading after the auction. How the battery bids turned out to matter more than which forecast it uses, and intraday trading paid only until the auction began to trade quarter-hours in October 2025. Since then, bidding in quarter-hours adds more. It ties Projects 02 and 03 together ([plan](docs/12-plan-projects-04-05.md)).
+- **In progress: [04 · Grid battery from price forecast to euro](projects/04-battery-multi-market/).** Built so far, on the 2025 validation year: day-ahead price forecasts known at gate closure, bids that offer several schedules at once, aFRR capacity sold before the auction, and intraday trading after it. Selling aFRR capacity first adds 617,671 EUR to the 767,619 EUR a 10 MW battery earns day-ahead, if its storage management recharges it during a call, and 97,119 EUR if not; calls are not modelled. How the battery bids turned out to matter more than which forecast it uses, and intraday trading paid only until the auction began to trade quarter-hours in October 2025. Since then, bidding in quarter-hours adds more. It ties Projects 02 and 03 together ([plan](docs/12-plan-projects-04-05.md)).
 - **What this shows:** optimisation models formulated, tested against a perfect-information bound and run on real German data; forecasting with an honest validation protocol; regulation turned into constraints. Python, PuLP with CBC, LightGBM, Gymnasium and Stable-Baselines3, pytest, GitHub Actions.
 - **How it was built:** with an AI coding agent, under checks that every result must pass first; three errors those checks found are in [Working with an AI coding agent](docs/10-working-with-ai-agents.md).
 
@@ -167,18 +167,18 @@ Portfolio/
 ├── datakit/                           ← Shared market data loaders & spot price connectors
 ├── deploy/                            ← Daily schedule run: script and Dockerfile
 ├── docs/                              ← Energy market primers, regulatory guides & math
-├── projects/                          ← The three active projects and Project 04, in progress (729 tests)
+├── projects/                          ← The three active projects and Project 04, in progress (747 tests)
 │   ├── 01-prosumer-pv-bess-mpc-rl/    ← Package: prosumer (220 tests; data tests skip without the gitignored data)
 │   ├── 02-utility-hybrid-plant-dispatch/ ← Package: hybrid (327 tests)
 │   ├── 03-probabilistic-forecast-to-bid/ ← Package: f2b (103 tests)
-│   └── 04-battery-multi-market/       ← Package: bessbid (79 tests), in progress
+│   └── 04-battery-multi-market/       ← Package: bessbid (97 tests), in progress
 └── archive/                           ← Set aside 2026-10-09, still tested (88 tests)
     ├── 02-pumped-storage-rl-multimarket/ ← Package: psw (27 tests)
     ├── 03-smart-ev-charging-14a/      ← Package: evc (20 tests)
     └── 04-energy-sharing-rec/         ← Package: rec (41 tests)
 ```
 
-Test counts as `pytest --collect-only` gave them on 2026-12-26: 842 in all, 25 of them in the root `tests/` folder. Started without the gitignored data and with network access, the full suite gave 805 passed and 37 skipped, all 37 of them Project 01's data tests. Project 01's tests download two public inputs from GitHub when they are missing: the BDEW H0 table and the thesis input year. CI installs Project 03's forecast extra, so it runs the LightGBM test as well.
+Test counts as `pytest --collect-only` gave them on 2026-12-26: 860 in all, 25 of them in the root `tests/` folder. Started without the gitignored data and with network access, the full suite gave 823 passed and 37 skipped, all 37 of them Project 01's data tests. Project 01's tests download two public inputs from GitHub when they are missing: the BDEW H0 table and the thesis input year. CI installs Project 03's forecast extra, so it runs the LightGBM test as well.
 
 ---
 
