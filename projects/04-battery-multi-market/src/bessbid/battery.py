@@ -29,6 +29,16 @@ class Battery:
         """Energy between the two state-of-charge limits, MWh in storage."""
         return self.energy_mwh * (self.soc_max_frac - self.soc_min_frac)
 
+    @property
+    def burn_price(self) -> float:
+        """Price in EUR/MWh below which charging and discharging in the same hour would pay.
+
+        Replacing 1 MWh charged and eta_c * eta_d MWh discharged by nothing leaves the storage
+        level as it was and changes the net revenue by p (1 - e) + wear (1 + e), e = eta_c eta_d.
+        """
+        e = self.eta_c * self.eta_d
+        return -self.wear_eur_mwh * (1 + e) / (1 - e)
+
 
 def plan(price: np.ndarray, bat: Battery, binary: bool = True) -> tuple[np.ndarray, np.ndarray]:
     """Charge and discharge volumes (MW, constant over each hour) that maximise net revenue.
@@ -37,11 +47,14 @@ def plan(price: np.ndarray, bat: Battery, binary: bool = True) -> tuple[np.ndarr
     binary: forbid charging and discharging in the same hour. Without it the problem is a
         linear relaxation, which at negative prices burns energy through the losses, so its
         value is an upper bound and not a schedule.
+    The binaries are left out where every price lies above `burn_price`: both at once never
+    pays there, so the relaxation's optimum is already a schedule.
     The battery starts empty (at its lower limit) and ends empty.
     Raises RuntimeError if the solver does not prove optimality.
     """
     price = np.asarray(price, float)
     n, p = len(price), bat.power_mw
+    binary = binary and price.min() <= bat.burn_price
     # variables per hour: charge, discharge, energy above the lower limit, charging allowed
     cost = np.concatenate([price + bat.wear_eur_mwh, -(price - bat.wear_eur_mwh),
                            np.zeros(2 * n)])

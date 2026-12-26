@@ -1,26 +1,27 @@
 # Project 04 · Grid Battery: from Price Forecast to Euro
 
-> **Status: work package 1 of 6 is built.** It covers the day-ahead market on the validation year 2025. The test year 2026 has not been read. The plan is in [docs/12](../../docs/12-plan-projects-04-05.md).
+> **Status: work package 1 and the market side of work package 2, of 6, are built.** Both cover the day-ahead market on the validation year 2025. The test year 2026 has not been read. The plan is in [docs/12](../../docs/12-plan-projects-04-05.md).
 
-**In short.** A 10 MW / 20 MWh battery plans its day-ahead schedule at 12:00 on the day before, on a price forecast that uses only what is known by then.
+**In short.** A 10 MW / 20 MWh battery bids into the day-ahead auction at 12:00 on the day before, using only what is known by then. All shares are of the revenue that perfect price knowledge would have earned in 2025.
 
-- The best forecast, a linear regression with weather forecasts, earns **92.7 %** of what perfect price knowledge would have earned in 2025.
-- **Weather forecasts are worth 13,140 EUR** over the same model without them, for the year (95 % interval 4,164 to 21,104 EUR).
-- **LightGBM does not beat the linear regression** in euro, although with weather its mean absolute error is lower (16.06 against 17.05 EUR/MWh). The linear model orders the hours of a day slightly better, and a battery earns from the order.
-- **Repeating last week's prices already earns 86.5 %.** Forecasting decides over the last part of the revenue, not over most of it.
-- **The quantile forecast is too narrow**: 18.2 % of hours fall below its 10 % quantile and 20.3 % above its 90 % quantile. It has to be recalibrated before any bid may rest on it.
+- **How the battery bids matters more than which forecast it uses.** With fixed volumes on the best forecast it earns 93.6 %. Offering four alternative schedules, of which the auction executes at most one, raises that to 96.2 %, and 24 schedules raise it to 98.0 %.
+- **A better forecast is worth less once the bids react to the price.** With fixed volumes, weather forecasts and averaging two models add 19,909 EUR over the plain linear regression. With 24 schedules they add 2,928 EUR (95 % interval 447 to 5,728 EUR).
+- **With many schedules the forecast is hardly needed at all.** Offering the best schedules of the last 24 days, without any forecast, earns 98.0 %. The forecast's lead over that is 571 EUR, and the interval includes zero (-2,944 to 4,152 EUR). With four schedules the lead is 18,757 EUR (12,959 to 25,098 EUR).
+- **LightGBM alone does not beat the linear regression** in euro. The plain mean of the two weather models had the highest revenue with fixed volumes.
+- **The raw quantile forecast was too narrow** (18.2 % of hours below its 10 % quantile). After recalibration on past errors it is 12.0 %.
 
-## 1. Result
+## 1. Which forecast: fixed volumes
 
 Validation year 2025, 365 delivery days, net revenue after wear ([`battery_value.csv`](reports/validation_2025/battery_value.csv), [`forecast_accuracy.csv`](reports/validation_2025/forecast_accuracy.csv)):
 
 | Price forecast | Known at 12:00 on D-1 | Mean absolute error EUR/MWh | Rank correlation within the day | Net revenue EUR | Share of perfect knowledge |
 |---|---|---:|---:|---:|---:|
-| Last week | yes | 32.83 | 0.789 | 665,565 | 86.5 % |
+| Last week | yes | 32.83 | 0.789 | 665,822 | 86.5 % |
 | Linear | yes | 22.56 | 0.861 | 700,351 | 91.0 % |
-| LightGBM | yes | 23.52 | 0.848 | 689,735 | 89.6 % |
+| LightGBM | yes | 23.52 | 0.848 | 689,734 | 89.6 % |
 | Linear with weather | yes | 17.05 | 0.904 | 713,491 | 92.7 % |
 | LightGBM with weather | yes | 16.06 | 0.895 | 702,202 | 91.2 % |
+| Mean of both with weather | yes | 15.33 | 0.910 | 720,260 | 93.6 % |
 | LightGBM with TSO wind and PV | no | 15.01 | 0.933 | 731,585 | 95.0 % |
 | Realised price | no | 0.00 | 1.000 | 769,704 | 100.0 % |
 
@@ -28,47 +29,103 @@ Difference to the linear regression on the same days, with a 95 % interval from 
 
 | Price forecast | Difference EUR | 95 % interval |
 |---|---:|---|
-| Last week | -34,786 | -49,963 to -20,397 |
-| LightGBM | -10,616 | -20,274 to -1,683 |
+| Last week | -34,529 | -49,714 to -20,118 |
+| LightGBM | -10,617 | -20,276 to -1,683 |
 | Linear with weather | 13,140 | 4,164 to 21,104 |
 | LightGBM with weather | 1,851 | -5,879 to 10,184 |
+| Mean of both with weather | 19,909 | 13,185 to 27,163 |
 | LightGBM with TSO wind and PV | 31,234 | 22,258 to 40,817 |
 
 The transmission system operators' (TSO) wind and PV forecast is due at 18:00, six hours after the auction closes. It is a reference for what better wind and PV information would be worth, not a candidate.
 
-### Why Project 02's figures look so different
+[Project 02](../02-utility-hybrid-plant-dispatch/) reports 19.5 to 71.0 % for its forecasts known at the gate. That is the gain over a rule-based battery in a hybrid plant, over two windows of 30 days. This project divides whole revenues over a year. The two percentages cannot be compared.
 
-[Project 02](../02-utility-hybrid-plant-dispatch/) reports 19.5 to 71.0 % for its forecasts known at the gate. Its measure is the gain over a rule-based battery in a hybrid plant, over two windows of 30 days. This project divides the whole revenue of a standalone battery by the whole revenue under perfect knowledge, over a year. The two percentages cannot be compared.
+## 2. How to bid: several schedules, one executed
 
-## 2. Method
+With fixed volumes the battery trades its plan whatever the price turns out to be. EPEX SPOT also takes block orders that react to the price. Its [trading brochure of December 2024](https://epexspot.com/sites/default/files/2024-12/_Trading%20brochure%202024%20December%20%281%29.pdf) describes exclusive blocks, a group of which at most one is executed, linked blocks, and "Exclusive Links", which combine the two. That allows a battery to offer several day schedules, each with its purchases and sales tied together. The auction maximises economic surplus, so it executes the schedule that earns most at the realised prices, or none if all would lose money.
+
+Share of perfect knowledge by the number of schedules offered ([`bids.csv`](reports/validation_2025/bids.csv)):
+
+| Schedules built on | Fixed volumes | 1 | 2 | 4 | 8 | 16 | 24 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Last week | 86.5 % | 87.3 % | 88.2 % | 92.0 % | 93.5 % | 94.8 % | 95.3 % |
+| Linear | 91.0 % | 91.3 % | 94.2 % | 96.0 % | 96.9 % | 97.4 % | 97.7 % |
+| Linear with weather | 92.7 % | 92.7 % | 94.6 % | 96.2 % | 97.2 % | 97.8 % | 98.2 % |
+| Mean of both with weather | 93.6 % | 93.3 % | 94.8 % | 96.2 % | 97.1 % | 97.8 % | 98.0 % |
+| No forecast: best schedules of the last days | n/a | 84.5 % | 89.3 % | 93.7 % | 96.5 % | 97.6 % | 98.0 % |
+
+For the mean of both weather models: the gain over fixed volumes on the same forecast ([`bids_against_fixed_volumes.csv`](reports/validation_2025/bids_against_fixed_volumes.csv)), and what is left of its lead over the linear regression when both bid the same way ([`bids_by_forecast.csv`](reports/validation_2025/bids_by_forecast.csv)):
+
+| Schedules | Gain over fixed volumes EUR | 95 % interval | Lead over linear EUR | 95 % interval |
+|---:|---:|---|---:|---|
+| 1 | -2,317 | -5,680 to 1,101 | 14,871 | 7,855 to 22,308 |
+| 2 | 9,344 | 5,789 to 13,364 | 4,176 | -198 to 8,470 |
+| 4 | 19,823 | 15,273 to 24,789 | 1,526 | -2,111 to 5,266 |
+| 8 | 27,345 | 21,792 to 33,409 | 1,929 | -1,103 to 5,340 |
+| 16 | 32,578 | 25,905 to 40,275 | 3,436 | 599 to 6,458 |
+| 24 | 34,288 | 27,485 to 42,044 | 2,928 | 447 to 5,728 |
+
+**Is a forecast needed?** The last row of the first table is a control: it offers the best schedules of the most recent days, latest first, and uses no forecast at all. The forecast's lead over it ([`bids_against_no_forecast.csv`](reports/validation_2025/bids_against_no_forecast.csv)):
+
+| Schedules | Forecast's lead over no forecast EUR | 95 % interval |
+|---:|---:|---|
+| 1 | 67,594 | 53,572 to 84,302 |
+| 2 | 42,473 | 33,358 to 51,942 |
+| 4 | 18,757 | 12,959 to 25,098 |
+| 8 | 4,472 | 819 to 8,311 |
+| 16 | 1,374 | -1,884 to 4,782 |
+| 24 | 571 | -2,944 to 4,152 |
+
+The auction itself finds the right schedule once enough of them are offered. A price forecast earns its keep only where few can be offered. This has a consequence for the next work packages: for a battery that may bid this way, little day-ahead revenue is left to win, so further value has to come from other markets.
+
+**A single schedule gains nothing reliable**, even though it is chosen on scenarios and may be rejected. That fits the argument in the plan: scenarios pay only where a decision can still react to the price. With one schedule the only reaction is to stay out, and few days lose money.
+
+**How the schedules are chosen.** The forecast plus the errors of each of the last 90 days gives 90 price scenarios for the day. Each scenario has a best schedule. The group is filled one by one, each time with the schedule that adds most to the mean revenue over all scenarios. The 90 days were set before any result was seen.
+
+## 3. How uncertain the forecast is
+
+Share of 2025's hours at or below the quantile; a calibrated forecast shows 10, 50 and 90 % ([`quantiles.csv`](reports/validation_2025/quantiles.csv)):
+
+| Method | 10 % quantile | 50 % quantile | 90 % quantile | Mean pinball loss EUR/MWh |
+|---|---:|---:|---:|---:|
+| LightGBM quantiles, raw | 18.2 % | 48.6 % | 79.7 % | 6.08 |
+| LightGBM quantiles, recalibrated | 12.0 % | 55.5 % | 90.9 % | 5.85 |
+| Past errors of the linear model with weather | 12.4 % | 55.7 % | 90.4 % | 6.61 |
+| Past errors of the mean of both | 12.1 % | 55.7 % | 90.9 % | 6.01 |
+
+Recalibration shifts each quantile, per hour of the day, by what would have made it right over the last 90 days. The upper quantiles are now close to their target. The lower and middle ones still lie a little too high.
+
+## 4. Method
 
 - **Forecast.** Prices of D-1 and D-7, the TSO load forecast and the calendar come from Project 02. Wind, radiation and temperature forecasts for D come from Open-Meteo's archive of past model runs through Project 03's loader. Each hour reads the newest run that was already published at 12:00 on D-1, with six hours allowed for publication.
 - **Training.** The models are refitted each month on all earlier delivery days since February 2024, when the weather archive begins. The LightGBM settings are Project 02's and were not tuned.
-- **Battery.** 95 % efficiency each way, state of charge between 5 and 95 %, 3 EUR wear per MWh charged and discharged. A mixed-integer programme plans fixed hourly volumes per day. The battery starts and ends each day empty.
-- **Settlement.** Every plan is paid at the realised hourly price. Since 1 October 2025 the auction trades quarter-hours; the project then uses the mean of the four, which is what a constant hourly volume is paid.
+- **Battery.** 95 % efficiency each way, state of charge between 5 and 95 %, 3 EUR wear per MWh charged and discharged. A mixed-integer programme plans hourly volumes per day. The battery starts and ends each day empty.
+- **Settlement.** Every executed schedule is paid at the realised hourly price. Since 1 October 2025 the auction trades quarter-hours; the project then uses the mean of the four, which is what a constant hourly volume is paid.
 
-Only the forecast differs between the rows of the table, so the differences are its value.
+## 5. Checks
 
-## 3. Checks
+- Tests corrupt everything published after the gate and require the features, the calibration and the offered schedules to stay the same. Two of them also show that the check can fail.
+- Every offered schedule can be delivered in full, so nothing is left for imbalance settlement.
+- The plan is compared with a hand calculation and with every schedule on a grid. No bid may earn more than perfect knowledge.
+- Every table in this README is compared with the committed ones. The bid tables follow from one table of daily revenues ([`bids_daily_net_revenue_eur.csv`](reports/validation_2025/bids_daily_net_revenue_eur.csv)).
 
-- A test corrupts everything published after the gate and requires the features to stay the same. A second test shows that this check fails for the TSO reference, as it should.
-- The plan is compared with a hand calculation and with every schedule on a grid.
-- No forecast may earn more than the realised price.
-- Every number in this README is compared with the committed tables.
+## 6. Limits
 
-## 4. Limits
-
-- 2025 is the validation year. The choice between forecasts was made on it, so its figures are not a final result.
-- The battery is a price taker, always available, and trades in one market. Intraday, aFRR and price-dependent bids follow in work packages 2 to 4.
+- **2025 is the validation year.** The choice between forecasts was made on it, so its figures are not a final result.
+- **The number of schedules is a parameter.** The brochure gives no maximum for a group, and I have not found the exchange's current limit. The table shows the result for small groups for that reason.
+- **The auction may reject a block that is in the money**, because one price must clear every order. This is not modelled and makes the bids look better than they would be. Fixed volumes do not carry that risk.
+- The battery is a price taker, always available, and trades in one market. Volumes are not rounded to the exchange's 0.1 MW step. Intraday and aFRR follow in work packages 3 and 4.
 - Emptying the battery every midnight costs little: a yearly plan without that rule earns at most 771,114 EUR under perfect knowledge ([`run.json`](reports/validation_2025/run.json)).
 - Network charges, taxes and the marketing fee are not included.
 
-## 5. Run it
+## 7. Run it
 
 ```bash
 pip install -e "projects/02-utility-hybrid-plant-dispatch" -e "projects/03-probabilistic-forecast-to-bid"
 pip install -e "projects/04-battery-multi-market[forecast]"
-python -m bessbid.cli ladder       # downloads prices and weather on the first run
+python -m bessbid.cli ladder       # section 1; downloads prices and weather on the first run
+python -m bessbid.cli bids         # section 2; a few minutes
+python -m bessbid.cli quantiles    # section 3
 pytest projects/04-battery-multi-market/tests -q
 ```
 

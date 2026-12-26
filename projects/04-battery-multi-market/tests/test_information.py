@@ -84,7 +84,7 @@ def test_radiation_is_read_from_the_label_at_the_end_of_the_hour(inputs) -> None
 
 def test_training_ends_before_the_month_it_forecasts(inputs) -> None:
     f = features.build(*inputs)
-    train, target = next(forecast.monthly_splits(f, 2025))
+    train, target = next(forecast.monthly_splits(f, "2025-01", "2025-01"))
     first = pd.Timestamp("2025-01-01", tz="Europe/Berlin")
     assert train.index.max() < first <= target.index.min()
     assert len(target) == 31 * 24

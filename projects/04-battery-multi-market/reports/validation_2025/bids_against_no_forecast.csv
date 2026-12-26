@@ -1,0 +1,25 @@
+blocks,forecast,reference,difference_eur,ci_low_eur,ci_high_eur,days_better,days_worse
+1,last week,no forecast: best schedules of the last days,21314.415870234236,3104.3415246071872,41506.28046581894,179,180
+1,linear,no forecast: best schedules of the last days,52723.46700475423,37321.30014712172,70664.62959058132,233,125
+1,linear with weather,no forecast: best schedules of the last days,63313.41239228424,48265.00240554982,80169.12963733924,245,113
+1,mean of both with weather,no forecast: best schedules of the last days,67594.20111073424,53571.880713046994,84301.71715045323,252,108
+2,last week,no forecast: best schedules of the last days,-8277.20034143186,-22463.531165665176,5955.155043020099,146,214
+2,linear,no forecast: best schedules of the last days,38297.57383669814,29857.73466238769,47452.70449072026,234,127
+2,linear with weather,no forecast: best schedules of the last days,40886.34794241814,32916.46481601841,49273.66804892912,242,118
+2,mean of both with weather,no forecast: best schedules of the last days,42473.29045461814,33358.301985731014,51942.4112562441,241,120
+4,last week,no forecast: best schedules of the last days,-13564.460715959958,-21677.785689029224,-5000.400905979921,138,223
+4,linear,no forecast: best schedules of the last days,17230.628752250042,12021.829344460692,22709.797513481742,217,144
+4,linear with weather,no forecast: best schedules of the last days,19389.134783330046,13877.550366618185,25136.33033030134,229,132
+4,mean of both with weather,no forecast: best schedules of the last days,18756.610308880045,12958.891905524457,25097.86296223398,229,133
+8,last week,no forecast: best schedules of the last days,-23575.987170295768,-28533.723668668856,-19094.79082456454,106,255
+8,linear,no forecast: best schedules of the last days,2542.9658158842385,-1192.7686000212855,6299.8674821851,178,183
+8,linear with weather,no forecast: best schedules of the last days,4951.107525054243,1209.68747362703,8654.265151508936,197,165
+8,mean of both with weather,no forecast: best schedules of the last days,4471.711213934236,818.7573317307069,8311.206022783505,193,169
+16,last week,no forecast: best schedules of the last days,-21868.778721068942,-26963.45444002343,-17126.970901900626,96,266
+16,linear,no forecast: best schedules of the last days,-2061.855324628941,-5675.496565052095,1478.8515244954358,164,198
+16,linear with weather,no forecast: best schedules of the last days,1270.7440837610545,-2103.868680189627,4558.545250740666,182,180
+16,mean of both with weather,no forecast: best schedules of the last days,1374.4298883010536,-1883.7921702311446,4782.29600664843,182,180
+24,last week,no forecast: best schedules of the last days,-20829.003938358917,-25929.668834193522,-15989.216144151538,96,266
+24,linear,no forecast: best schedules of the last days,-2357.186000198917,-6072.300467855422,1338.443723104838,162,200
+24,linear with weather,no forecast: best schedules of the last days,1924.251273021082,-1482.0408943616592,5241.84679736306,191,171
+24,mean of both with weather,no forecast: best schedules of the last days,570.581992531079,-2944.2079220053115,4152.072270900315,184,178
