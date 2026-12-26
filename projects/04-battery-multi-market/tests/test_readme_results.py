@@ -58,6 +58,77 @@ def test_bid_tables() -> None:
         assert f"| {k} | {_euro(c)} | {_interval(c)} |" in TEXT
 
 
+INTRADAY_ROWS = {
+    "day-ahead price": "Day-ahead price, no intraday forecast", "raw pattern":
+    "Raw quarter-hour pattern", "calibrated pattern": "Calibrated quarter-hour pattern",
+    "with last deviation": "Calibrated pattern and last deviation", "coming hour's index seen":
+    "The same, coming hour's index seen", "realised index": "Realised index, whole day"}
+
+
+def test_intraday_tables() -> None:
+    value = _csv("intraday", "auction", "intraday")
+    gain = _csv("intraday_against_auction_only", "auction", "intraday")
+    only, rule = "no intraday trading", "calibrated pattern"
+    v = value.loc[("24 schedules", only)]
+    assert (f"| No intraday trading | {v['net_revenue_eur']:,.0f} | n/a | n/a | 0 | "
+            f"{v['cycles_per_day']:.2f} |") in TEXT
+    assert set(value.index.get_level_values(1)) == {only, *INTRADAY_ROWS}
+    for kind, label in INTRADAY_ROWS.items():
+        v, g = value.loc[("24 schedules", kind)], gain.loc[("24 schedules", kind)]
+        assert (f"| {label} | {v['net_revenue_eur']:,.0f} | {_euro(g)} | {_interval(g)} | "
+                f"{v['traded_mwh']:,.0f} | {v['cycles_per_day']:.2f} |") in TEXT
+    for spread, r in _csv("intraday_half_spread").iterrows():
+        assert (f"| {spread:.1f} | {_euro(r)} | {_interval(r)} | "
+                f"{r['traded_mwh']:,.0f} |") in TEXT
+    for name, r in _csv("intraday_by_auction").iterrows():
+        assert (f"| {_label(name)} | {value.loc[(name, only), 'net_revenue_eur']:,.0f} | "
+                f"{value.loc[(name, rule), 'net_revenue_eur']:,.0f} | {_euro(r)} | "
+                f"{_interval(r)} |") in TEXT
+    alone = value.loc[("no auction", rule), "net_revenue_eur"]
+    assert f"| No auction | 0 | {alone:,.0f} | n/a | n/a |" in TEXT
+    for period, r in _csv("intraday_by_period").iterrows():
+        assert f"| {period} | {r['days']:.0f} | {_euro(r)} | {_interval(r)} |" in TEXT
+
+
+def test_intraday_statements() -> None:
+    gain = _csv("intraday_against_auction_only", "auction", "intraday").loc["24 schedules"]
+    rule, raw = gain.loc["calibrated pattern"], gain.loc["raw pattern"]
+    period = _csv("intraday_by_period")
+    late = period.loc["October to December"]
+    assert rule["ci_low_eur"] > 0 and late["ci_high_eur"] < 0
+    assert (f"Intraday trading added {_euro(rule)} EUR in 2025 (95 % interval {_interval(rule)} "
+            f"EUR), but only until September.") in TEXT
+    assert f"the same rule lost {-late['difference_eur']:,.0f} EUR in those three months" in TEXT
+    assert period["difference_eur"].sum() == pytest.approx(rule["difference_eur"], abs=0.1)
+    assert raw["ci_low_eur"] < 0 < raw["ci_high_eur"]
+    assert (f"shows no gain ({_euro(raw)} EUR, interval {_interval(raw)} EUR), although perfect "
+            f"knowledge would have added {_euro(gain.loc['realised index'])} EUR") in TEXT
+    seen = gain.loc["coming hour's index seen"]
+    assert f"somewhere between {_euro(rule)} and {_euro(seen)} EUR" in TEXT
+    last = _csv("intraday_against_calibrated_pattern", "auction",
+                "intraday").loc[("24 schedules", "with last deviation")]
+    assert f"nothing on top ({_euro(last)} EUR, 95 % interval {_interval(last)} EUR" in TEXT
+    per_day = _csv("intraday_same_months")["difference_eur_per_day"]
+    before, after = (per_day[f"October to December {y}"] for y in (2024, 2025))
+    assert (f"added {before:.0f} EUR per day to the control in October to December 2024 and "
+            f"{after:.0f} EUR per day in the same months of 2025") in TEXT
+    cycles = _csv("intraday", "auction", "intraday").loc["24 schedules", "cycles_per_day"]
+    assert (f"{cycles['calibrated pattern']:.2f} full cycles per day instead of "
+            f"{cycles['no intraday trading']:.2f}") in TEXT
+
+
+def test_intraday_tables_follow_from_the_daily_one() -> None:
+    daily = pd.read_csv(REPORTS / "intraday_daily_net_revenue_eur.csv", header=[0, 1], index_col=0)
+    totals = _csv("intraday", "auction", "intraday")["net_revenue_eur"]
+    assert len(daily) == 365 and len(daily.columns) == len(totals)
+    for key, column in daily.items():
+        assert column.sum() == pytest.approx(totals[key], abs=0.1)
+    # the auction-only value is the one the bid study found
+    bids = _csv("bids", "forecast", "blocks")["net_revenue_eur"]
+    for name, blocks in (("fixed volumes", "fixed"), ("4 schedules", "4"), ("24 schedules", "24")):
+        assert totals[(name, "no intraday trading")] == pytest.approx(bids[(MEAN, blocks)], abs=1)
+
+
 def test_quantile_table() -> None:
     q = _csv("quantiles", "method", "quantile")
     for name in q.index.get_level_values(0).unique():

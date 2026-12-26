@@ -3,6 +3,7 @@
     python -m bessbid.cli ladder      forecasts, and the battery on fixed volumes (work package 1)
     python -m bessbid.cli quantiles   the price quantiles before and after calibration
     python -m bessbid.cli bids        price-dependent bids (work package 2)
+    python -m bessbid.cli intraday    trading after the auction (work package 3)
 """
 from __future__ import annotations
 
@@ -11,15 +12,18 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
+from f2b.data import read_netztransparenz
 from f2b.weather import fetch_previous_runs
 from hybrid.price_forecast import LGBM_PARAMS, LGBM_ROUNDS, load_inputs
 
-from . import bids, evaluate, features, forecast, scenarios
+from . import bids, evaluate, features, forecast, intraday, scenarios
 from .battery import Battery, plan, settle
 
 ROOT = Path(__file__).resolve().parents[2]
 WEATHER_CACHE = ROOT / "data/raw/open_meteo"
+NETZTRANSPARENZ = ROOT / "data/raw/netztransparenz"      # by hand or script, see its SOURCE.md
 FIRST_TRAINING_YEAR = 2024
 VALIDATION_YEAR = 2025           # the test year 2026 waits for work package 6
 MONTHS = (f"{VALIDATION_YEAR}-01", f"{VALIDATION_YEAR}-12")
@@ -28,6 +32,11 @@ BURN_IN = f"{VALIDATION_YEAR - 1}-10"
 CONTROL = "no forecast: best schedules of the last days"
 FIRST_DAY = pd.Timestamp(VALIDATION_YEAR, 1, 1)
 WEATHER_MODELS = ("linear with weather", "LightGBM with weather")
+AUCTION = {0: "fixed volumes", 4: "4 schedules", 24: "24 schedules"}
+NO_AUCTION = "no auction"
+AUCTION_ONLY = "no intraday trading"
+QUARTER_HOUR_AUCTION = pd.Timestamp(2025, 10, 1)
+HALF_SPREADS = (0.0, 1.5, 3.0, 5.0, 10.0, 15.0)
 BID_FORECASTS = ("last week", "linear", "linear with weather", forecast.MEAN_RUNG)
 
 
@@ -118,6 +127,95 @@ def bid_study(out: Path) -> None:
         out / "bids_daily_net_revenue_eur.csv", index_label="delivery_day")
 
 
+def intraday_study(out: Path) -> None:
+    """Trading after the auction, per auction position, intraday forecast and half-spread."""
+    index = read_netztransparenz(NETZTRANSPARENZ)
+    if index is None or "id_aep" not in index:
+        raise SystemExit(f"no ID AEP in {NETZTRANSPARENZ}; its SOURCE.md says where to get it")
+    bat, f = Battery(), load_features()
+    price = f["price"]
+    fc = forecast.forecast_months(f, BURN_IN, MONTHS[1], WEATHER_MODELS)[forecast.MEAN_RUNG]
+    held = bids.auction_positions(fc, price, FIRST_DAY, bat, tuple(AUCTION))
+    positions = {AUCTION[k]: v for k, v in held.items()}
+    positions[NO_AUCTION] = {d: np.zeros(len(p)) for d, p in positions["fixed volumes"].items()}
+    frame, slopes = intraday.market_frame(price, index["id_aep"],
+                                          FIRST_DAY.tz_localize(features.BERLIN))
+    in_year = {d: g.to_numpy(float) for d, g in price.groupby(features.delivery_day(price.index))
+               if d in positions[NO_AUCTION]}
+
+    def auction_only(name: str) -> pd.Series:
+        return pd.Series({d: float(in_year[d] @ p - bat.wear_eur_mwh * np.abs(p).sum())
+                          for d, p in positions[name].items()})
+
+    def with_intraday(name: str, kind: str, spread: float) -> pd.DataFrame:
+        day = intraday.trade_year(positions[name], frame, kind, slopes, bat, spread)
+        paid = pd.Series({d: float(in_year[d] @ p) for d, p in positions[name].items()})
+        return day.assign(net_eur=day["trading_eur"] + paid)
+
+    daily, rows = {}, {}
+    for name in positions:
+        daily[(name, AUCTION_ONLY)] = only = auction_only(name)
+        sold = sum(np.maximum(p, 0).sum() for p in positions[name].values())
+        rows[(name, AUCTION_ONLY)] = {"net_revenue_eur": only.sum(),
+                                      "cycles_per_day": sold / bat.usable_mwh / bat.eta_d
+                                      / len(only), "traded_mwh": 0.0}
+        for kind in intraday.FORECASTS:
+            day = with_intraday(name, kind, intraday.HALF_SPREAD)
+            daily[(name, kind)] = day["net_eur"]
+            rows[(name, kind)] = {"net_revenue_eur": day["net_eur"].sum(),
+                                  "cycles_per_day": day["discharged_mwh"].mean()
+                                  / bat.usable_mwh / bat.eta_d,
+                                  "traded_mwh": day["traded_mwh"].sum()}
+    names = ["auction", "intraday"]
+    _write(out, "intraday", pd.DataFrame(rows).T.rename_axis(names))
+    d = pd.DataFrame(daily).rename_axis(columns=names)
+    _write(out, "intraday_against_auction_only", pd.concat(
+        {n: evaluate.paired_differences(d[n], AUCTION_ONLY) for n in positions}, names=names))
+    best = "calibrated pattern"
+    _write(out, "intraday_against_calibrated_pattern", pd.concat(
+        {n: evaluate.paired_differences(d[n], best) for n in positions}, names=names))
+    by_auction = d.xs(best, axis=1, level="intraday")
+    _write(out, "intraday_by_auction", evaluate.paired_differences(by_auction, NO_AUCTION),
+           "auction")
+    base = daily[("24 schedules", AUCTION_ONLY)]
+    spreads = {s: with_intraday("24 schedules", best, s) for s in HALF_SPREADS}
+    sweep = evaluate.paired_differences(pd.DataFrame(
+        {AUCTION_ONLY: base, **{s: x["net_eur"] for s, x in spreads.items()}}), AUCTION_ONLY)
+    sweep["traded_mwh"] = pd.Series({s: x["traded_mwh"].sum() for s, x in spreads.items()})
+    _write(out, "intraday_half_spread", sweep, "half_spread_eur_mwh")
+    # Since QUARTER_HOUR_AUCTION the auction itself trades quarter-hours, which the hourly
+    # schedules here do not use; the gain before and after is therefore kept apart.
+    gain = (d["24 schedules"][best] - base).rename("gain_eur")
+    late = np.where(gain.index < QUARTER_HOUR_AUCTION, "January to September",
+                    "October to December")
+    _write(out, "intraday_by_period", pd.concat(
+        {k: evaluate.paired_differences(pd.DataFrame({AUCTION_ONLY: 0.0, "gain": g}),
+                                        AUCTION_ONLY).assign(days=len(g))
+         for k, g in gain.groupby(late)}).droplevel(1), "period")
+    _write(out, "intraday_same_months", same_months(price, frame, slopes, bat), "period")
+    d.round(4).to_csv(out / "intraday_daily_net_revenue_eur.csv", index_label="delivery_day")
+
+
+def same_months(price: pd.Series, frame: pd.DataFrame, slopes: np.ndarray,
+                bat: Battery) -> pd.DataFrame:
+    """October to December of both years: what the calibrated pattern adds to the control.
+
+    Without an auction position, because the group bids need forecasts that start in 2024-10.
+    The pattern is calibrated on 2024, so that year's figure is in-sample.
+    """
+    hours = price.groupby(features.delivery_day(price.index)).size()
+    tables = {}
+    for year in (VALIDATION_YEAR - 1, VALIDATION_YEAR):
+        days = pd.date_range(f"{year}-10-01", f"{year}-12-31")
+        empty = {d: np.zeros(hours[d]) for d in days}
+        daily = pd.DataFrame({k: intraday.trade_year(empty, frame, k, slopes, bat)["trading_eur"]
+                              for k in ("day-ahead price", "calibrated pattern")})
+        table = evaluate.paired_differences(daily, "day-ahead price").assign(days=len(days))
+        tables[f"October to December {year}"] = table.assign(
+            difference_eur_per_day=table["difference_eur"] / len(days))
+    return pd.concat(tables).droplevel(1)
+
+
 def _write(out: Path, name: str, table: pd.DataFrame, index_label: str | None = None) -> None:
     out.mkdir(parents=True, exist_ok=True)
     table.to_csv(out / f"{name}.csv", index_label=index_label)
@@ -129,10 +227,11 @@ def _write(out: Path, name: str, table: pd.DataFrame, index_label: str | None = 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("study", choices=("ladder", "quantiles", "bids"))
+    parser.add_argument("study", choices=("ladder", "quantiles", "bids", "intraday"))
     parser.add_argument("--out", type=Path, default=ROOT / f"reports/validation_{VALIDATION_YEAR}")
     args = parser.parse_args()
-    {"ladder": ladder, "quantiles": quantile_study, "bids": bid_study}[args.study](args.out)
+    {"ladder": ladder, "quantiles": quantile_study, "bids": bid_study,
+     "intraday": intraday_study}[args.study](args.out)
 
 
 if __name__ == "__main__":

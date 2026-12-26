@@ -95,6 +95,16 @@ def executed(schedules: np.ndarray, real: np.ndarray, bat: Battery) -> list[floa
     return [float(max(0.0, paid[:k].max())) for k in BLOCKS]
 
 
+def executed_schedule(schedules: np.ndarray, real: np.ndarray, bat: Battery) -> np.ndarray:
+    """The schedule the auction executes, as net sale per hour in MW; zeros if it takes none."""
+    n = len(real)
+    if not len(schedules):
+        return np.zeros(n)
+    paid = values(schedules, real, bat)[0]
+    k = int(np.argmax(paid))
+    return schedules[k, n:] - schedules[k, :n] if paid[k] > 0 else np.zeros(n)
+
+
 def _one_day(point: pd.Series, real: np.ndarray, errors: pd.DataFrame, bat: Battery,
              control: bool) -> list[float]:
     group = (recent_plans(point.index, errors, bat) if control
@@ -119,3 +129,36 @@ def daily_bid_value(forecast: pd.Series, price: pd.Series, first_day: pd.Timesta
         rows = list(pool.map(_one_day, points, reals, known, repeat(bat), repeat(control),
                              chunksize=4))
     return pd.DataFrame(rows, index=[d for d, _ in days], columns=list(BLOCKS))
+
+
+def _positions(point: pd.Series, real: np.ndarray, errors: pd.DataFrame, bat: Battery,
+               sizes: tuple[int, ...]) -> list[np.ndarray]:
+    group = offer(point, errors, bat, max(sizes))
+    return [executed_schedule(group[:k], real, bat) for k in sizes]
+
+
+def auction_positions(forecast: pd.Series, price: pd.Series, first_day: pd.Timestamp,
+                      bat: Battery, sizes: tuple[int, ...],
+                      workers: int = 10) -> dict[int, dict[pd.Timestamp, np.ndarray]]:
+    """What the auction leaves the battery with: net sale per hour in MW, by group size and day.
+
+    Size 0 stands for fixed volumes, the plan on the forecast itself, always executed.
+    """
+    errors = error_table(forecast, price)
+    days = [(d, g) for d, g in forecast.groupby(delivery_day(forecast.index)) if d >= first_day]
+    points = [g for _, g in days]
+    reals = [price.reindex(g.index).to_numpy(float) for g in points]
+    known = [errors.loc[: d - pd.Timedelta(days=1)] for d, _ in days]
+    groups = tuple(k for k in sizes if k)
+    out: dict[int, dict[pd.Timestamp, np.ndarray]] = {k: {} for k in sizes}
+    if 0 in sizes:
+        for d, g in days:
+            charge, discharge = plan(g.to_numpy(float), bat)
+            out[0][d] = discharge - charge
+    if groups:
+        with ProcessPoolExecutor(workers) as pool:
+            for (d, _), row in zip(days, pool.map(_positions, points, reals, known, repeat(bat),
+                                                  repeat(groups), chunksize=4)):
+                for k, position in zip(groups, row):
+                    out[k][d] = position
+    return out

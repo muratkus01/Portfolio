@@ -37,6 +37,8 @@ class Battery:
         level as it was and changes the net revenue by p (1 - e) + wear (1 + e), e = eta_c eta_d.
         """
         e = self.eta_c * self.eta_d
+        if e == 1.0:
+            return -float("inf")                         # no losses to burn energy with
         return -self.wear_eur_mwh * (1 + e) / (1 - e)
 
 

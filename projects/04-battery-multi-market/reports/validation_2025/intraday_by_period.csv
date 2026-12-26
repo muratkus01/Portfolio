@@ -1,0 +1,3 @@
+period,reference,difference_eur,ci_low_eur,ci_high_eur,days_better,days_worse,days
+January to September,no intraday trading,69204.15837786355,40546.43835910853,104258.90661183863,177,96,273
+October to December,no intraday trading,-8269.200675283955,-13681.905865578592,-3255.1776522437804,34,58,92
