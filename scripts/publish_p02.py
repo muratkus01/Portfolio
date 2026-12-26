@@ -780,7 +780,8 @@ def planned_windows(plan: dict[str, str]) -> set[str]:
 
 
 def total_ram_gb() -> float | None:
-    """The machine's RAM in GB, as Windows reports it; None elsewhere."""
+    """The machine's RAM in GB, from Windows' GlobalMemoryStatusEx or, on Linux and macOS,
+    from sysconf; None where neither tells it."""
     try:
         import ctypes
 
@@ -796,13 +797,16 @@ def total_ram_gb() -> float | None:
             return status.total / 2**30
     except (AttributeError, OSError):                  # not Windows: no windll
         pass
-    return None
+    try:
+        return os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 2**30
+    except (AttributeError, ValueError, OSError):      # Windows: no sysconf; or no such name
+        return None
 
 
 def default_workers() -> int:
     """Parts side by side unless --workers says otherwise: one per logical CPU, and no more
-    than the RAM holds at GB_PER_PART each, where Windows reports the RAM. E.g. 7 on 8 CPUs
-    with 15.7 GB."""
+    than the RAM holds at GB_PER_PART each, where total_ram_gb knows the RAM. E.g. 7 on 8
+    CPUs with 15.7 GB."""
     cpus = os.cpu_count() or 1
     ram = total_ram_gb()
     return max(1, min(cpus, int(ram // GB_PER_PART))) if ram else cpus
