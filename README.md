@@ -8,7 +8,7 @@
 - **[02 · Wind, PV and battery behind one grid connection](projects/02-utility-hybrid-plant-dispatch/).** Day-ahead dispatch under the EEG negative-price rule of each plant vintage, plus aFRR capacity for the battery priced on real auction results. Planning on a day-ahead price forecast known at gate closure, the rolling MPC recovers **19.5 to 34.3 %** (January 2025) and **64.0 to 71.0 %** (July 2025) of the perfect-foresight gain, depending on the forecast model. On synthetic price forecasts it recovers on average 94.4 % and 95.3 %, so the price forecast is where most of the value is lost. Its wind and PV forecasts are synthetic in both cases.
 - **[03 · Forecast to bid](projects/03-probabilistic-forecast-to-bid/).** A LightGBM quantile forecast of wind and PV output, tested once on a frozen 2026 window, has a day-ahead pinball loss of **2.41 MW** against 7.29 MW for climatology, and is settled at real intraday and reBAP prices. The TSOs' published forecast is still better (1.56 MW); the project measures why better forecasts do not always earn more.
 - **In progress: [04 · Grid battery from price forecast to euro](projects/04-battery-multi-market/).** Built so far, on the 2025 validation year: day-ahead price forecasts known at gate closure, bids that offer several schedules at once, aFRR capacity sold before the auction, and intraday trading after it. Selling aFRR capacity first adds 617,671 EUR to the 767,619 EUR a 10 MW battery earns day-ahead, if its storage management recharges it during a call, and 97,119 EUR if not; calls are not modelled. How the battery bids turned out to matter more than which forecast it uses, and intraday trading paid only until the auction began to trade quarter-hours in October 2025. Since then, bidding in quarter-hours adds more. Planning those trades on scenarios instead of one forecast helps only if the battery sees prices before it decides. The assumed cost of battery wear moves the result more than any forecast: at 15 instead of 3 EUR per MWh charged and discharged, the day-ahead revenue falls from 754,548 to 530,527 EUR. It ties Projects 02 and 03 together ([plan](docs/12-plan-projects-04-05.md)).
-- **Started: [05 · Industrial heating and cooling](projects/05-industrial-heating-cooling/).** So far the measured loads of a dairy, the checks on them, and models of chiller, heat pump and storage tank; no operation is optimised yet. The published flow units turned out to be wrong, and a flow sensor in the wrong unit falsifies 72 % of the cooling energy without being noticed if the load is calculated from the same sensors. A published heat pump formula, tied to one nameplate number, predicts the electricity of 19 real screw chillers at other temperatures with a median error of 1.3 %.
+- **In progress: [05 · Industrial heating and cooling](projects/05-industrial-heating-cooling/).** Built so far: the measured loads of a dairy and the checks on them, models of chiller, heat pump and storage tank, and controllers compared on the prices of 2025. On a model site, a heat pump on the chiller's waste heat cuts the energy cost by 36 %. Planning its operation every hour saves another 5.2 %, and wrong load forecasts cost most of the rest. The published flow units turned out to be wrong, and a flow sensor in the wrong unit falsifies 72 % of the cooling energy without being noticed if the load is calculated from the same sensors. A published heat pump formula, tied to one nameplate number, predicts the electricity of 19 real screw chillers at other temperatures with a median error of 1.3 %.
 - **What this shows:** optimisation models formulated, tested against a perfect-information bound and run on real German data; forecasting with an honest validation protocol; regulation turned into constraints. Python, PuLP with CBC, LightGBM, Gymnasium and Stable-Baselines3, pytest, GitHub Actions.
 - **How it was built:** with an AI coding agent, under checks that every result must pass first; three errors those checks found are in [Working with an AI coding agent](docs/10-working-with-ai-agents.md).
 
@@ -168,19 +168,19 @@ Portfolio/
 ├── datakit/                           ← Shared market data loaders & spot price connectors
 ├── deploy/                            ← Daily schedule run: script and Dockerfile
 ├── docs/                              ← Energy market primers, regulatory guides & math
-├── projects/                          ← The three active projects, and Projects 04 and 05 in progress (805 tests)
+├── projects/                          ← The three active projects, and Projects 04 and 05 in progress (830 tests)
 │   ├── 01-prosumer-pv-bess-mpc-rl/    ← Package: prosumer (220 tests; data tests skip without the gitignored data)
 │   ├── 02-utility-hybrid-plant-dispatch/ ← Package: hybrid (327 tests)
 │   ├── 03-probabilistic-forecast-to-bid/ ← Package: f2b (103 tests)
 │   ├── 04-battery-multi-market/       ← Package: bessbid (114 tests), in progress
-│   └── 05-industrial-heating-cooling/ ← Package: heatcool (41 tests), in progress
+│   └── 05-industrial-heating-cooling/ ← Package: heatcool (66 tests), in progress
 └── archive/                           ← Set aside 2026-10-09, still tested (88 tests)
     ├── 02-pumped-storage-rl-multimarket/ ← Package: psw (27 tests)
     ├── 03-smart-ev-charging-14a/      ← Package: evc (20 tests)
     └── 04-energy-sharing-rec/         ← Package: rec (41 tests)
 ```
 
-Test counts as `pytest --collect-only` gave them on 2026-12-27: 919 in all, 26 of them in the root `tests/` folder. Started without the gitignored data and with network access, the full suite gave 882 passed and 37 skipped, all 37 of them Project 01's data tests. Project 01's tests download two public inputs from GitHub when they are missing: the BDEW H0 table and the thesis input year. CI installs Project 03's forecast extra, so it runs the LightGBM test as well.
+Test counts as `pytest --collect-only` gave them on 2026-12-27: 944 in all, 26 of them in the root `tests/` folder. Started without the gitignored data and with network access, the full suite gave 907 passed and 37 skipped, all 37 of them Project 01's data tests. Project 01's tests download two public inputs from GitHub when they are missing: the BDEW H0 table and the thesis input year. CI installs Project 03's forecast extra, so it runs the LightGBM test as well.
 
 ---
 

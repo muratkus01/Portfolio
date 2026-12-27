@@ -113,3 +113,10 @@ def test_front_page_quotes_the_projects_in_progress() -> None:
     model = model.loc[("Screw", "formula scaled to the nameplate")]
     assert (f"the electricity of {model['machines']:.0f} real screw chillers at other "
             f"temperatures with a median error of {100 * model['median_size']:.1f} %") in text
+    ladder = pd.read_csv(P05 / "operation/ladder.csv").set_index("controller")
+    base = ladder.loc["fixed setpoint", "cost_eur"]
+    gas = ladder.loc["gas boiler, no heat pump", "cost_eur"]
+    plan = ladder.loc["rolling plan", "cost_eur"]
+    assert f"cuts the energy cost by {100 * (1 - base / gas):.0f} %" in text
+    more = 100 * (1 - plan / base)
+    assert f"Planning its operation every hour saves another {more:.1f} %" in text

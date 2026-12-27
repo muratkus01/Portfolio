@@ -1,6 +1,6 @@
 # Plan: Projects 04 and 05
 
-Written 2026-12-26. Both are being built; Project 05 started on 2026-12-27; work packages 1 and 2 are built. No result is quoted
+Written 2026-12-26. Both are being built; Project 05 started on 2026-12-27; work packages 1, 2 and 4 are built. No result is quoted
 here: results live in each project's README and come from its committed CSVs.
 
 ## Project 04 · Grid battery from price forecast to euro
@@ -93,7 +93,7 @@ say so.
 | 1 | Load data and check it: gaps, stuck sensors, wrong signs, energy balance per heat exchanger. **Built 2026-12-27** on the dairy weeks; the balance covers one side only, because the other was not measured | a data quality report runs on the raw files, and injected faults are found by a test |
 | 2 | Component models: chiller and heat pump efficiency over load and temperature, tank losses. **Built 2026-12-27.** Free cooling is a rule with an assumed approach, because no published curve was found | each model is compared with a published curve or the measured weeks |
 | 3 | Heat load forecast against a same-hour-last-week baseline | error on a held-out period is committed |
-| 4 | Ladder B0 to B3 in euro and CO2 for one year of prices | ladder table with paired differences |
+| 4 | Ladder B0 to B3 in euro and CO2 for one year of prices. **Built 2026-12-27** on the dairy weeks, repeated over 2025. Minimum up and down times were left out: a step is an hour, and starts cost money | ladder table with paired differences |
 | 5 | Commissioning view: which sensor fault costs how much, and how a shadow run would find it | one table of faults against cost |
 | 6 | Network charges: annual peak price against energy price flexibility | sweep over the peak price |
 
@@ -103,6 +103,8 @@ resolution. If it is too short, WP3 changes to the electric profiles. WP1 and WP
 **What WP1 found.** The dairy's flows are published in the wrong unit, and its winter week holds a reading every 15 minutes, not every minute. The energy of both weeks can be used, the winter peaks cannot. Loads that are calculated from the sensors they should be checked against hide the most expensive faults; WP5 therefore has to assume a separate heat meter or a shadow run.
 
 **What WP2 found.** One published formula covers both machines: tied to a nameplate, it follows the temperature curves of real screw chillers closely. Part load is the weaker part, and with a common line for all screw chillers a tenth of the errors are above 15 %. On weekly averages the chiller's waste heat would be enough for the dairy's hot water, so WP4 has to ask about the hours and the size of the tank, not about the amount.
+
+**What WP4 found.** The heat pump saves far more than any way of running it. Planning every hour adds a few per cent, and simple price rules about one. The gap to perfect foresight comes mostly from the load forecast, so WP3 has a value in euro now. The electric boiler earns almost nothing and doubles the highest hour of electricity; WP6 should start without it. More cold storage helps the plan more than more hot storage. Free cooling was left out, because the glycol is too cold for it in nearly every hour.
 
 ## What this means for the archive
 

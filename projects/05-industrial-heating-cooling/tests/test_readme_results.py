@@ -181,3 +181,97 @@ def test_operating_points_and_waste_heat() -> None:
             f"{share['summer']:.0f} % in summer") in TEXT
     assert (f"the dairy needs {b.loc['winter', 'cooling_kw']:.0f} kW on average in the winter "
             f"week and {b.loc['summer', 'cooling_kw']:.0f} kW in the summer week") in TEXT
+
+
+OPERATION = ROOT / "reports/operation"
+BASE, PLAN, KNOWN = "fixed setpoint", "rolling plan", "rolling plan, loads known"
+
+
+def _run(name: str, *index: str) -> pd.DataFrame:
+    return pd.read_csv(OPERATION / f"{name}.csv").set_index(list(index))
+
+
+def test_ladder_table() -> None:
+    t = _run("ladder", "controller")
+    assert len(t) == 7 and (t["not_served_kwh"].abs() < 1e-6).all()
+    for name, r in t.iterrows():
+        saved = ("reference" if name == BASE else
+                 f"{r['saved_eur']:,.0f} ({r['saved_low']:,.0f} to {r['saved_high']:,.0f})")
+        assert (f"| {_label(name)} | {r['cost_eur']:,.0f} | {saved} | {r['co2_t']:.1f} | "
+                f"{r['gas_mwh']:.1f} | {r['peak_kw']:.0f} |") in TEXT
+        assert r["saved_eur"] == pytest.approx(t.loc[BASE, "cost_eur"] - r["cost_eur"])
+    months = _run("monthly", "month")
+    assert len(months) == 12
+    assert months.sum().to_dict() == pytest.approx(t["cost_eur"].to_dict())
+
+
+def test_ladder_statements() -> None:
+    t = _run("ladder", "controller")
+    saved, base = t["saved_eur"], t.loc[BASE]
+    gas = t.loc["gas boiler, no heat pump"]
+    share = 100 * -gas["saved_eur"] / gas["cost_eur"]
+    assert (f"cuts the cost by {-gas['saved_eur']:,.0f} EUR or {share:.0f} % and the CO2 by "
+            f"{100 * -gas['saved_co2_t'] / gas['co2_t']:.0f} %") in TEXT
+    assert f"cuts the model site's energy cost by {share:.0f} %" in TEXT
+    plan = 100 * saved[PLAN] / base["cost_eur"]
+    assert f"Planning adds {saved[PLAN]:,.0f} EUR or {plan:.1f} %" in TEXT
+    assert f"expected loads saves another {plan:.1f} %, simple price rules about 1 %" in TEXT
+    rules = sorted(100 * saved[r] / base["cost_eur"] for r in (
+        "fixed time window", "cheapest hours of the day"))
+    assert f"Simple price rules reach {rules[0]:.1f} % to {rules[1]:.1f} %" in TEXT
+    best = saved["perfect foresight"]
+    assert (f"The plan wins {100 * saved[PLAN] / best:.0f} % of what perfect foresight would. "
+            f"With known loads it would win {100 * saved[KNOWN] / best:.0f} %") in TEXT
+    assert f"worth up to {saved[KNOWN] - saved[PLAN]:,.0f} EUR a year" in TEXT
+    assert (f"misses {100 - 100 * saved[PLAN] / best:.0f} % of what perfect foresight would "
+            "save. Wrong load forecasts cause "
+            f"{100 * (saved[KNOWN] - saved[PLAN]) / (best - saved[PLAN]):.0f} % of") in TEXT
+
+
+def test_electric_boiler() -> None:
+    t = _run("ladder", "controller")
+    plan, without = t.loc[PLAN], _run("without_electric_boiler", "controller").loc[PLAN]
+    earned = without["cost_eur"] - plan["cost_eur"]
+    assert (f"highest hour is {plan['peak_kw']:.0f} kW instead of the setpoint's "
+            f"{t.loc[BASE, 'peak_kw']:.0f} kW. Without it the plan still saves "
+            f"{without['saved_eur']:,.0f} EUR and peaks at {without['peak_kw']:.0f} kW") in TEXT
+    limit = earned / (plan["peak_kw"] - without["peak_kw"])
+    assert f"earns {earned:.0f} EUR a year, which a peak charge of more than {limit:.2f}" in TEXT
+
+
+def test_sizes() -> None:
+    t = _run("sizes", "changed", "value", "controller")
+    names = {"surcharge": "Surcharge {:.0f} EUR/MWh", "hot_tank_m3": "Hot tank {:.0f} m³",
+             "cold_tank_m3": "Cold tank {:.0f} m³"}
+    as_above = {("surcharge", 60.0), ("hot_tank_m3", 10.0), ("cold_tank_m3", 20.0)}
+    ladder = _run("ladder", "controller")
+    for (changed, value), g in t.groupby(level=[0, 1]):
+        g = g.droplevel([0, 1])
+        above = (changed, value) in as_above
+        assert (f"| {names[changed].format(value)}{' (as above)' if above else ''} | "
+                f"{g.loc[BASE, 'cost_eur']:,.0f} | "
+                f"{g.loc['cheapest hours of the day', 'saved_eur']:,.0f} | "
+                f"{g.loc[PLAN, 'saved_eur']:,.0f} | "
+                f"{100 * g.loc[BASE, 'heat_pump_share']:.0f} % |") in TEXT
+        if above:                                   # both studies ran the same site
+            assert g.loc[PLAN, "cost_eur"] == pytest.approx(ladder.loc[PLAN, "cost_eur"])
+
+    def gain(tank: str, small: float, large: float) -> str:
+        cost = t["cost_eur"].xs(PLAN, level="controller")[tank]
+        return f"{cost[small] - cost[large]:,.0f} EUR"
+    assert f"lowers the yearly cost by {gain('cold_tank_m3', 20.0, 80.0)}" in TEXT
+    assert f"of hot water lowers it by {gain('hot_tank_m3', 10.0, 40.0)}" in TEXT
+    share = 100 * t["heat_pump_share"].xs(BASE, level="controller")["hot_tank_m3"]
+    assert (f"makes {share[10.0]:.0f} % of the hot water, with 2 m³ it is "
+            f"{share[2.0]:.0f} %") in TEXT
+
+
+def test_settings_were_chosen_on_2024() -> None:
+    rules, planner = _run("tuning_rules", "controller"), _run("tuning_planner", "controller")
+    for _, g in rules.groupby(level=0):
+        assert g.loc[g["chosen"], "cost_eur"].tolist() == [g["cost_eur"].min()]
+    best = planner[planner["chosen"]].iloc[0]
+    assert best["horizon"] == 24 and best["reserve"] == 0.2          # "a fifth of the hot tank"
+    cheap = rules.loc["cheapest hours of the day"]
+    assert cheap.loc[cheap["chosen"], "hours"].tolist() == [8]
+    assert "in the 8 cheapest hours of each day" in TEXT

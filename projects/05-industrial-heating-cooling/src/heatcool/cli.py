@@ -2,18 +2,26 @@
 
     python -m heatcool.cli quality       measured loads and what is wrong in them
     python -m heatcool.cli components    chiller, heat pump and tank against published curves
+    python -m heatcool.cli tuning        settings of the controllers, chosen on 2024
+    python -m heatcool.cli operation     controllers from fixed setpoint to perfect foresight
+    python -m heatcool.cli boiler        setpoint and rolling plan without the electric boiler
+    python -m heatcool.cli sizes         the same for other tanks and electricity tariffs
 """
 from __future__ import annotations
 
 import argparse
+import ast
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from . import chillers, components, faults, quality, validation
+from . import chillers, components, faults, ladder, quality, validation
+from .controllers import run_years
 from .dairy import CIRCUITS, HOT_WATER, WEEKS, download, load
+from .plant import Site
+from .year import DEMAND, ZONE, build
 
 REPORTS = Path(__file__).resolve().parents[2] / "reports"
 REFERENCE_DAYS = 3                        # of each week; the other four are checked
@@ -22,7 +30,6 @@ TRIES = 100
 SAMPLING = (5, 15, 30, 60)                # minutes between two readings
 WATER_KWH = 4.186 / 3600                  # per kg and K
 CONDENSER_OUT, HOT_WATER_C = 35.0, 65.0   # deg C; the first is assumed, the second the record's
-DEMAND = [kw for name, (_, kw) in HOT_WATER.items() if name != "surplus"]
 
 
 def _write(out: Path, name: str, table: pd.DataFrame) -> None:
@@ -228,7 +235,47 @@ def components_study(out: Path) -> None:
     _write(out, "week_balance", week_balance(frames))
 
 
+def tuning_study(out: Path) -> None:
+    download()
+    site, x = Site(), build(ladder.TUNING)
+    _write(out, "tuning_rules", ladder.tune(site, x).set_index("controller"))
+    _write(out, "tuning_planner", ladder.tune_planner(site, x).set_index("controller"))
+
+
+def _tuned(out: Path) -> dict[str, dict]:
+    """The settings chosen on 2024, as committed."""
+    rules = pd.read_csv(out / "tuning_rules.csv")
+    rules["starts"] = [ast.literal_eval(v) if isinstance(v, str) else v for v in rules["starts"]]
+    return ladder.chosen(rules) | ladder.planner_settings(pd.read_csv(out / "tuning_planner.csv"))
+
+
+def operation_study(out: Path) -> None:
+    settings = _tuned(out)
+    site, x = Site(), build(ladder.TEST)
+    logs = run_years(ladder.jobs(site, x, settings), ladder.WORKERS)
+    _write(out, "ladder", ladder.ladder(logs))
+    month = x.index.tz_convert(ZONE).month
+    _write(out, "monthly", pd.DataFrame(
+        {name: log["cost_eur"].groupby(month).sum() for name, log in logs.items()})
+        .rename_axis("month"))
+
+
+def boiler_study(out: Path) -> None:
+    _write(out, "without_electric_boiler", ladder.without_electric_boiler(
+        Site(), build(ladder.TEST), _tuned(out)))
+
+
+def sizes_study(out: Path) -> None:
+    settings = _tuned(out)
+    table = ladder.sensitivity(Site(), build(ladder.TEST), settings)
+    _write(out, "sizes", table.set_index(["changed", "value", "controller"]))
+
+
 STUDIES = {"quality": (quality_study, "data_quality"),
+           "tuning": (tuning_study, "operation"),
+           "operation": (operation_study, "operation"),
+           "boiler": (boiler_study, "operation"),
+           "sizes": (sizes_study, "operation"),
            "components": (components_study, "components")}
 
 

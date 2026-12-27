@@ -1,11 +1,13 @@
-# Project 05 · Industrial Heating and Cooling: Loads and Machines First
+# Project 05 · Industrial Heating and Cooling: Loads, Machines, Controllers
 
-> **Status: work packages 1 and 2 of 6, the measured loads and the models of the machines.** No operation is optimised yet and nothing here is a saving in euro. The plan is in [docs/12](../../docs/12-plan-projects-04-05.md).
+> **Status: work packages 1, 2 and 4 of 6: the measured loads, the models of the machines, and the controllers.** The load forecast (3), sensor faults in operation (5) and peak charges (6) are open. The plan is in [docs/12](../../docs/12-plan-projects-04-05.md).
 
-**The question of the whole project.** How much does an industrial site save when heat pump, chillers, boilers and storage follow the electricity price and the weather instead of fixed setpoints? And how much of that survives forecast errors and faulty sensors? Before a controller can be trusted, the measurements it reads have to be. And the models of its machines have to fit real ones. These two parts are done.
+**The question of the whole project.** How much does an industrial site save when heat pump, chillers, boilers and storage follow the electricity price and the weather instead of fixed setpoints? And how much of that survives forecast errors and faulty sensors? Before a controller can be trusted, the measurements it reads have to be. And the models of its machines have to fit real ones. Sections 1 to 5 cover both, section 6 answers the first question for a model site.
 
-**In short.** The data are one winter and one summer week of measured loads from a Norwegian dairy.
+**In short.** The data are one winter and one summer week of measured loads from a Norwegian dairy. For section 6 they are repeated over 2025 with German prices.
 
+- **The machine matters more than its controller.** A heat pump on the chiller's waste heat cuts the model site's energy cost by 36 %. Planning its operation on prices and expected loads saves another 5.2 %, simple price rules about 1 %.
+- **The plan misses 43 % of what perfect foresight would save.** Wrong load forecasts cause 85 % of that gap, not the prices.
 - **The published units are wrong, and the numbers themselves show it.** The record calls every flow a mass flow in kg/s. The glycol flow is in m³/h and the hot-water flow in kg/h.
 - **The winter week looks like minute data but is not.** Its values lie on straight lines between points 15 minutes apart. Only the summer week has a new reading every minute.
 - **A load calculated from the sensors cannot check those sensors.** A flow in the wrong unit falsifies 72 % of the energy and is never found that way. With a separate heat meter, 99 % of such faults lasting 24 hours are found.
@@ -156,31 +158,104 @@ The glycol temperatures are measured. The condenser's 35 °C is an assumption, t
 
 The heat pump would need 65 % of the waste heat in winter and 34 % in summer. This says nothing about the hours: hot water is drawn in bursts, and whether a tank can bridge them is the next question. According to the record's list of meters, the dairy itself takes hot water from its CO2 refrigeration plants. This is a model site with the dairy's loads, not the dairy.
 
-## 6. Method
+## 6. The controllers: what following the price is worth
+
+**The site.** It has the dairy's loads, German prices and German weather, and it does not exist. A chiller (220 kW of cooling) feeds a cold tank of 20 m³. It rejects its heat outdoors or keeps it at 35 °C for a heat pump (100 kW of heat), which fills a hot tank of 10 m³ at 65 °C. A gas boiler (250 kW) starts when the hot tank is empty, and there is an electric boiler (100 kW). The machines follow the models of section 5.
+
+**The year.** The winter week is repeated from October to March and the summer week from April to September. Prices, CO2 intensity and temperature are the real hours of 2025.
+
+| Assumption | Value | Where it comes from |
+|---|---:|---|
+| Electricity | Day-ahead price plus 60 EUR/MWh | [Levies of 26.51 EUR/MWh in 2025](https://www.ihk.de/giessen-friedberg/geschaeftsbereiche/innovation/energie/energiekosten-senken/spitzenausgleich-anerkennung-von-systemen-zur-foerderung-der-en-3153132); the rest, for grid energy charge, tax and margin, is assumed |
+| Peak charge | None | Left to work package 6 |
+| Gas | 86 EUR/MWh | [Destatis, companies using 1,000 to 10,000 GJ, 2025](https://www.destatis.de/DE/Presse/Pressemitteilungen/2026/03/PD26_111_61243.html), CO2 price included |
+| CO2 of gas | 181.4 g/kWh | [EBeV 2030, Annex 2](https://www.gesetze-im-internet.de/ebev_2030/anlage_2.html), gross calorific value |
+| CO2 of electricity | Hourly German mix | [Energy-Charts](data/raw/year/SOURCE.md) |
+| Gas boiler, heat pump start | 90 %, 1 EUR | Assumed |
+
+**The controllers.** All settings were chosen on 2024 ([`tuning_rules.csv`](reports/operation/tuning_rules.csv), [`tuning_planner.csv`](reports/operation/tuning_planner.csv)) and then used unchanged on 2025.
+
+- **Fixed setpoint:** the heat pump runs between two levels of the hot tank.
+- **Fixed time window:** it fills the tank in the same hours every day.
+- **Cheapest hours of the day:** it fills the tank in the 8 cheapest hours of each day.
+- **Rolling plan:** a mixed-integer programme plans the next 24 hours, every hour anew. It knows the published prices, but tomorrow's only from 13:00. It expects the loads of a mean workday or weekend day. It keeps a fifth of the hot tank as a reserve.
+- **Perfect foresight:** the same programme with all prices and loads of the next three days known. It shows what is left to win.
+
+Costs of 2025 with 95 % intervals from resampled weeks ([`ladder.csv`](reports/operation/ladder.csv)):
+
+| Controller | Cost EUR | Saved against the fixed setpoint EUR | CO2 t | Gas MWh | Highest hour of electricity kW |
+|---|---:|---:|---:|---:|---:|
+| Gas boiler, no heat pump | 62,808 | -22,877 (-24,114 to -21,557) | 140.3 | 457.8 | 68 |
+| Fixed setpoint | 39,931 | reference | 95.6 | 2.6 | 88 |
+| Fixed time window | 39,492 | 440 (191 to 709) | 94.4 | 4.5 | 88 |
+| Cheapest hours of the day | 39,520 | 411 (171 to 668) | 94.7 | 5.9 | 171 |
+| Rolling plan | 37,858 | 2,074 (1,734 to 2,438) | 93.3 | 1.0 | 173 |
+| Rolling plan, loads known | 36,512 | 3,419 (3,063 to 3,833) | 90.7 | 0.7 | 176 |
+| Perfect foresight | 36,272 | 3,660 (3,289 to 4,071) | 90.0 | 0.2 | 178 |
+
+- **The heat pump saves far more than any controller.** It cuts the cost by 22,877 EUR or 36 % and the CO2 by 32 %, before its purchase is paid for.
+- **Planning adds 2,074 EUR or 5.2 %.** Simple price rules reach 1.0 % to 1.1 %.
+- **Load forecasts are the weak point, not prices.** The plan wins 57 % of what perfect foresight would. With known loads it would win 93 %. A better load forecast is therefore worth up to 1,346 EUR a year here, which is the subject of work package 3.
+- **The electric boiler is not worth its peak.** With it the plan's highest hour is 173 kW instead of the setpoint's 88 kW. Without it the plan still saves 2,031 EUR and peaks at 93 kW ([`without_electric_boiler.csv`](reports/operation/without_electric_boiler.csv)). The boiler earns 43 EUR a year, which a peak charge of more than 0.54 EUR per kW and year would use up.
+
+**Does the waste heat suffice hour by hour, and how large must the tank be?** One thing is changed at a time, the settings stay as they are ([`sizes.csv`](reports/operation/sizes.csv)). The last column is the share of the hot water that the heat pump makes under the fixed setpoint:
+
+| Changed | Cost with fixed setpoint EUR | Saved by cheapest hours EUR | Saved by rolling plan EUR | Heat pump's share |
+|---|---:|---:|---:|---:|
+| Surcharge 30 EUR/MWh | 32,096 | 417 | 2,268 | 99 % |
+| Surcharge 60 EUR/MWh (as above) | 39,931 | 411 | 2,074 | 99 % |
+| Surcharge 120 EUR/MWh | 55,602 | 390 | 2,196 | 99 % |
+| Hot tank 2 m³ | 43,010 | -151 | 2,700 | 88 % |
+| Hot tank 5 m³ | 41,031 | 27 | 2,497 | 95 % |
+| Hot tank 10 m³ (as above) | 39,931 | 411 | 2,074 | 99 % |
+| Hot tank 20 m³ | 40,084 | 1,253 | 2,567 | 100 % |
+| Hot tank 40 m³ | 40,348 | 1,625 | 3,059 | 100 % |
+| Cold tank 5 m³ | 39,927 | 492 | 1,131 | 99 % |
+| Cold tank 20 m³ (as above) | 39,931 | 411 | 2,074 | 99 % |
+| Cold tank 80 m³ | 40,205 | 476 | 4,942 | 99 % |
+
+- **Yes, with 10 m³.** The heat pump then makes 99 % of the hot water, with 2 m³ it is 88 %.
+- **More cold storage is worth more than more hot storage.** With the plan, 80 instead of 20 m³ of glycol lowers the yearly cost by 2,595 EUR. 40 instead of 10 m³ of hot water lowers it by 568 EUR. The chiller uses most of the electricity, and only the cold tank can move it. Glycol that warms up by 2 K stores little, 80 m³ hold 171 kWh of cooling. The tanks' prices are not included.
+- **The surcharge hardly changes the saving**, because it is the same in every hour.
+
+## 7. Method
 
 - **Checks.** Missing values, a value that stays the same for more than twice as long as in the reference days, temperatures and flows outside the reference range plus 10 %, negative flow, a temperature difference with the wrong sign, and a load that differs from flow times temperature difference by more than 5 % and 1 kW.
 - **One rule was changed after the first run.** The range check first objected to 1,103 minutes in summer. In all of them the pump stood still and the pipe had warmed up. It now looks at a circuit only while its pump runs.
 - **Models** are linear in the heat moved once the temperatures are known, as a mixed-integer programme needs it. They raise an error outside the temperatures they were fitted on.
+- **The simulation has the last word.** Every controller only gives orders. The same simulated site then runs the hour with the real loads, gives cooling priority, limits the heat pump to the waste heat there is, and starts the gas boiler when the tank is empty. All loads were served by all seven controllers.
+- **A chiller below its lowest load** switches on and off within the hour and pays for running at its lowest load that share of the time.
+- **The plan** uses whole on/off decisions for its first 6 hours and allows partly running machines after that. By then it has been made anew.
+- **Two flaws were found and removed before 2025 was run.** The plan first burned gas in advance for peaks it only expected. And the first simulated site kept all of the chiller's waste heat at 35 °C even if the heat pump needed little of it.
 - **Tests** check each rule and each model on made-up data where the answer is known, and that every table here equals the committed one.
 
-## 7. Limits
+## 8. Limits
 
-- **Two weeks of one small dairy.** They show daily patterns, not a year. The yearly cooling load will have to be modelled from them and the weather.
+- **Two weeks of one small dairy.** They show daily patterns, not a year. Section 6 repeats them, so its intervals cover the prices and the weather, not the loads. Norwegian loads are combined with German prices and weather.
 - **The heat meter in section 3 is perfect.** A real one has an error of its own, so small sensor offsets would be found less often than the table says.
 - **The energy balance covers one side only.** The files hold no measurements from the other side of the heat exchangers.
 - **The hot water has no measured temperatures**, so only its flows are checked, and only for gaps and sign.
 - **No chiller in the comparison makes glycol below zero.** Their chilled water leaves at 3 °C or more. For the dairy's glycol only the formula's own range speaks, which starts at -10 °C.
 - **The chillers are 25 years old or more, and large.** The smallest screw chiller cools 383 kW, while the dairy needs 43 kW on average in the winter week and 88 kW in the summer week. Newer or smaller machines may differ.
-- **Part load of the heat pump** is not covered by the formula. It will use the chillers' line, which is an assumption.
-- **Free cooling** is only a rule with an assumed 5 K between outdoor air and water. No published curve was found to test it.
+- **Part load of the heat pump** is not covered by the formula. It uses the chillers' line, which is an assumption.
+- **The load forecast knows the season.** It is the mean of the other days of the measured week, and it never contains the day itself. Real loads change more from week to week, so a real forecast would be worse.
+- **The outdoor temperature is taken as known** by the plan. It only moves the chiller's efficiency.
+- **The hot water is heated from 10 °C by the heat pump alone.** Preheating with the 35 °C water directly would save electricity and is not modelled.
+- **CO2 uses the mean mix of each hour**, not the power plant that reacts to a change.
+- **Free cooling** is left out of section 6, because the glycol is too cold for it: 2025 had 6 suitable hours. It is only a rule with an assumed 5 K between outdoor air and water. No published curve was found to test it.
 
-## 8. Run it
+## 9. Run it
 
 ```bash
 pip install -e "projects/05-industrial-heating-cooling[dev]"
 python -m heatcool.cli quality     # sections 1 to 4; under a minute, downloads 3 MB on the first run
 python -m heatcool.cli components  # section 5; seconds, downloads 1.4 MB on the first run
+# section 6, in this order; downloads 2 MB on the first run, minutes each on 12 processes
+python -m heatcool.cli tuning
+python -m heatcool.cli operation
+python -m heatcool.cli boiler
+python -m heatcool.cli sizes
 pytest projects/05-industrial-heating-cooling/tests -q
 ```
 
-Data: Bengsch et al. (2024), [Zenodo 10497515](https://doi.org/10.5281/zenodo.10497515), CC BY 4.0. The hourly means and the tables of sections 1 to 4 are derived from it. Details are in [`SOURCE.md`](data/raw/zenodo_10497515/SOURCE.md). Chiller curves: EnergyPlus 24.2.0. Heat pump formula: Jesper et al. (2021), CC BY-SA 4.0.
+Data: Bengsch et al. (2024), [Zenodo 10497515](https://doi.org/10.5281/zenodo.10497515), CC BY 4.0. The hourly means and the tables of sections 1 to 4 are derived from it. Details are in [`SOURCE.md`](data/raw/zenodo_10497515/SOURCE.md). Chiller curves: EnergyPlus 24.2.0. Heat pump formula: Jesper et al. (2021), CC BY-SA 4.0. Prices, CO2 intensity and weather: [`SOURCE.md`](data/raw/year/SOURCE.md).
