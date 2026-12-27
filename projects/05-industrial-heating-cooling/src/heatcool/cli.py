@@ -1,4 +1,8 @@
-"""Command line: `python -m heatcool.cli quality` writes the tables of the README's section 1."""
+"""Command line for the README's tables.
+
+    python -m heatcool.cli quality       measured loads and what is wrong in them
+    python -m heatcool.cli components    chiller, heat pump and tank against published curves
+"""
 from __future__ import annotations
 
 import argparse
@@ -8,15 +12,17 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import faults, quality
+from . import chillers, components, faults, quality, validation
 from .dairy import CIRCUITS, HOT_WATER, WEEKS, download, load
 
-REPORTS = Path(__file__).resolve().parents[2] / "reports/data_quality"
+REPORTS = Path(__file__).resolve().parents[2] / "reports"
 REFERENCE_DAYS = 3                        # of each week; the other four are checked
 LENGTHS = {"1 hour": 60, "6 hours": 360, "24 hours": 1440}
 TRIES = 100
 SAMPLING = (5, 15, 30, 60)                # minutes between two readings
 WATER_KWH = 4.186 / 3600                  # per kg and K
+CONDENSER_OUT, HOT_WATER_C = 35.0, 65.0   # deg C; the first is assumed, the second the record's
+DEMAND = [kw for name, (_, kw) in HOT_WATER.items() if name != "surplus"]
 
 
 def _write(out: Path, name: str, table: pd.DataFrame) -> None:
@@ -157,16 +163,84 @@ def quality_study(out: Path) -> None:
     hourly.to_csv(out / "loads_hourly.csv")
 
 
-STUDIES = {"quality": quality_study}
+def operating_points(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """COP where this project needs it. The glycol temperatures are the measured ones."""
+    points = {f"chiller, glycol of the {week} week": (glycol_back(x), CONDENSER_OUT, 1)
+              for week, x in frames.items()}
+    points["chiller, chilled water back at 12"] = (12.0, CONDENSER_OUT, 1)
+    points["heat pump on the condenser's water"] = (CONDENSER_OUT, HOT_WATER_C, 0)
+    points["heat pump on cold water at 10"] = (10.0, HOT_WATER_C, 0)
+    return pd.DataFrame({name: {
+        "source_in_c": source, "sink_out_c": sink, "lift_k": sink - source,
+        "cop": components.heat_pump_cop(source, sink) - used_cold,
+        "standard_deviation": components.SIGMA}
+        for name, (source, sink, used_cold) in points.items()}).T.rename_axis("use")
+
+
+def glycol_back(x: pd.DataFrame) -> float:
+    """Mean temperature of the glycol coming back from both circuits, weighted by flow."""
+    flow = sum(x[c.flow].sum() for c in CIRCUITS.values())
+    return float(sum((x[c.flow] * x[c.warm]).sum() for c in CIRCUITS.values()) / flow)
+
+
+def week_balance(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """Could the chillers' waste heat make the hot water? Weekly means in kW, full-load COPs."""
+    rows = {}
+    for week, x in frames.items():
+        cooling = float(sum(x[c.load].mean() for c in CIRCUITS.values()))
+        demand = float(x[DEMAND].mean().sum())
+        cold = components.chiller_cop(glycol_back(x), CONDENSER_OUT)
+        lift = components.heat_pump_cop(CONDENSER_OUT, HOT_WATER_C)
+        waste = cooling * (1 + 1 / cold)
+        rows[week] = {"cooling_kw": cooling, "chiller_electricity_kw": cooling / cold,
+                      "waste_heat_kw": waste, "hot_water_kw": demand,
+                      "heat_pump_electricity_kw": demand / lift,
+                      "waste_heat_needed_kw": demand * (1 - 1 / lift),
+                      "share_of_waste_heat_needed": demand * (1 - 1 / lift) / waste}
+    return pd.DataFrame(rows).T.rename_axis("week")
+
+
+def components_study(out: Path) -> None:
+    download()
+    chillers.download()
+    machines = chillers.read()
+    kinds = {k: [m for m in machines if m.kind == k] for k in ("Screw", "Centrifugal")}
+    both = kinds["Screw"] + kinds["Centrifugal"]
+    _write(out, "chiller_temperature", validation.summary(
+        validation.temperature_errors(both), ["kind", "model"]))
+    part = pd.concat([validation.part_load_errors(group) for group in kinds.values()])
+    table = validation.summary(part, ["kind", "model"])
+    table["standby"] = part.groupby(["kind", "model"], sort=False)["standby"].mean()
+    _write(out, "chiller_part_load", table)
+    lines = {k: validation.fit_standby(group) for k, group in kinds.items()}
+    _write(out, "part_load_line", pd.DataFrame({
+        "standby": lines, "median_lowest_load": {
+            k: float(np.median([m.lowest for m in group])) for k, group in kinds.items()}})
+        .rename_axis("kind"))
+    _write(out, "tank_loss", validation.tank_losses())
+    tanks = [components.Tank(v) for v in (2.0, 10.0, 50.0)]
+    _write(out, "tank_decay", pd.DataFrame({
+        "loss_w_per_k": [t.loss_w_per_k for t in tanks],
+        "lost_per_day": [1 - (1 - t.decay_per_hour()) ** 24 for t in tanks]},
+        index=pd.Index([t.volume_m3 for t in tanks], name="volume_m3")))
+    frames = {week: load(week) for week in WEEKS}
+    _write(out, "operating_points", operating_points(frames))
+    _write(out, "week_balance", week_balance(frames))
+
+
+STUDIES = {"quality": (quality_study, "data_quality"),
+           "components": (components_study, "components")}
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("study", choices=STUDIES)
-    parser.add_argument("--out", type=Path, default=REPORTS)
+    parser.add_argument("--out", type=Path, help="default: this project's reports folder")
     args = parser.parse_args()
-    args.out.mkdir(parents=True, exist_ok=True)
-    STUDIES[args.study](args.out)
+    study, folder = STUDIES[args.study]
+    out = args.out or REPORTS / folder
+    out.mkdir(parents=True, exist_ok=True)
+    study(out)
 
 
 if __name__ == "__main__":

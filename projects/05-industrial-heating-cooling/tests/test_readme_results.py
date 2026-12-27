@@ -97,4 +97,87 @@ def test_sampling_table() -> None:
     energy = quarter[["energy_error_min", "energy_error_max"]].abs().max(axis=1)
     assert (f"cooling energy is off by at most {energy[COOLING].max():.0f} % and that of any "
             f"hot-water flow by at most {energy.drop(COOLING).max():.0f} %. The highest "
-            f"quarter-hour comes out up to {quarter['peak_error_max'].max():.0f} % too high") in TEXT
+            "quarter-hour comes out up to "
+            f"{quarter['peak_error_max'].max():.0f} % too high") in TEXT
+
+
+COMPONENTS = ROOT / "reports/components"
+
+
+def _part(name: str, *index: str) -> pd.DataFrame:
+    return pd.read_csv(COMPONENTS / f"{name}.csv").set_index(list(index))
+
+
+def _tenth(x: float) -> str:
+    return f"{100 * x:.1f} %"
+
+
+def test_chiller_tables() -> None:
+    heat, part = _part("chiller_temperature", "kind", "model"), _part("chiller_part_load",
+                                                                      "kind", "model")
+    for table in (heat, part):
+        assert len(table) == (8 if table is heat else 6)
+        for (kind, model), r in table.iterrows():
+            assert (f"| {kind} | {_label(model)} | {_tenth(r['median_size'])} | "
+                    f"{_tenth(r['size_90_percent_stay_below'])} | "
+                    f"{_tenth(r['mean_error'])} |") in TEXT
+    assert (heat.groupby("kind")[["machines", "points"]].nunique() == 1).all().all()
+    screw, turbo = (heat.loc[(k, "formula as published")] for k in ("Screw", "Centrifugal"))
+    all_ = part.groupby("kind")["machines"].first()
+    assert (f"{screw['machines']:.0f} screw chillers with {screw['points']:.0f} points and "
+            f"{turbo['machines']:.0f} centrifugal ones with {turbo['points']:,.0f}.") in TEXT
+    assert (f"{all_['Screw'] - screw['machines']:.0f} screw and "
+            f"{all_['Centrifugal'] - turbo['machines']:.0f} centrifugal ones") in TEXT
+
+
+def test_chiller_statements() -> None:
+    heat = _part("chiller_temperature", "kind", "model").loc["Screw"]
+    part = _part("chiller_part_load", "kind", "model").loc["Screw"]
+    scaled = heat.loc["formula scaled to the nameplate"]
+    raw, fixed = heat.loc["formula as published"], heat.loc["nameplate COP, no temperature"]
+    assert (f"the electricity of {scaled['machines']:.0f} real screw chillers at other "
+            f"temperatures with a median error of {_tenth(scaled['median_size'])}") in TEXT
+    assert (f"with a median error of {_tenth(scaled['median_size'])}. A COP that ignores "
+            f"temperature is off by {_tenth(fixed['median_size'])}") in TEXT
+    assert (f"over the screw chillers is {_tenth(raw['mean_error'])}, but a single machine is "
+            f"typically {_tenth(raw['median_size'])} better or worse") in TEXT
+    line, simple = (part.loc[m] for m in ("line fitted on the other machines",
+                                          "electricity proportional to load"))
+    assert line["median_size"] >= simple["median_size"]       # said in the text, not hidden
+    assert (f"from {_tenth(simple['size_90_percent_stay_below'])} to "
+            f"{_tenth(line['size_90_percent_stay_below'])} and removes most") in TEXT
+    standby = _part("part_load_line", "kind").loc["Screw", "standby"]
+    assert f"a fixed part of {100 * standby:.0f} % of full power" in TEXT
+
+
+def test_tank_table() -> None:
+    t = _part("tank_loss", "volume_l")
+    for volume, r in t.iterrows():
+        assert f"| {volume:,} | {' | '.join(f'{v:.0f}' for v in r)} |" in TEXT
+    assert (t["model_100_mm_w"] < t["allowed_w"]).all()
+    lost = _part("tank_decay", "volume_m3").loc[10.0, "lost_per_day"]
+    assert f"A tank of 10 m³ then loses {_tenth(lost)} of its heat" in TEXT
+
+
+def test_operating_points_and_waste_heat() -> None:
+    for use, r in _part("operating_points", "use").iterrows():
+        assert (f"| {_label(use)} | {r['source_in_c']:.1f} | {r['sink_out_c']:.0f} | "
+                f"{r['lift_k']:.0f} | {r['cop']:.1f} |") in TEXT
+    b, loads = _part("week_balance", "week"), _csv("whole_week", *PLACE)["mean_kw"]
+    for column, label in (("cooling_kw", "Cooling load, measured"),
+                          ("chiller_electricity_kw", "Electricity of the chiller, model"),
+                          ("waste_heat_kw", "Waste heat of the chiller, model"),
+                          ("hot_water_kw", "Hot water without the surplus, from the record"),
+                          ("heat_pump_electricity_kw", "Electricity of the heat pump, model"),
+                          ("waste_heat_needed_kw", "Waste heat the heat pump needs, model")):
+        cells = [f"{b.loc[week, column]:.1f}" for week in ("winter", "summer")]
+        assert f"| {label} | {' | '.join(cells)} |" in TEXT
+    for week in b.index:                                       # the balance starts at section 1
+        assert b.loc[week, "cooling_kw"] == pytest.approx(loads[week][COOLING].sum())
+        water = loads[week].drop([*COOLING, "surplus"]).sum()
+        assert b.loc[week, "hot_water_kw"] == pytest.approx(water)
+    share = 100 * b["share_of_waste_heat_needed"]
+    assert (f"need {share['winter']:.0f} % of the waste heat in winter and "
+            f"{share['summer']:.0f} % in summer") in TEXT
+    assert (f"the dairy needs {b.loc['winter', 'cooling_kw']:.0f} kW on average in the winter "
+            f"week and {b.loc['summer', 'cooling_kw']:.0f} kW in the summer week") in TEXT

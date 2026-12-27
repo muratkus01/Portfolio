@@ -20,7 +20,7 @@ P01 = ROOT / "projects/01-prosumer-pv-bess-mpc-rl"
 P02 = ROOT / "projects/02-utility-hybrid-plant-dispatch"
 P03 = ROOT / "projects/03-probabilistic-forecast-to-bid"
 P04 = ROOT / "projects/04-battery-multi-market/reports/validation_2025"
-P05 = ROOT / "projects/05-industrial-heating-cooling/reports/data_quality"
+P05 = ROOT / "projects/05-industrial-heating-cooling/reports"
 
 
 def _text(name: str) -> str:
@@ -105,7 +105,11 @@ def test_front_page_quotes_the_projects_in_progress() -> None:
     wear = pd.read_csv(P04 / "wear.csv").query("market == 'day-ahead' and cycles_allowed == 'any'")
     wear = wear.set_index("wear_eur_mwh")["net_revenue_eur"]
     assert f"falls from {wear[3.0]:,.0f} to {wear[15.0]:,.0f} EUR" in text
-    fault = pd.read_csv(P05 / "injected_faults.csv").query(
+    fault = pd.read_csv(P05 / "data_quality/injected_faults.csv").query(
         "fault == 'flow in the wrong unit' and not load_from_own_meter").set_index("length")
     assert (fault["found"] == 0).all()
     assert f"falsifies {100 * fault.loc['24 hours', 'median_energy_error']:.0f} % of the" in text
+    model = pd.read_csv(P05 / "components/chiller_temperature.csv").set_index(["kind", "model"])
+    model = model.loc[("Screw", "formula scaled to the nameplate")]
+    assert (f"the electricity of {model['machines']:.0f} real screw chillers at other "
+            f"temperatures with a median error of {100 * model['median_size']:.1f} %") in text

@@ -1,6 +1,6 @@
 # Plan: Projects 04 and 05
 
-Written 2026-12-26. Both are being built; Project 05 started on 2026-12-27 with work package 1. No result is quoted
+Written 2026-12-26. Both are being built; Project 05 started on 2026-12-27; work packages 1 and 2 are built. No result is quoted
 here: results live in each project's README and come from its committed CSVs.
 
 ## Project 04 · Grid battery from price forecast to euro
@@ -91,7 +91,7 @@ say so.
 | WP | Content | Done when |
 |---|---|---|
 | 1 | Load data and check it: gaps, stuck sensors, wrong signs, energy balance per heat exchanger. **Built 2026-12-27** on the dairy weeks; the balance covers one side only, because the other was not measured | a data quality report runs on the raw files, and injected faults are found by a test |
-| 2 | Component models: chiller and heat pump efficiency over load and temperature, tank losses | each model is compared with a published curve or the measured weeks |
+| 2 | Component models: chiller and heat pump efficiency over load and temperature, tank losses. **Built 2026-12-27.** Free cooling is a rule with an assumed approach, because no published curve was found | each model is compared with a published curve or the measured weeks |
 | 3 | Heat load forecast against a same-hour-last-week baseline | error on a held-out period is committed |
 | 4 | Ladder B0 to B3 in euro and CO2 for one year of prices | ladder table with paired differences |
 | 5 | Commissioning view: which sensor fault costs how much, and how a shadow run would find it | one table of faults against cost |
@@ -101,6 +101,8 @@ say so.
 resolution. If it is too short, WP3 changes to the electric profiles. WP1 and WP2 do not need it.
 
 **What WP1 found.** The dairy's flows are published in the wrong unit, and its winter week holds a reading every 15 minutes, not every minute. The energy of both weeks can be used, the winter peaks cannot. Loads that are calculated from the sensors they should be checked against hide the most expensive faults; WP5 therefore has to assume a separate heat meter or a shadow run.
+
+**What WP2 found.** One published formula covers both machines: tied to a nameplate, it follows the temperature curves of real screw chillers closely. Part load is the weaker part, and with a common line for all screw chillers a tenth of the errors are above 15 %. On weekly averages the chiller's waste heat would be enough for the dairy's hot water, so WP4 has to ask about the hours and the size of the tank, not about the amount.
 
 ## What this means for the archive
 
