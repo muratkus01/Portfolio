@@ -36,6 +36,7 @@ jobs:
           pip install -e "projects/02-utility-hybrid-plant-dispatch[dev]"
           pip install -e "projects/03-probabilistic-forecast-to-bid[dev,forecast]"
           pip install -e "projects/04-battery-multi-market[dev,forecast]"
+          pip install -e "projects/05-industrial-heating-cooling[dev]"
 
       - name: Run full portfolio test suite
         run: |

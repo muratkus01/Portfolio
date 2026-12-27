@@ -1,6 +1,6 @@
 # Plan: Projects 04 and 05
 
-Written 2026-12-26. Project 04 is being built; Project 05 is a plan only. No result is quoted
+Written 2026-12-26. Both are being built; Project 05 started on 2026-12-27 with work package 1. No result is quoted
 here: results live in each project's README and come from its committed CSVs.
 
 ## Project 04 · Grid battery from price forecast to euro
@@ -58,7 +58,7 @@ and WP4 uses the simpler planner.
 
 **Not included.** aFRR activation, order books, FCR, price impact of the battery.
 
-## Project 05 · Industrial heating and cooling supply (planned)
+## Project 05 · Industrial heating and cooling supply
 
 **Question.** How much does an industrial site save when heat pump, chillers, boilers and
 thermal storage follow the electricity price and the weather instead of fixed setpoints, and
@@ -90,7 +90,7 @@ say so.
 
 | WP | Content | Done when |
 |---|---|---|
-| 1 | Load data and check it: gaps, stuck sensors, wrong signs, energy balance per heat exchanger | a data quality report runs on the raw files, and injected faults are found by a test |
+| 1 | Load data and check it: gaps, stuck sensors, wrong signs, energy balance per heat exchanger. **Built 2026-12-27** on the dairy weeks; the balance covers one side only, because the other was not measured | a data quality report runs on the raw files, and injected faults are found by a test |
 | 2 | Component models: chiller and heat pump efficiency over load and temperature, tank losses | each model is compared with a published curve or the measured weeks |
 | 3 | Heat load forecast against a same-hour-last-week baseline | error on a held-out period is committed |
 | 4 | Ladder B0 to B3 in euro and CO2 for one year of prices | ladder table with paired differences |
@@ -98,7 +98,9 @@ say so.
 | 6 | Network charges: annual peak price against energy price flexibility | sweep over the peak price |
 
 **Start condition.** The factory file is downloaded and covers at least several weeks at hourly
-resolution. If it is too short, WP3 changes to the electric profiles.
+resolution. If it is too short, WP3 changes to the electric profiles. WP1 and WP2 do not need it.
+
+**What WP1 found.** The dairy's flows are published in the wrong unit, and its winter week holds a reading every 15 minutes, not every minute. The energy of both weeks can be used, the winter peaks cannot. Loads that are calculated from the sensors they should be checked against hide the most expensive faults; WP5 therefore has to assume a separate heat meter or a shadow run.
 
 ## What this means for the archive
 

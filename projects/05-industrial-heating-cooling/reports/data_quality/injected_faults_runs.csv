@@ -1,0 +1,145 @@
+load_from_own_meter,fault,length,week,circuit,found,median_energy_error
+True,values lost,1 hour,winter,process cooling,1.0,
+True,values lost,6 hours,winter,process cooling,1.0,
+True,values lost,24 hours,winter,process cooling,1.0,
+True,temperature frozen,1 hour,winter,process cooling,1.0,0.44632645019044725
+True,temperature frozen,6 hours,winter,process cooling,1.0,2.7860225809379435
+True,temperature frozen,24 hours,winter,process cooling,1.0,3.55235296815515
+True,flow frozen,1 hour,winter,process cooling,0.35,0.19832714601521684
+True,flow frozen,6 hours,winter,process cooling,0.75,1.0
+True,flow frozen,24 hours,winter,process cooling,1.0,1.0
+True,temperature sensors swapped,1 hour,winter,process cooling,0.39,1.999815468663984
+True,temperature sensors swapped,6 hours,winter,process cooling,0.75,1.9998989054304808
+True,temperature sensors swapped,24 hours,winter,process cooling,1.0,1.999844554302716
+True,temperature 1 K too high,1 hour,winter,process cooling,0.39,0.9488017006179774
+True,temperature 1 K too high,6 hours,winter,process cooling,0.75,0.849889535585566
+True,temperature 1 K too high,24 hours,winter,process cooling,1.0,1.0908081151090503
+True,flow in the wrong unit,1 hour,winter,process cooling,0.39,0.7222734809266711
+True,flow in the wrong unit,6 hours,winter,process cooling,0.75,0.7222503040470887
+True,flow in the wrong unit,24 hours,winter,process cooling,1.0,0.7222654015825789
+False,values lost,1 hour,winter,process cooling,1.0,
+False,values lost,6 hours,winter,process cooling,1.0,
+False,values lost,24 hours,winter,process cooling,1.0,
+False,temperature frozen,1 hour,winter,process cooling,1.0,0.44632645019044725
+False,temperature frozen,6 hours,winter,process cooling,1.0,2.7860225809379435
+False,temperature frozen,24 hours,winter,process cooling,1.0,3.55235296815515
+False,flow frozen,1 hour,winter,process cooling,0.09,0.19832714601521684
+False,flow frozen,6 hours,winter,process cooling,0.3,1.0
+False,flow frozen,24 hours,winter,process cooling,0.3,1.0
+False,temperature sensors swapped,1 hour,winter,process cooling,0.39,1.999815468663984
+False,temperature sensors swapped,6 hours,winter,process cooling,0.73,1.9998989054304808
+False,temperature sensors swapped,24 hours,winter,process cooling,1.0,1.999844554302716
+False,temperature 1 K too high,1 hour,winter,process cooling,0.0,0.9488017006179774
+False,temperature 1 K too high,6 hours,winter,process cooling,0.0,0.849889535585566
+False,temperature 1 K too high,24 hours,winter,process cooling,0.0,1.0908081151090503
+False,flow in the wrong unit,1 hour,winter,process cooling,0.0,0.7222734809266711
+False,flow in the wrong unit,6 hours,winter,process cooling,0.0,0.7222503040470887
+False,flow in the wrong unit,24 hours,winter,process cooling,0.0,0.7222654015825789
+True,values lost,1 hour,winter,air conditioning and cold rooms,1.0,
+True,values lost,6 hours,winter,air conditioning and cold rooms,1.0,
+True,values lost,24 hours,winter,air conditioning and cold rooms,1.0,
+True,temperature frozen,1 hour,winter,air conditioning and cold rooms,1.0,0.18133145971432107
+True,temperature frozen,6 hours,winter,air conditioning and cold rooms,1.0,0.18617882628481103
+True,temperature frozen,24 hours,winter,air conditioning and cold rooms,1.0,0.18388627056090506
+True,flow frozen,1 hour,winter,air conditioning and cold rooms,0.95,0.3323763296759965
+True,flow frozen,6 hours,winter,air conditioning and cold rooms,1.0,0.358519205758552
+True,flow frozen,24 hours,winter,air conditioning and cold rooms,1.0,0.36518046149329975
+True,temperature sensors swapped,1 hour,winter,air conditioning and cold rooms,1.0,1.9999311694477289
+True,temperature sensors swapped,6 hours,winter,air conditioning and cold rooms,1.0,1.9999006142677578
+True,temperature sensors swapped,24 hours,winter,air conditioning and cold rooms,1.0,1.9998822931913995
+True,temperature 1 K too high,1 hour,winter,air conditioning and cold rooms,1.0,0.5176920971987735
+True,temperature 1 K too high,6 hours,winter,air conditioning and cold rooms,1.0,0.49334296603033834
+True,temperature 1 K too high,24 hours,winter,air conditioning and cold rooms,1.0,0.4787049444186766
+True,flow in the wrong unit,1 hour,winter,air conditioning and cold rooms,1.0,0.7222413418200753
+True,flow in the wrong unit,6 hours,winter,air conditioning and cold rooms,1.0,0.7222498293700672
+True,flow in the wrong unit,24 hours,winter,air conditioning and cold rooms,1.0,0.7222549185579445
+False,values lost,1 hour,winter,air conditioning and cold rooms,1.0,
+False,values lost,6 hours,winter,air conditioning and cold rooms,1.0,
+False,values lost,24 hours,winter,air conditioning and cold rooms,1.0,
+False,temperature frozen,1 hour,winter,air conditioning and cold rooms,1.0,0.18133145971432107
+False,temperature frozen,6 hours,winter,air conditioning and cold rooms,1.0,0.18617882628481103
+False,temperature frozen,24 hours,winter,air conditioning and cold rooms,1.0,0.18388627056090506
+False,flow frozen,1 hour,winter,air conditioning and cold rooms,0.13,0.3323763296759965
+False,flow frozen,6 hours,winter,air conditioning and cold rooms,1.0,0.358519205758552
+False,flow frozen,24 hours,winter,air conditioning and cold rooms,1.0,0.36518046149329975
+False,temperature sensors swapped,1 hour,winter,air conditioning and cold rooms,1.0,1.9999311694477289
+False,temperature sensors swapped,6 hours,winter,air conditioning and cold rooms,1.0,1.9999006142677578
+False,temperature sensors swapped,24 hours,winter,air conditioning and cold rooms,1.0,1.9998822931913995
+False,temperature 1 K too high,1 hour,winter,air conditioning and cold rooms,0.04,0.5176920971987735
+False,temperature 1 K too high,6 hours,winter,air conditioning and cold rooms,0.23,0.49334296603033834
+False,temperature 1 K too high,24 hours,winter,air conditioning and cold rooms,0.75,0.4787049444186766
+False,flow in the wrong unit,1 hour,winter,air conditioning and cold rooms,0.0,0.7222413418200753
+False,flow in the wrong unit,6 hours,winter,air conditioning and cold rooms,0.0,0.7222498293700672
+False,flow in the wrong unit,24 hours,winter,air conditioning and cold rooms,0.0,0.7222549185579445
+True,values lost,1 hour,summer,process cooling,1.0,
+True,values lost,6 hours,summer,process cooling,1.0,
+True,values lost,24 hours,summer,process cooling,1.0,
+True,temperature frozen,1 hour,summer,process cooling,1.0,0.106710981789357
+True,temperature frozen,6 hours,summer,process cooling,1.0,0.6313930464036925
+True,temperature frozen,24 hours,summer,process cooling,1.0,4.899563192935114
+True,flow frozen,1 hour,summer,process cooling,0.55,0.026842385988028905
+True,flow frozen,6 hours,summer,process cooling,0.75,0.39521616031902274
+True,flow frozen,24 hours,summer,process cooling,0.96,1.0
+True,temperature sensors swapped,1 hour,summer,process cooling,0.55,1.999707544618377
+True,temperature sensors swapped,6 hours,summer,process cooling,0.75,2.0000010776004387
+True,temperature sensors swapped,24 hours,summer,process cooling,0.96,1.999995819912816
+True,temperature 1 K too high,1 hour,summer,process cooling,0.55,0.6833773813193731
+True,temperature 1 K too high,6 hours,summer,process cooling,0.75,0.5974178233199812
+True,temperature 1 K too high,24 hours,summer,process cooling,0.96,0.5666930386498119
+True,flow in the wrong unit,1 hour,summer,process cooling,0.55,0.7223034598282287
+True,flow in the wrong unit,6 hours,summer,process cooling,0.75,0.722221922888767
+True,flow in the wrong unit,24 hours,summer,process cooling,0.96,0.7222233833575511
+False,values lost,1 hour,summer,process cooling,1.0,
+False,values lost,6 hours,summer,process cooling,1.0,
+False,values lost,24 hours,summer,process cooling,1.0,
+False,temperature frozen,1 hour,summer,process cooling,1.0,0.106710981789357
+False,temperature frozen,6 hours,summer,process cooling,1.0,0.6313930464036925
+False,temperature frozen,24 hours,summer,process cooling,1.0,4.899563192935114
+False,flow frozen,1 hour,summer,process cooling,0.52,0.026842385988028905
+False,flow frozen,6 hours,summer,process cooling,0.47,0.39521616031902274
+False,flow frozen,24 hours,summer,process cooling,0.31,1.0
+False,temperature sensors swapped,1 hour,summer,process cooling,0.55,1.999707544618377
+False,temperature sensors swapped,6 hours,summer,process cooling,0.75,2.0000010776004387
+False,temperature sensors swapped,24 hours,summer,process cooling,0.96,1.999995819912816
+False,temperature 1 K too high,1 hour,summer,process cooling,0.01,0.6833773813193731
+False,temperature 1 K too high,6 hours,summer,process cooling,0.08,0.5974178233199812
+False,temperature 1 K too high,24 hours,summer,process cooling,0.29,0.5666930386498119
+False,flow in the wrong unit,1 hour,summer,process cooling,0.0,0.7223034598282287
+False,flow in the wrong unit,6 hours,summer,process cooling,0.0,0.722221922888767
+False,flow in the wrong unit,24 hours,summer,process cooling,0.0,0.7222233833575511
+True,values lost,1 hour,summer,air conditioning and cold rooms,1.0,
+True,values lost,6 hours,summer,air conditioning and cold rooms,1.0,
+True,values lost,24 hours,summer,air conditioning and cold rooms,1.0,
+True,temperature frozen,1 hour,summer,air conditioning and cold rooms,1.0,0.1732511317075086
+True,temperature frozen,6 hours,summer,air conditioning and cold rooms,1.0,0.14933616334652822
+True,temperature frozen,24 hours,summer,air conditioning and cold rooms,1.0,0.21901057582457917
+True,flow frozen,1 hour,summer,air conditioning and cold rooms,1.0,0.2546482170367483
+True,flow frozen,6 hours,summer,air conditioning and cold rooms,1.0,0.3870678852492685
+True,flow frozen,24 hours,summer,air conditioning and cold rooms,1.0,0.43617613332966065
+True,temperature sensors swapped,1 hour,summer,air conditioning and cold rooms,1.0,1.9998556907529235
+True,temperature sensors swapped,6 hours,summer,air conditioning and cold rooms,1.0,1.999841075662239
+True,temperature sensors swapped,24 hours,summer,air conditioning and cold rooms,1.0,1.9998416245655701
+True,temperature 1 K too high,1 hour,summer,air conditioning and cold rooms,1.0,0.3442660926839789
+True,temperature 1 K too high,6 hours,summer,air conditioning and cold rooms,1.0,0.3422999427709691
+True,temperature 1 K too high,24 hours,summer,air conditioning and cold rooms,1.0,0.34445760965988925
+True,flow in the wrong unit,1 hour,summer,air conditioning and cold rooms,1.0,0.7222623081241879
+True,flow in the wrong unit,6 hours,summer,air conditioning and cold rooms,1.0,0.7222663678716004
+True,flow in the wrong unit,24 hours,summer,air conditioning and cold rooms,1.0,0.7222662153984527
+False,values lost,1 hour,summer,air conditioning and cold rooms,1.0,
+False,values lost,6 hours,summer,air conditioning and cold rooms,1.0,
+False,values lost,24 hours,summer,air conditioning and cold rooms,1.0,
+False,temperature frozen,1 hour,summer,air conditioning and cold rooms,1.0,0.1732511317075086
+False,temperature frozen,6 hours,summer,air conditioning and cold rooms,1.0,0.14933616334652822
+False,temperature frozen,24 hours,summer,air conditioning and cold rooms,1.0,0.21901057582457917
+False,flow frozen,1 hour,summer,air conditioning and cold rooms,1.0,0.2546482170367483
+False,flow frozen,6 hours,summer,air conditioning and cold rooms,1.0,0.3870678852492685
+False,flow frozen,24 hours,summer,air conditioning and cold rooms,1.0,0.43617613332966065
+False,temperature sensors swapped,1 hour,summer,air conditioning and cold rooms,1.0,1.9998556907529235
+False,temperature sensors swapped,6 hours,summer,air conditioning and cold rooms,1.0,1.999841075662239
+False,temperature sensors swapped,24 hours,summer,air conditioning and cold rooms,1.0,1.9998416245655701
+False,temperature 1 K too high,1 hour,summer,air conditioning and cold rooms,0.0,0.3442660926839789
+False,temperature 1 K too high,6 hours,summer,air conditioning and cold rooms,0.0,0.3422999427709691
+False,temperature 1 K too high,24 hours,summer,air conditioning and cold rooms,0.0,0.34445760965988925
+False,flow in the wrong unit,1 hour,summer,air conditioning and cold rooms,0.0,0.7222623081241879
+False,flow in the wrong unit,6 hours,summer,air conditioning and cold rooms,0.0,0.7222663678716004
+False,flow in the wrong unit,24 hours,summer,air conditioning and cold rooms,0.0,0.7222662153984527

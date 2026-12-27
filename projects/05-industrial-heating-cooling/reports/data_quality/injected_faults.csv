@@ -1,0 +1,37 @@
+load_from_own_meter,fault,length,found,median_energy_error
+True,values lost,1 hour,1.0,
+True,values lost,6 hours,1.0,
+True,values lost,24 hours,1.0,
+True,temperature frozen,1 hour,1.0,0.2269050058504085
+True,temperature frozen,6 hours,1.0,0.9382326542432438
+True,temperature frozen,24 hours,1.0,2.213703251868937
+True,flow frozen,1 hour,0.7125,0.20304851967899762
+True,flow frozen,6 hours,0.875,0.5352008128317108
+True,flow frozen,24 hours,0.99,0.7003391487057401
+True,temperature sensors swapped,1 hour,0.7350000000000001,1.9998274683707533
+True,temperature sensors swapped,6 hours,0.875,1.999910418240229
+True,temperature sensors swapped,24 hours,0.99,1.9998910729931254
+True,temperature 1 K too high,1 hour,0.7350000000000001,0.6235343179550257
+True,temperature 1 K too high,6 hours,0.875,0.5707375669267136
+True,temperature 1 K too high,24 hours,0.99,0.620165926959357
+True,flow in the wrong unit,1 hour,0.7350000000000001,0.7222701476747908
+True,flow in the wrong unit,6 hours,0.875,0.7222471060443808
+True,flow in the wrong unit,24 hours,0.99,0.7222524797241319
+False,values lost,1 hour,1.0,
+False,values lost,6 hours,1.0,
+False,values lost,24 hours,1.0,
+False,temperature frozen,1 hour,1.0,0.2269050058504085
+False,temperature frozen,6 hours,1.0,0.9382326542432438
+False,temperature frozen,24 hours,1.0,2.213703251868937
+False,flow frozen,1 hour,0.435,0.20304851967899762
+False,flow frozen,6 hours,0.6925,0.5352008128317108
+False,flow frozen,24 hours,0.6525000000000001,0.7003391487057401
+False,temperature sensors swapped,1 hour,0.7350000000000001,1.9998274683707533
+False,temperature sensors swapped,6 hours,0.87,1.999910418240229
+False,temperature sensors swapped,24 hours,0.99,1.9998910729931254
+False,temperature 1 K too high,1 hour,0.0125,0.6235343179550257
+False,temperature 1 K too high,6 hours,0.0775,0.5707375669267136
+False,temperature 1 K too high,24 hours,0.26,0.620165926959357
+False,flow in the wrong unit,1 hour,0.0,0.7222701476747908
+False,flow in the wrong unit,6 hours,0.0,0.7222471060443808
+False,flow in the wrong unit,24 hours,0.0,0.7222524797241319

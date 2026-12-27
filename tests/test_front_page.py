@@ -19,6 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
 P01 = ROOT / "projects/01-prosumer-pv-bess-mpc-rl"
 P02 = ROOT / "projects/02-utility-hybrid-plant-dispatch"
 P03 = ROOT / "projects/03-probabilistic-forecast-to-bid"
+P04 = ROOT / "projects/04-battery-multi-market/reports/validation_2025"
+P05 = ROOT / "projects/05-industrial-heating-cooling/reports/data_quality"
 
 
 def _text(name: str) -> str:
@@ -89,3 +91,21 @@ def test_front_page_quotes_the_tables(name: str, german: bool) -> None:
 def test_the_german_page_is_linked_from_the_front_page() -> None:
     assert "](README.de.md)" in (ROOT / "README.md").read_text(encoding="utf-8")
     assert (ROOT / "README.de.md").exists()
+
+
+def test_front_page_quotes_the_projects_in_progress() -> None:
+    text = _text("README.md")
+    gain = pd.read_csv(P04 / "afrr_against_day_ahead_only.csv").query("schedules == '24 schedules'")
+    gain = gain.set_index("markets")["difference_eur"]
+    alone = pd.read_csv(P04 / "afrr_revenue.csv").set_index(["markets", "schedules"])
+    alone = alone.loc[("day-ahead only", "24 schedules"), "net_revenue_eur"]
+    assert (f"adds {gain['aFRR and day-ahead']:,.0f} EUR to the {alone:,.0f} EUR a 10 MW battery "
+            "earns day-ahead") in text
+    assert f"and {gain['four hours of energy, no recharging']:,.0f} EUR if not" in text
+    wear = pd.read_csv(P04 / "wear.csv").query("market == 'day-ahead' and cycles_allowed == 'any'")
+    wear = wear.set_index("wear_eur_mwh")["net_revenue_eur"]
+    assert f"falls from {wear[3.0]:,.0f} to {wear[15.0]:,.0f} EUR" in text
+    fault = pd.read_csv(P05 / "injected_faults.csv").query(
+        "fault == 'flow in the wrong unit' and not load_from_own_meter").set_index("length")
+    assert (fault["found"] == 0).all()
+    assert f"falsifies {100 * fault.loc['24 hours', 'median_energy_error']:.0f} % of the" in text
