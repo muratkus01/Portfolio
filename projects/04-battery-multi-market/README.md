@@ -1,6 +1,6 @@
 # Project 04 · Grid Battery: from Price Forecast to Euro
 
-> **Status: day-ahead forecast, group bids, intraday trading and aFRR capacity are built (work packages 1 to 4 of 6).** Schedules can be bid in quarter-hours, as the auction has traded them since October 2025. Still open: how wear changes the result (work package 5). All results are for the validation year 2025. The test year 2026 is downloaded into separate folders and has not been evaluated. The plan is in [docs/12](../../docs/12-plan-projects-04-05.md).
+> **Status: day-ahead forecast, group bids, intraday trading, aFRR capacity and the wear sweep are built (work packages 1 to 5 of 6).** Schedules can be bid in quarter-hours, as the auction has traded them since October 2025. Still open: the test year (work package 6). All results are for the validation year 2025. The test year 2026 is downloaded into separate folders and has not been evaluated. The plan is in [docs/12](../../docs/12-plan-projects-04-05.md).
 
 **In short.** A 10 MW / 20 MWh battery bids into the day-ahead auction at 12:00 on the day before, using only what is known by then. It may sell reserve capacity before that and trade intraday afterwards. All shares are of the day-ahead revenue that perfect price knowledge would have earned in 2025.
 
@@ -11,6 +11,7 @@
 - **Intraday trading added 60,935 EUR in 2025 (95 % interval 29,241 to 99,704 EUR), but only until September.** Since October 2025 the auction trades quarter-hours itself, and the same rule lost 8,269 EUR in those three months.
 - **Bidding in quarter-hours is worth more than intraday trading now.** From October to December 2025 it added 13,072 EUR with 24 schedules (95 % interval 5,557 to 22,334 EUR) and 16,392 EUR with fixed volumes (9,561 to 25,394 EUR). Intraday trading on top showed no reliable gain.
 - **Planning intraday trades on scenarios pays only if the battery sees prices before it decides.** Then it adds 18,764 EUR in 2025 (95 % interval 11,632 to 26,178 EUR). Without that it costs 59,315 EUR against a plan on the forecast alone.
+- **The assumed wear cost moves the result more than any forecast does.** At 15 instead of 3 EUR per MWh charged and discharged, the day-ahead revenue falls from 754,548 to 530,527 EUR and the battery makes 1.19 instead of 1.67 cycles per day. Intraday trading still adds 52,324 EUR then (95 % interval 23,540 to 91,458 EUR).
 - **An uncalibrated intraday forecast shows no gain** (-18,160 EUR, interval -71,189 to 45,664 EUR), although perfect knowledge would have added 804,562 EUR.
 - **LightGBM alone does not beat the linear regression** in euro. The plain mean of the two weather models had the highest revenue with fixed volumes.
 - **The raw quantile forecast was too narrow** (18.2 % of hours below its 10 % quantile). After recalibration on past errors it is 12.0 %.
@@ -290,7 +291,60 @@ Since the auction trades quarter-hours (October to December 2025, quarter-hourly
 
 This fits the argument in the [plan](../../docs/12-plan-projects-04-05.md): scenarios earn only where a decision can still react to the price. What a trader sees while trading is worth far more than how the plan treats uncertainty. Section 3 puts the first at up to 338,082 EUR in 2025.
 
-## 7. How uncertain the forecast is
+## 7. What wear changes
+
+Every section so far charges 3 EUR of wear per MWh charged and per MWh discharged, Project 02's assumption. A full cycle moves 36 MWh through this battery, so it costs 108 EUR. Here the wear cost runs from 0 to 30 EUR, and the schedules are planned anew each time, with 24 hourly schedules in the auction and the calibrated pattern of section 3 after it. The lower rows keep 3 EUR and limit the full cycles per day instead. A cycle is the energy that leaves the storage, divided by the 18 MWh it can use. Year 2025 ([`wear.csv`](reports/validation_2025/wear.csv), [`wear_intraday_gain.csv`](reports/validation_2025/wear_intraday_gain.csv)):
+
+| Wear EUR/MWh | Most cycles per day | Day-ahead EUR | Cycles per day | With intraday EUR | Cycles per day | Intraday adds EUR | 95 % interval |
+|---:|---|---:|---:|---:|---:|---:|---|
+| 0.0 | any | 820,326 | 1.80 | 871,718 | 2.57 | 51,392 | 14,375 to 86,033 |
+| 1.5 | any | 786,916 | 1.71 | 856,838 | 2.33 | 69,922 | 37,885 to 107,787 |
+| 3.0 | any | 754,548 | 1.67 | 815,483 | 2.15 | 60,935 | 29,241 to 99,704 |
+| 6.0 | any | 692,683 | 1.55 | 744,928 | 1.82 | 52,245 | 22,085 to 92,548 |
+| 10.0 | any | 615,390 | 1.39 | 666,649 | 1.54 | 51,259 | 22,128 to 91,607 |
+| 15.0 | any | 530,527 | 1.19 | 582,851 | 1.26 | 52,324 | 23,540 to 91,458 |
+| 20.0 | any | 459,259 | 1.00 | 505,104 | 1.06 | 45,845 | 19,185 to 83,779 |
+| 30.0 | any | 343,389 | 0.78 | 384,765 | 0.81 | 41,376 | 15,427 to 79,235 |
+| 3.0 | 0.5 | 346,255 | 0.50 | 356,227 | 0.50 | 9,972 | -10,191 to 30,450 |
+| 3.0 | 1.0 | 648,609 | 1.00 | 692,475 | 1.00 | 43,866 | 17,470 to 82,418 |
+| 3.0 | 1.5 | 707,531 | 1.35 | 764,179 | 1.46 | 56,649 | 27,163 to 96,361 |
+| 3.0 | 2.0 | 755,034 | 1.67 | 817,510 | 1.87 | 62,477 | 32,132 to 101,075 |
+
+- **To find your own row,** divide the cost of replacing the storage by the full cycles it lasts and by 36 MWh. Project 01 uses 0.0544 EUR per kWh discharged for a home battery, about 27 EUR per MWh each way, so the range reaches that far.
+- **The gain from intraday trading survives a high wear cost.** Its interval stays above zero in every row but the one with half a cycle per day. The caveat of section 3 applies to all of them: from October to December 2025 intraday trading lost money in every row.
+- **A wear cost uses the cycles better than a daily limit.** At 20 EUR the day-ahead plan makes 1.00 cycles per day, as many as under a limit of one. Before wear it earns 722,892 EUR, the limited one 687,972 EUR. With a cost the battery rests on 56 poor days and makes up to two cycles on good ones.
+- **A limit of two cycles a day costs nothing measurable** once intraday trading is included (2,027 EUR more than without a limit, 95 % interval -8,024 to 10,752 EUR, [`wear_cycles_against_any.csv`](reports/validation_2025/wear_cycles_against_any.csv)).
+
+**What a wrong assumption costs.** Gain from planning with the true wear cost instead of 3 EUR, both charged the true cost ([`wear_right_against_default.csv`](reports/validation_2025/wear_right_against_default.csv)):
+
+| True wear EUR/MWh | Day-ahead EUR | 95 % interval | With intraday EUR | 95 % interval |
+|---:|---:|---|---:|---|
+| 0.0 | -90 | -1,258 to 1,070 | -28,666 | -82,447 to 2,710 |
+| 1.5 | -566 | -1,361 to 156 | -1,096 | -7,621 to 4,901 |
+| 6.0 | 4,003 | 2,362 to 5,789 | 14,347 | 1,476 to 27,005 |
+| 10.0 | 14,535 | 11,000 to 18,272 | 49,269 | 31,795 to 67,487 |
+| 15.0 | 39,452 | 32,103 to 47,031 | 106,974 | 86,338 to 129,675 |
+| 20.0 | 77,964 | 66,171 to 89,731 | 170,729 | 144,718 to 198,658 |
+| 30.0 | 181,655 | 161,747 to 201,993 | 333,394 | 297,555 to 371,247 |
+
+Assuming too little wear is the expensive mistake. If wear costs less than 3 EUR, planning with 3 EUR loses nothing measurable.
+
+**How long the plan takes to solve.** Median time in milliseconds for the plan on realised prices, over 20 start days from October to December 2025, on one laptop ([`solver_times.csv`](reports/validation_2025/solver_times.csv)):
+
+| Steps | Days planned at once | HiGHS without binaries | HiGHS | CBC |
+|---|---:|---:|---:|---:|
+| Hours | 1 | 3 | 10 | 19 |
+| Hours | 2 | 3 | 10 | 23 |
+| Hours | 4 | 4 | 12 | 28 |
+| Hours | 7 | 5 | 16 | 39 |
+| Quarter-hours | 1 | 4 | 16 | 28 |
+| Quarter-hours | 2 | 6 | 24 | 44 |
+| Quarter-hours | 4 | 9 | 57 | 83 |
+| Quarter-hours | 7 | 15 | 109 | 155 |
+
+All 480 runs were solved to a proven optimum, the slowest in 0.20 seconds. HiGHS and CBC agree to the cent. Without the binaries that forbid charging and discharging at once, the revenue was the same on these days. CBC's time includes the file that PuLP writes for it.
+
+## 8. How uncertain the forecast is
 
 Share of 2025's hours at or below the quantile; a calibrated forecast shows 10, 50 and 90 % ([`quantiles.csv`](reports/validation_2025/quantiles.csv)):
 
@@ -303,7 +357,7 @@ Share of 2025's hours at or below the quantile; a calibrated forecast shows 10, 
 
 Recalibration shifts each quantile, per hour of the day, by what would have made it right over the last 90 days. The upper quantiles are now close to their target. The lower and middle ones still lie a little too high.
 
-## 8. Method
+## 9. Method
 
 - **Forecast.** Prices of D-1 and D-7, the TSO load forecast and the calendar come from Project 02. Wind, radiation and temperature forecasts for D come from Open-Meteo's archive of past model runs through Project 03's loader. Each hour reads the newest run that was already published at 12:00 on D-1, with six hours allowed for publication.
 - **Training.** The models are refitted each month on all earlier delivery days since February 2024, when the weather archive begins. The LightGBM settings are Project 02's and were not tuned.
@@ -313,7 +367,7 @@ Recalibration shifts each quantile, per hour of the day, by what would have made
 - **Scenarios after the auction.** The surprises are the index minus auction price and pattern, clipped like the pattern, of days up to D-2. Since the pattern starts over on 1 October 2025, so do they, and until seven days exist the plan uses the forecast alone.
 - **Settlement.** Every executed schedule is paid at the realised hourly price. Since 1 October 2025 the auction trades quarter-hours. Hourly schedules are then paid the mean of the four, which is what a constant hourly volume earns; quarter-hourly schedules are paid each quarter-hour's price.
 
-## 9. Checks
+## 10. Checks
 
 - Tests corrupt everything published after the gate and require the features, the calibration and the offered schedules to stay the same. Two of them also show that the check can fail.
 - The quarter-hour forecast gets the same test: prices from the delivery day on and the index from the day before on are corrupted, and forecast and scenarios have to stay the same.
@@ -322,10 +376,11 @@ Recalibration shifts each quantile, per hour of the day, by what would have made
 - Without aFRR, the study of section 5 earns to the euro what sections 2 and 4 found for the same days.
 - Scenario plans get the corruption test as well. With equal courses they have to be worth what the plan on the forecast is, and a case solved by hand shows a plan that waits where the forecast alone would sell.
 - Every offered schedule can be delivered in full, and the battery always delivers its position after intraday trades, so nothing is left for imbalance settlement.
+- A limit on cycles is checked against the best hours chosen by hand, and it has to hold after intraday trades too. A tighter limit or a dearer wear cost may never earn more under known prices. At 3 EUR and without a limit, section 7 earns to the euro what sections 2 and 3 found.
 - The plan is compared with a hand calculation and with every schedule on a grid. No bid may earn more than perfect knowledge.
 - Every table in this README is compared with the committed ones. The bid tables follow from one table of daily revenues ([`bids_daily_net_revenue_eur.csv`](reports/validation_2025/bids_daily_net_revenue_eur.csv)).
 
-## 10. Limits
+## 11. Limits
 
 - **2025 is the validation year.** The choice between forecasts was made on it, so its figures are not a final result. The calibrated pattern was added after the raw one had lost money on 2025. Its numbers were fitted on 2024 only, but the idea was not blind.
 - **The quarter-hour results rest on 92 days**, all in autumn and winter.
@@ -336,23 +391,27 @@ Recalibration shifts each quantile, per hour of the day, by what would have made
 - **aFRR is capacity only.** No call for balancing energy is modelled, so neither its revenue nor its wear and losses are in the figures. A call also moves the state of charge, which the storage management would have to correct at intraday prices.
 - **The rule behind the aFRR result was not checked again for this project.** It is Project 02's reading of the prequalification conditions; the document could not be opened while this was built. A real battery also has to pass prequalification.
 - **aFRR prices are taken as they were.** The 10 MW are assumed not to move them. As more batteries enter this market, prices may fall, and 2025 cannot show by how much.
-- **Intraday trading wears the battery more:** 2.15 full cycles per day instead of 1.67. The 3 EUR/MWh wear cost is Project 02's assumption; a sweep follows in work package 5.
+- **Intraday trading wears the battery more:** 2.15 full cycles per day instead of 1.67. The 3 EUR/MWh wear cost is Project 02's assumption, and section 7 shows how much depends on it.
+- **Wear is a fixed price per MWh.** Real ageing also depends on depth of discharge, temperature, state of charge and time. The storage does not lose capacity over the year.
+- **The wear sweep leaves out aFRR**, which is only calculated at 3 EUR, and it uses hourly schedules for the whole year.
 - The battery is a price taker and always available. Volumes are not rounded to the exchange's 0.1 MW step.
 - Emptying the battery every midnight costs little: a yearly plan without that rule earns at most 771,114 EUR under perfect knowledge ([`run.json`](reports/validation_2025/run.json)).
 - Network charges, taxes and the marketing fee are not included.
 
-## 11. Run it
+## 12. Run it
 
 ```bash
 pip install -e "projects/02-utility-hybrid-plant-dispatch" -e "projects/03-probabilistic-forecast-to-bid"
-pip install -e "projects/04-battery-multi-market[forecast]"
+pip install -e "projects/04-battery-multi-market[forecast,solvers]"
 python -m bessbid.cli ladder       # section 1; downloads prices and weather on the first run
 python -m bessbid.cli bids         # section 2; a few minutes
 python -m bessbid.cli intraday     # section 3; a few minutes, needs ID AEP (see below)
 python -m bessbid.cli quarters     # section 4; about two minutes, needs ID AEP too
 python -m bessbid.cli afrr         # section 5; about ten minutes, needs ID AEP too
 python -m bessbid.cli scenarios    # section 6; about ten minutes, needs ID AEP too
-python -m bessbid.cli quantiles    # section 7
+python -m bessbid.cli wear         # section 7; about ten minutes, needs ID AEP too
+python -m bessbid.cli solvers      # section 7; under a minute, needs the solvers extra
+python -m bessbid.cli quantiles    # section 8
 pytest projects/04-battery-multi-market/tests -q
 ```
 

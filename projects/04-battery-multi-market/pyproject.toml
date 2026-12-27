@@ -9,6 +9,7 @@ dependencies = ["numpy>=1.24", "pandas>=2.0", "scipy>=1.10"]
 
 [project.optional-dependencies]
 forecast = ["lightgbm>=4.3,<5"]
+solvers = ["pulp>=3.2,<4"]        # only to time CBC against HiGHS
 dev = ["pytest>=7.0", "ruff>=0.1"]
 
 [build-system]

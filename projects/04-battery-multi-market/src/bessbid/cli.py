@@ -6,13 +6,15 @@
     python -m bessbid.cli intraday    trading after the auction (work package 3)
     python -m bessbid.cli quarters    both again in quarter-hours, October to December
     python -m bessbid.cli afrr        aFRR capacity before the day-ahead auction (work package 4)
+    python -m bessbid.cli wear        wear cost and cycles per day, for auction and intraday
+    python -m bessbid.cli solvers     solve time of the plan by horizon and solver
     python -m bessbid.cli scenarios   intraday plans on many paths against plans on their mean
 """
 from __future__ import annotations
 
 import argparse
 import json
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import numpy as np
@@ -21,7 +23,8 @@ from f2b.data import read_netztransparenz
 from f2b.weather import fetch_previous_runs
 from hybrid.price_forecast import LGBM_PARAMS, LGBM_ROUNDS, load_inputs
 
-from . import bids, evaluate, features, forecast, intraday, quarters, reserve, scenarios
+from . import (bids, evaluate, features, forecast, intraday, quarters, reserve, scenarios,
+               solvers)
 from .battery import Battery, plan, settle, step_hours
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -52,6 +55,11 @@ PLANNED_ON_PATHS = ("calibrated pattern", intraday.SEEN)
 ON_THE_MEAN = 0.0                # share of the surprises in a plan that knows only the mean
 SHARES = (ON_THE_MEAN, 0.25, 0.5, 1.0)
 CHOOSING, CHECKING, LATEST = "April to December 2024", "2025", "October to December 2025"
+WEAR = (0.0, 1.5, 3.0, 6.0, 10.0, 15.0, 20.0, 30.0)      # EUR per MWh charged and discharged
+CYCLES = (0.5, 1.0, 1.5, 2.0)    # most full cycles per delivery day, at the default wear cost
+ANY = "any"
+AUCTION_MARKET, BOTH_MARKETS = "day-ahead", "day-ahead and intraday"
+HORIZON_DAYS = (1, 2, 4, 7)
 QUARTER_HOUR_AUCTION = pd.Timestamp(2025, 10, 1)
 HALF_SPREADS = (0.0, 1.5, 3.0, 5.0, 10.0, 15.0)
 BID_FORECASTS = ("last week", "linear", "linear with weather", forecast.MEAN_RUNG)
@@ -449,6 +457,99 @@ def scenario_study(out: Path) -> None:
          for key in d.columns.droplevel("share").unique()}, names=names))
 
 
+def wear_study(out: Path) -> None:
+    """What wear costs and a limit on cycles leave of the auction and of intraday trading.
+
+    Each plan is kept as revenue before wear and energy moved, so that it can be charged with
+    another wear cost than the one it was made with.
+    """
+    index = read_netztransparenz(NETZTRANSPARENZ)
+    if index is None or "id_aep" not in index:
+        raise SystemExit(f"no ID AEP in {NETZTRANSPARENZ}; its SOURCE.md says where to get it")
+    f = load_features()
+    price, size = f["price"], max(AUCTION)
+    fc = forecast.forecast_months(f, BURN_IN, MONTHS[1], WEATHER_MODELS)[forecast.MEAN_RUNG]
+    frame, slopes = intraday.market_frame(price, index["id_aep"],
+                                          FIRST_DAY.tz_localize(features.BERLIN))
+    real = {d: g.to_numpy(float) for d, g in price.groupby(features.delivery_day(price.index))}
+    default = Battery()
+    gross, moved, out_of_store = {}, {}, {}
+    for wear, cycles in [(w, None) for w in WEAR] + [(default.wear_eur_mwh, c) for c in CYCLES]:
+        bat = replace(default, wear_eur_mwh=wear, cycles_per_day=cycles)
+        held = bids.auction_positions(fc, price, FIRST_DAY, bat, (size,), workers=16)[size]
+        paid = pd.Series({d: float(real[d] @ p) for d, p in held.items()})
+        sold = pd.Series({d: np.maximum(p, 0).sum() for d, p in held.items()})
+        day = intraday.trade_year(held, frame, "calibrated pattern", slopes, bat, workers=16)
+        # every day starts and ends empty, so what was charged follows from what was discharged
+        per_mwh = 1 + 1 / (bat.eta_c * bat.eta_d)
+        for market, discharged in ((AUCTION_MARKET, sold), (BOTH_MARKETS, day["discharged_mwh"])):
+            key = (market, wear, ANY if cycles is None else cycles)
+            moved[key] = per_mwh * discharged
+            out_of_store[key] = discharged / bat.eta_d / bat.usable_mwh
+            gross[key] = (paid if market == AUCTION_MARKET
+                          else paid + day["trading_eur"] + wear * moved[key])
+    names = ["market", "wear_eur_mwh", "cycles_allowed"]
+    daily = pd.concat({"before_wear_eur": pd.DataFrame(gross), "moved_mwh": pd.DataFrame(moved),
+                       "cycles": pd.DataFrame(out_of_store)}, axis=1, names=["value", *names])
+    daily.round(4).to_csv(out / "wear_daily.csv", index_label="delivery_day")
+    _wear_tables(out, daily)
+
+
+def _wear_tables(out: Path, daily: pd.DataFrame) -> None:
+    """The tables that follow from each plan's daily revenue before wear and energy moved."""
+    gross, moved, cycles = (daily[k] for k in ("before_wear_eur", "moved_mwh", "cycles"))
+    names, default = list(gross.columns.names), Battery().wear_eur_mwh
+    made_with = gross.columns.get_level_values("wear_eur_mwh").to_numpy(float)
+    net = gross - moved * made_with
+    _write(out, "wear", pd.DataFrame({
+        "before_wear_eur": gross.sum(), "wear_eur": (moved * made_with).sum(),
+        "net_revenue_eur": net.sum(), "cycles_per_day": cycles.mean(),
+        "most_cycles_on_a_day": cycles.max(), "days_without_cycle": (cycles < 1e-6).sum()}))
+    # what intraday trading adds at each wear cost and limit
+    _write(out, "wear_intraday_gain", pd.concat(
+        {key: evaluate.paired_differences(pd.DataFrame(
+            {AUCTION_ONLY: net[(AUCTION_MARKET, *key)], "gain": net[(BOTH_MARKETS, *key)]}),
+            AUCTION_ONLY) for key in net[AUCTION_MARKET].columns},
+        names=names[1:]).droplevel(-1))
+    rows, limited = {}, {}
+    for market in (AUCTION_MARKET, BOTH_MARKETS):
+        usual = (market, default, ANY)
+        for w in WEAR:
+            if w != default:             # planned with the default although wear costs w
+                rows[(market, w)] = evaluate.paired_differences(pd.DataFrame({
+                    default: gross[usual] - w * moved[usual], w: net[(market, w, ANY)]}),
+                    default).iloc[0]
+        limited[market] = evaluate.paired_differences(net[market][default], ANY)
+    _write(out, "wear_right_against_default", pd.DataFrame(rows).T.rename_axis(names[:2]))
+    _write(out, "wear_cycles_against_any", pd.concat(limited, names=[names[0], names[2]]))
+
+
+def solver_study(out: Path) -> None:
+    """Seconds to plan 1 to 7 days on realised prices, in hours and in quarter-hours."""
+    f = load_features()
+    bat, fine = Battery(), quarter_prices(f["price"])
+    first = quarters.AUCTION_START.tz_localize(None)
+    starts = pd.date_range(first, f"{VALIDATION_YEAR}-12-24", periods=20).normalize()
+    rows = []
+    for steps, price in (("hours", f["price"]), ("quarter-hours", fine)):
+        day = features.delivery_day(price.index)
+        for length in HORIZON_DAYS:
+            for start in starts:
+                path = price[(day >= start) & (day < start + pd.Timedelta(days=length))]
+                dt = 1.0 if steps == "hours" else 0.25
+                for solver in solvers.SOLVERS:
+                    value, seconds = solvers.solve(path.to_numpy(float), bat, dt, solver)
+                    rows.append((steps, length, solver, start.date(), len(path), value, seconds))
+    names = ["steps", "horizon_days", "solver"]
+    runs = pd.DataFrame(rows, columns=[*names, "first_day", "variables_per_kind",
+                                       "net_revenue_eur", "seconds"])
+    runs.to_csv(out / "solver_runs.csv", index=False)
+    by = runs.groupby(names, sort=False)
+    _write(out, "solver_times", pd.DataFrame({
+        "median_seconds": by["seconds"].median(), "longest_seconds": by["seconds"].max(),
+        "proven": by["net_revenue_eur"].count(), "runs": by.size()}))
+
+
 def _reserve_tables(out: Path, capacity: pd.DataFrame, day_ahead: pd.DataFrame,
                     mean_mw: pd.DataFrame) -> None:
     """The tables that follow from the daily revenue of both markets, EUR per delivery day.
@@ -560,13 +661,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("study", choices=("ladder", "quantiles", "bids", "intraday", "quarters",
-                                          "afrr", "scenarios"))
+                                          "afrr", "scenarios", "wear", "solvers"))
     parser.add_argument("--out", type=Path, default=ROOT / f"reports/validation_{VALIDATION_YEAR}")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     {"ladder": ladder, "quantiles": quantile_study, "bids": bid_study,
      "intraday": intraday_study, "quarters": quarter_study,
-     "afrr": reserve_study, "scenarios": scenario_study}[args.study](args.out)
+     "afrr": reserve_study, "scenarios": scenario_study,
+     "wear": wear_study, "solvers": solver_study}[args.study](args.out)
 
 
 if __name__ == "__main__":

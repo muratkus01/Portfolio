@@ -23,11 +23,17 @@ class Battery:
     eta_c: float = 0.95
     eta_d: float = 0.95
     wear_eur_mwh: float = 3.0        # per MWh charged and per MWh discharged
+    cycles_per_day: float | None = None      # full cycles allowed per delivery day; None: any
 
     @property
     def usable_mwh(self) -> float:
         """Energy between the two state-of-charge limits, MWh in storage."""
         return self.energy_mwh * (self.soc_max_frac - self.soc_min_frac)
+
+    @property
+    def daily_mwh(self) -> float:
+        """Energy that may leave the storage per delivery day, MWh before discharge losses."""
+        return np.inf if self.cycles_per_day is None else self.cycles_per_day * self.usable_mwh
 
     @property
     def burn_price(self) -> float:
@@ -71,24 +77,16 @@ def step_hours(steps_per_day: int) -> float:
     raise ValueError(f"{steps_per_day} steps are neither a day of hours nor of quarter-hours")
 
 
-def plan(price: np.ndarray, bat: Battery, binary: bool = True, dt: float = 1.0,
-         limits: Limits | None = None) -> tuple[np.ndarray, np.ndarray]:
-    """Charge and discharge power (MW, constant over each step) that maximises net revenue.
+def model(price: np.ndarray, bat: Battery, binary: bool = True, dt: float = 1.0,
+          limits: Limits | None = None) -> dict:
+    """The programme `plan` solves, as the arguments of scipy.optimize.milp.
 
-    price: EUR/MWh per step of the horizon, the planner's forecast. dt: hours per step.
-    binary: forbid charging and discharging in the same step. Without it the problem is a
-        linear relaxation, which at negative prices burns energy through the losses, so its
-        value is an upper bound and not a schedule.
-    The binaries are left out where every price lies above `burn_price`: both at once never
-    pays there, so the relaxation's optimum is already a schedule.
-    limits: what else the schedule must stay within, e.g. what sold reserve leaves free.
-    Without them the battery starts empty (at its lower limit) and ends empty.
-    Raises RuntimeError if the solver does not prove optimality.
+    Variables, one per step each: charge, discharge, energy above the lower limit, charging
+    allowed. `cycles_per_day` holds for the horizon as a whole, so the horizon must be one
+    delivery day where it is set.
     """
     price = np.asarray(price, float)
     n, p = len(price), bat.power_mw
-    binary = binary and price.min() <= bat.burn_price
-    # variables per hour: charge, discharge, energy above the lower limit, charging allowed
     cost = dt * np.concatenate([price + bat.wear_eur_mwh, -(price - bat.wear_eur_mwh),
                                 np.zeros(2 * n)])
     unit, before = eye(n), diags([1.0], [-1], shape=(n, n))
@@ -104,13 +102,34 @@ def plan(price: np.ndarray, bat: Battery, binary: bool = True, dt: float = 1.0,
         level, begin[0] = np.array(limits.level_max, float), limits.start
         lowest[2 * n:3 * n] = limits.level_min
         level[-1] = lowest[3 * n - 1] = limits.start
-    res = milp(cost,
-               constraints=[LinearConstraint(balance, begin, begin),
-                            LinearConstraint(charging, -np.inf, 0.0),
-                            LinearConstraint(discharging, -np.inf, p)],
-               bounds=Bounds(lowest, np.concatenate([power, level, np.ones(n)])),
-               integrality=np.repeat([0, 0, 0, int(binary)], n),
-               options={"mip_rel_gap": 1e-9})
+    constraints = [LinearConstraint(balance, begin, begin),
+                   LinearConstraint(charging, -np.inf, 0.0),
+                   LinearConstraint(discharging, -np.inf, p)]
+    if bat.cycles_per_day is not None:
+        out = np.repeat([0.0, dt / bat.eta_d, 0.0, 0.0], n)
+        constraints.append(LinearConstraint(out[None, :], -np.inf, bat.daily_mwh))
+    return {"c": cost, "constraints": constraints,
+            "bounds": Bounds(lowest, np.concatenate([power, level, np.ones(n)])),
+            "integrality": np.repeat([0, 0, 0, int(binary)], n)}
+
+
+def plan(price: np.ndarray, bat: Battery, binary: bool = True, dt: float = 1.0,
+         limits: Limits | None = None) -> tuple[np.ndarray, np.ndarray]:
+    """Charge and discharge power (MW, constant over each step) that maximises net revenue.
+
+    price: EUR/MWh per step of the horizon, the planner's forecast. dt: hours per step.
+    binary: forbid charging and discharging in the same step. Without it the problem is a
+        linear relaxation, which at negative prices burns energy through the losses, so its
+        value is an upper bound and not a schedule.
+    The binaries are left out where every price lies above `burn_price`: both at once never
+    pays there, so the relaxation's optimum is already a schedule.
+    limits: what else the schedule must stay within, e.g. what sold reserve leaves free.
+    Without them the battery starts empty (at its lower limit) and ends empty.
+    Raises RuntimeError if the solver does not prove optimality.
+    """
+    n = len(price)
+    binary = binary and np.min(price) <= bat.burn_price
+    res = milp(**model(price, bat, binary, dt, limits), options={"mip_rel_gap": 1e-9})
     if res.status != 0:
         raise RuntimeError(f"battery plan not solved to optimality: {res.message}")
     return res.x[:n], res.x[n:2 * n]

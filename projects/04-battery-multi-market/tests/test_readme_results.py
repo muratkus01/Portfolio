@@ -239,6 +239,115 @@ def test_scenario_tables_follow_from_the_daily_one() -> None:
                 before[kind], abs=1)
 
 
+WEAR = (0.0, 1.5, 3.0, 6.0, 10.0, 15.0, 20.0, 30.0)
+AUCTION_MARKET, BOTH_MARKETS = "day-ahead", "day-ahead and intraday"
+
+
+def _wear_daily() -> pd.DataFrame:
+    return pd.read_csv(REPORTS / "wear_daily.csv", header=[0, 1, 2, 3], index_col=0)
+
+
+def test_wear_tables() -> None:
+    table = _csv("wear", "market", "wear_eur_mwh", "cycles_allowed")
+    gain = _csv("wear_intraday_gain", "wear_eur_mwh", "cycles_allowed")
+    rows = [(w, "any") for w in WEAR] + [(3.0, c) for c in ("0.5", "1.0", "1.5", "2.0")]
+    assert len(gain) == len(rows) and len(table) == 2 * len(rows)
+    for key in rows:
+        a, b, g = table.loc[(AUCTION_MARKET, *key)], table.loc[(BOTH_MARKETS, *key)], gain.loc[key]
+        assert (f"| {key[0]:.1f} | {key[1]} | {a['net_revenue_eur']:,.0f} | "
+                f"{a['cycles_per_day']:.2f} | {b['net_revenue_eur']:,.0f} | "
+                f"{b['cycles_per_day']:.2f} | {_euro(g)} | {_interval(g)} |") in TEXT
+        assert g["difference_eur"] == pytest.approx(
+            b["net_revenue_eur"] - a["net_revenue_eur"], abs=0.1)
+        assert (g["ci_low_eur"] > 0) == (key != (3.0, "0.5"))
+        if key[1] != "any":
+            assert max(a["most_cycles_on_a_day"], b["most_cycles_on_a_day"]) < float(key[1]) + 1e-6
+    right = _csv("wear_right_against_default", "market", "wear_eur_mwh")
+    for w in WEAR:
+        if w == 3.0:
+            continue
+        a, b = right.loc[(AUCTION_MARKET, w)], right.loc[(BOTH_MARKETS, w)]
+        assert (f"| {w:.1f} | {_euro(a)} | {_interval(a)} | {_euro(b)} | "
+                f"{_interval(b)} |") in TEXT
+        for r in (a, b):
+            assert r["ci_low_eur"] > 0 if w > 3 else r["ci_low_eur"] < 0 < r["ci_high_eur"]
+
+
+def test_wear_statements() -> None:
+    table = _csv("wear", "market", "wear_eur_mwh", "cycles_allowed")
+    gain = _csv("wear_intraday_gain", "wear_eur_mwh", "cycles_allowed")
+    usual, dear = (table.loc[(AUCTION_MARKET, w, "any")] for w in (3.0, 15.0))
+    g = gain.loc[(15.0, "any")]
+    assert (f"the day-ahead revenue falls from {usual['net_revenue_eur']:,.0f} to "
+            f"{dear['net_revenue_eur']:,.0f} EUR and the battery makes "
+            f"{dear['cycles_per_day']:.2f} instead of {usual['cycles_per_day']:.2f} cycles per "
+            f"day. Intraday trading still adds {_euro(g)} EUR then (95 % interval "
+            f"{_interval(g)} EUR)") in TEXT
+    known = _csv("battery_value")["net_revenue_eur"]     # all forecasts, perfect one included
+    assert usual["net_revenue_eur"] - dear["net_revenue_eur"] > known.max() - known.min()
+    moved = 18 / 0.95 + 18 * 0.95                        # MWh charged and discharged in a cycle
+    assert f"A full cycle moves {moved:.0f} MWh" in TEXT
+    assert f"so it costs {3 * moved:.0f} EUR" in TEXT
+    price, limit = table.loc[(AUCTION_MARKET, 20.0, "any")], table.loc[(AUCTION_MARKET, 3.0, "1.0")]
+    assert f"{price['cycles_per_day']:.2f}" == f"{limit['cycles_per_day']:.2f}" == "1.00"
+    assert (f"it earns {price['before_wear_eur']:,.0f} EUR, the limited one "
+            f"{limit['before_wear_eur']:,.0f} EUR. With a cost the battery rests on "
+            f"{price['days_without_cycle']:.0f} poor days") in TEXT
+    assert price["most_cycles_on_a_day"] == pytest.approx(2)
+    r = _csv("wear_cycles_against_any", "market", "cycles_allowed").loc[(BOTH_MARKETS, 2.0)]
+    assert r["ci_low_eur"] < 0 < r["ci_high_eur"]
+    assert (f"({_euro(r)} EUR more than without a limit, 95 % interval "
+            f"{_interval(r)} EUR") in TEXT
+
+
+def test_wear_tables_follow_from_the_daily_one() -> None:
+    daily = _wear_daily()
+    table = _csv("wear", "market", "wear_eur_mwh", "cycles_allowed")
+    gross, moved, cycles = (daily[k] for k in ("before_wear_eur", "moved_mwh", "cycles"))
+    assert len(daily) == 365 and len(gross.columns) == len(table)
+    net = {}
+    for market, wear, allowed in gross.columns:
+        key, r = (market, wear, allowed), table.loc[(market, float(wear), allowed)]
+        net[key] = gross[key] - float(wear) * moved[key]
+        assert net[key].sum() == pytest.approx(r["net_revenue_eur"], abs=0.5)
+        assert cycles[key].mean() == pytest.approx(r["cycles_per_day"], abs=1e-4)
+    for wear, allowed in gross[AUCTION_MARKET].columns:   # the gain ended in October everywhere
+        late = (net[(BOTH_MARKETS, wear, allowed)] - net[(AUCTION_MARKET, wear, allowed)])
+        assert late.loc["2025-10-01":].sum() < 0 < late.loc[:"2025-09-30"].sum()
+    right = _csv("wear_right_against_default", "market", "wear_eur_mwh")["difference_eur"]
+    for (market, wear), value in right.items():
+        usual = (market, "3.0", "any")
+        planned_with_3 = (gross[usual] - wear * moved[usual]).sum()
+        assert value == pytest.approx(
+            net[(market, str(wear), "any")].sum() - planned_with_3, abs=0.5)
+    # at 3 EUR and without a limit, the plans are those of sections 2 and 3
+    assert net[(AUCTION_MARKET, "3.0", "any")].sum() == pytest.approx(
+        _csv("bids", "forecast", "blocks").loc[(MEAN, "24"), "net_revenue_eur"], abs=1)
+    assert net[(BOTH_MARKETS, "3.0", "any")].sum() == pytest.approx(
+        _csv("intraday", "auction", "intraday").loc[(MOST, "calibrated pattern"),
+                                                    "net_revenue_eur"], abs=1)
+
+
+def test_solver_table() -> None:
+    runs = pd.read_csv(REPORTS / "solver_runs.csv")
+    names = ["steps", "horizon_days", "solver"]
+    solvers = ["HiGHS without binaries", "HiGHS", "CBC"]
+    median = runs.groupby(names)["seconds"].median()
+    table = _csv("solver_times", *names)["median_seconds"]
+    pd.testing.assert_series_equal(median.sort_index(), table.sort_index(), check_names=False)
+    for steps in ("hours", "quarter-hours"):
+        for days in (1, 2, 4, 7):
+            cells = [f"{1000 * median[(steps, days, s)]:.0f}" for s in solvers]
+            assert f"| {_label(steps)} | {days} | {' | '.join(cells)} |" in TEXT
+    assert runs["net_revenue_eur"].notna().all()
+    assert (f"All {len(runs)} runs were solved to a proven optimum, the slowest in "
+            f"{runs['seconds'].max():.2f} seconds") in TEXT
+    value = runs.pivot_table(index=["steps", "horizon_days", "first_day"], columns="solver",
+                             values="net_revenue_eur")
+    assert ((value["HiGHS"] - value["CBC"]).abs() < 0.005).all()
+    assert ((value["HiGHS"] - value["HiGHS without binaries"]).abs() < 0.005).all()
+
+
 WITH_RESERVE, MOST = "aFRR and day-ahead", "24 schedules"
 SCHEDULES = ("fixed volumes", "4 schedules", MOST)
 RESERVE_RULES = {WITH_RESERVE: "1 hour, every MW sold once",

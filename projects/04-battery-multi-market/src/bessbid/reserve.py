@@ -138,6 +138,8 @@ def decide(prices: np.ndarray, bid: np.ndarray, block: np.ndarray, bat: Battery,
     Charging and discharging in one step is not excluded, which matters only below
     `Battery.burn_price` and only for this decision, not for a schedule that is bid.
     """
+    if bat.cycles_per_day is not None:
+        raise ValueError("the reserve decision does not know a limit on cycles")
     prices = np.atleast_2d(prices)
     s, n = prices.shape
     dt, p, k = step_hours(n), bat.power_mw, BLOCKS_PER_DAY

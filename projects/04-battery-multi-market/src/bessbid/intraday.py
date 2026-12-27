@@ -44,11 +44,12 @@ FORECASTS = ("day-ahead price", "raw pattern", "calibrated pattern", "with last 
 
 
 def replan(price: np.ndarray, position: np.ndarray, level: float, bat: Battery,
-           half_spread: float) -> tuple[np.ndarray, np.ndarray]:
+           half_spread: float, left: float = np.inf) -> tuple[np.ndarray, np.ndarray]:
     """Charge and discharge power (MW) per quarter-hour that maximise what trading adds.
 
     price: forecast of the intraday index, EUR/MWh. position: power sold (+) or bought (-) in
-    the auction, MW. level: energy above the lower limit at the start, MWh. The horizon ends
+    the auction, MW. level: energy above the lower limit at the start, MWh. left: energy that
+    may still leave the storage before the horizon ends, MWh. The horizon ends
     empty. Raises RuntimeError if the solver does not prove optimality.
     """
     n, p = len(price), bat.power_mw
@@ -65,6 +66,9 @@ def replan(price: np.ndarray, position: np.ndarray, level: float, bat: Battery,
     delivery = hstack([-unit, unit, zero, -unit, unit, zero]).tocsr()
     constraints = [LinearConstraint(balance, start, start),
                    LinearConstraint(delivery, position, position)]
+    if np.isfinite(left):
+        out = np.repeat([0.0, DT / bat.eta_d, 0.0, 0.0, 0.0, 0.0], n)
+        constraints.append(LinearConstraint(out[None, :], -np.inf, left))
     # As in `battery.plan`, plus the spread that burning energy could save on a trade.
     binary = price.min() <= bat.burn_price + half_spread
     if binary:
@@ -95,6 +99,8 @@ def replan_on_paths(paths: np.ndarray, position: np.ndarray, level: float, bat: 
     Charging and discharging at once is excluded in the coming hour only. Later hours are
     planned again before they are traded.
     """
+    if bat.cycles_per_day is not None:
+        raise ValueError("a plan on paths does not know a limit on cycles")
     paths = np.atleast_2d(paths)
     count, n = paths.shape
     mean, m = paths.mean(axis=0), n - Q
@@ -275,7 +281,7 @@ def _one_day(day_ahead: np.ndarray, raw: np.ndarray, usual: np.ndarray, recent: 
              ) -> tuple[float, float, float]:
     """One delivery day, hour by hour. Returns (trading result after spread and all wear in EUR,
     energy discharged in MWh, energy traded in MWh)."""
-    n, level, charge, discharge = len(real), 0.0, [], []
+    n, level, left, charge, discharge = len(real), 0.0, bat.daily_mwh, [], []
     held = position if len(position) == n else np.repeat(position, Q)
     step = n if kind == "realised index" else Q      # a perfect plan never needs changing
     for h in range(0, n, step):
@@ -293,13 +299,14 @@ def _one_day(day_ahead: np.ndarray, raw: np.ndarray, usual: np.ndarray, recent: 
             if kind == SEEN:
                 price[:Q] = real[h:h + Q]
         if surprises is None:
-            c, d = replan(price, held[h:], level, bat, half_spread)
+            c, d = replan(price, held[h:], level, bat, half_spread, max(left, level))
         else:
             paths = price + surprises[:, h:]
             paths[:, :Q] = price[:Q]                 # one decision, so only its mean counts
             c, d = replan_on_paths(paths, held[h:], level, bat, half_spread)
         charge.append(c[:step])
         discharge.append(d[:step])
+        left -= DT / bat.eta_d * d[:step].sum()
         level = float(np.clip(level + DT * (bat.eta_c * c[:step] - d[:step] / bat.eta_d).sum(),
                               0.0, bat.usable_mwh))
     c, d = np.concatenate(charge), np.concatenate(discharge)

@@ -79,3 +79,46 @@ def test_relaxation_is_an_upper_bound() -> None:
     real = _prices(5) - 80.0                  # many negative hours
     exact = settle(*plan(real, BAT), real, BAT)
     assert settle(*plan(real, BAT, binary=False), real, BAT) >= exact - 1e-6
+
+
+def test_a_cycle_limit_holds_and_takes_the_best_hours() -> None:
+    # two equal spreads of 100 and one of 200, a full cycle each: one cycle takes the 200
+    price = np.array([0.0, 0.0, 100.0, 100.0, 0.0, 0.0, 200.0, 200.0, 0.0, 0.0, 100.0, 100.0])
+    for cycles in (0.5, 1.0, 1.5, 2.0):
+        c, d = plan(price, Battery(cycles_per_day=cycles))
+        assert d.sum() / BAT.eta_d == pytest.approx(cycles * BAT.usable_mwh, abs=1e-6)
+        soc = state_of_charge(c, d, BAT)
+        assert soc.min() >= 1.0 - 1e-6 and soc[-1] == pytest.approx(1.0, abs=1e-6)
+        if cycles <= 1.0:
+            assert d[[2, 3, 10, 11]].sum() == pytest.approx(0.0, abs=1e-6)
+    free = plan(price, BAT)
+    loose = plan(price, Battery(cycles_per_day=9.0))
+    assert settle(*loose, price, BAT) == pytest.approx(settle(*free, price, BAT))
+
+
+def test_a_tighter_cycle_limit_or_dearer_wear_never_earns_more() -> None:
+    for seed in range(4):
+        price = _prices(seed, 96)
+        by_limit = [settle(*plan(price, Battery(cycles_per_day=n), dt=0.25), price, BAT, 0.25)
+                    for n in (0.5, 1.0, 2.0, None)]
+        assert all(a <= b + 1e-6 for a, b in zip(by_limit, by_limit[1:]))
+        moved, net = [], []
+        for wear in (0.0, 3.0, 10.0, 30.0):
+            bat = Battery(wear_eur_mwh=wear)
+            c, d = plan(price, bat, dt=0.25)
+            moved.append((c + d).sum())
+            net.append(settle(c, d, price, bat, 0.25))
+        assert all(a >= b - 1e-6 for a, b in zip(moved, moved[1:]))
+        assert all(a >= b - 1e-6 for a, b in zip(net, net[1:]))
+
+
+def test_the_solvers_agree_and_the_bound_is_not_below_them() -> None:
+    pytest.importorskip("pulp")
+    from bessbid import solvers
+    for seed, bat in ((0, BAT), (3, Battery(cycles_per_day=1.0))):
+        price = _prices(seed) - 60.0                    # many negative prices: binaries matter
+        best = settle(*plan(price, bat), price, bat)
+        value = {s: solvers.solve(price, bat, 1.0, s)[0] for s in solvers.SOLVERS}
+        assert value[solvers.HIGHS] == pytest.approx(best, rel=1e-5)
+        assert value[solvers.CBC] == pytest.approx(best, rel=1e-5)
+        assert value[solvers.WITHOUT] >= best - 1e-3

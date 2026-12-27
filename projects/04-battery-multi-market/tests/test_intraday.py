@@ -247,3 +247,29 @@ def test_a_share_of_nothing_is_the_plan_on_the_mean():
     with pytest.raises(ValueError, match="no use for other paths"):
         intraday.trade_year({DAY: np.zeros(24)}, frame, "realised index", slopes, BAT,
                             workers=1, surprises=paths)
+
+
+def test_intraday_trading_keeps_the_daily_cycle_limit() -> None:
+    price, index = _market()
+    frame, slopes = intraday.market_frame(price, index, CUT)
+    full = {}
+    for cycles in (0.5, 1.0, None):
+        bat = Battery(cycles_per_day=cycles)
+        held = {DAY: np.zeros(24)}
+        for kind in ("calibrated pattern", "realised index"):
+            day = intraday.trade_year(held, frame, kind, slopes, bat, workers=1).iloc[0]
+            full[cycles, kind] = day["discharged_mwh"] / bat.eta_d / bat.usable_mwh
+            if cycles is not None:
+                assert full[cycles, kind] <= cycles + 1e-6
+    # the limit is one that binds, so the test can fail
+    assert full[None, "realised index"] > 1.01
+    with pytest.raises(ValueError, match="limit on cycles"):
+        intraday.replan_on_paths(np.zeros((2, 8)), np.zeros(8), 1.0, Battery(cycles_per_day=1.0),
+                                 3.0)
+
+
+def test_a_position_sold_is_bought_back_when_no_cycle_is_left() -> None:
+    held = np.r_[np.zeros(4), np.full(4, 10.0)]
+    price = np.r_[np.full(4, 0.0), np.full(4, 100.0)]
+    c, d = intraday.replan(price, held, 0.0, BAT, 3.0, left=5.0)
+    assert 0.25 * d.sum() / BAT.eta_d == pytest.approx(5.0)

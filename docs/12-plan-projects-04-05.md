@@ -34,7 +34,7 @@ measure scenarios against them.
 | 2 | Bids that depend on the price: several day schedules offered as one exclusive group, of which the auction executes at most one; quantiles recalibrated on past errors. **Built 2026-12-26.** Changed from hourly bid curves, because a schedule executed as a whole can always be delivered and needs no imbalance price | WP1 | groups of 1 to 24 schedules compared with fixed volumes and with a control without a forecast on 2025 |
 | 3 | Intraday correction: re-plan after the auction at the ID AEP index with a half-spread sweep; plan on the mean against plan on scenarios. **Built 2026-12-26 on ID AEP, scenarios after the auction included** | WP2, ID AEP from netztransparenz.de | value of the second market and of scenarios reported separately |
 | 4 | aFRR capacity next to energy, reusing Project 02's `reserve.py`; the capacity auction closes before the day-ahead auction, so it is decided first. **Built 2026-12-26**, on Project 02's data loader and its reading of the prequalification conditions | WP3 | revenue by market in one table |
-| 5 | Ageing: sweep of wear cost and cycles per day; solve time by horizon and solver | WP3 | one sensitivity table |
+| 5 | Ageing: sweep of wear cost and cycles per day; solve time by horizon and solver. **Built 2026-12-27** for the day-ahead auction and intraday trading | WP3 | one sensitivity table |
 | 6 | Test year 2026, evaluated once with every setting frozen beforehand | WP2 to WP5 | frozen settings are committed before the run |
 
 **Protocol.** Training starts in 2024, models are refitted each month on earlier days only, 2025
@@ -48,6 +48,8 @@ reported per day with a weekly block bootstrap.
 **What the scenarios found.** The stop rule below applies. Without the price of the coming hour, planning on scenarios loses against planning on the forecast, in 2024 and in 2025. With it, scenarios add 18,764 EUR in 2025, 1.6 % of the revenue. The simpler planner therefore stays the default. The first way of building them (full surprises everywhere) treats the rest of the day as known an hour later; a planner that reveals prices step by step was not built.
 
 **What WP4 found.** Capacity sold before the day-ahead auction nearly doubles the revenue of 2025, if one hour of energy per MW is enough. With four hours, the rule for a battery without storage management, the gain is a sixth of that. The energy stored at midnight and the bid price were chosen on 2024. The rule itself still has to be checked against the current prequalification conditions.
+
+**What WP5 found.** The wear cost moves the 2025 result more than any forecast does. Intraday trading still adds to it at every wear cost up to 30 EUR per MWh each way, for the year as a whole, and in every case only until September. Planning with too low a wear cost is the expensive mistake. A wear cost uses the cycles better than a daily limit. The plan solves in a fraction of a second up to seven days in quarter-hours, so solve time limits nothing here. aFRR was left at 3 EUR.
 
 **Test year data.** The yearly file with the aFRR results of 2026 is published on 2 January 2027; the loader refuses 2026 until its rules have been checked for that year. ID AEP, reBAP and weather forecasts for January to November 2026 were downloaded on 2026-12-26 into folders of their own, which no study reads. Day-ahead prices for 2026 are still missing for this project.
 
