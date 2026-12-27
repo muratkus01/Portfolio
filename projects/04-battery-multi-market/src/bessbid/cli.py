@@ -6,6 +6,7 @@
     python -m bessbid.cli intraday    trading after the auction (work package 3)
     python -m bessbid.cli quarters    both again in quarter-hours, October to December
     python -m bessbid.cli afrr        aFRR capacity before the day-ahead auction (work package 4)
+    python -m bessbid.cli scenarios   intraday plans on many paths against plans on their mean
 """
 from __future__ import annotations
 
@@ -47,6 +48,10 @@ RESERVE_RULES = {
     WITH_RESERVE: reserve.Rules(),
     "no power kept for recharging": reserve.Rules(recharge_power=False),
     "four hours of energy, no recharging": reserve.Rules(hours=4.0, recharge_power=False)}
+PLANNED_ON_PATHS = ("calibrated pattern", intraday.SEEN)
+ON_THE_MEAN = 0.0                # share of the surprises in a plan that knows only the mean
+SHARES = (ON_THE_MEAN, 0.25, 0.5, 1.0)
+CHOOSING, CHECKING, LATEST = "April to December 2024", "2025", "October to December 2025"
 QUARTER_HOUR_AUCTION = pd.Timestamp(2025, 10, 1)
 HALF_SPREADS = (0.0, 1.5, 3.0, 5.0, 10.0, 15.0)
 BID_FORECASTS = ("last week", "linear", "linear with weather", forecast.MEAN_RUNG)
@@ -392,6 +397,58 @@ def reserve_study(out: Path) -> None:
                     pd.DataFrame(mean_mw, index=["mean_mw_up", "mean_mw_down"]))
 
 
+def scenario_study(out: Path) -> None:
+    """Intraday plans on paths around the forecast against plans on the forecast itself.
+
+    Both know the same mean. The share of the surprises was chosen on 2024, per information;
+    2025 checks it, once with hourly schedules and once since the auction trades quarter-hours.
+    """
+    index = read_netztransparenz(NETZTRANSPARENZ)
+    if index is None or "id_aep" not in index:
+        raise SystemExit(f"no ID AEP in {NETZTRANSPARENZ}; its SOURCE.md says where to get it")
+    bat, f = Battery(), load_features()
+    price, until = f["price"], FIRST_DAY.tz_localize(features.BERLIN)
+    first = quarters.AUCTION_START.tz_localize(None)
+    fc = forecast.forecast_months(f, BURN_IN, MONTHS[1], WEATHER_MODELS)[forecast.MEAN_RUNG]
+    fine = quarter_prices(price)
+    point, scenario = quarters.follow_slope(fc, price, fine, index["id_aep"], first)
+    # no forecast covers 2024, so its positions come from the control without one
+    before = price[price.index < until]
+    size = max(AUCTION)
+    held = {
+        CHOOSING: bids.auction_positions(before, before, pd.Timestamp(VALIDATION_YEAR - 1, 4, 1),
+                                         bat, (size,), control=True)[size],
+        CHECKING: bids.auction_positions(fc, price, FIRST_DAY, bat, (size,))[size],
+        LATEST: bids.auction_positions(point, fine, first, bat, (size,),
+                                       scenarios=scenario)[size]}
+    hourly = intraday.market_frame(price, index["id_aep"], until)
+    quarterly = intraday.market_frame(fine, index["id_aep"], until, quarters.AUCTION_START)
+    markets = {CHOOSING: (price, *hourly, None), CHECKING: (price, *hourly, None),
+               LATEST: (fine, *quarterly, quarters.AUCTION_START)}
+    daily, traded = {}, {}
+    for period, (paid_at, frame, slopes, restart) in markets.items():
+        paths = intraday.surprise_paths(frame, until, restart)
+        real = {d: g.to_numpy(float) for d, g in paid_at.groupby(
+            features.delivery_day(paid_at.index)) if d in held[period]}
+        paid = pd.Series({d: step_hours(len(q)) * float(real[d] @ q)
+                          for d, q in held[period].items()})
+        for kind in PLANNED_ON_PATHS:
+            for share in SHARES:
+                day = intraday.trade_year(held[period], frame, kind, slopes, bat, workers=20,
+                                          surprises=paths if share else None, share=share)
+                daily[(period, kind, share)] = day["trading_eur"] + paid
+                traded[(period, kind, share)] = day["traded_mwh"].sum()
+    names = ["period", "intraday", "share"]
+    d = pd.DataFrame(daily).rename_axis(columns=names)
+    d.round(4).to_csv(out / "scenarios_daily_net_revenue_eur.csv", index_label="delivery_day")
+    _write(out, "scenarios_intraday", pd.DataFrame({
+        "net_revenue_eur": d.sum(), "traded_mwh": pd.Series(traded), "days": d.count()})
+        .rename_axis(names))
+    _write(out, "scenarios_against_mean", pd.concat(
+        {key: evaluate.paired_differences(d[key].dropna(), ON_THE_MEAN)
+         for key in d.columns.droplevel("share").unique()}, names=names))
+
+
 def _reserve_tables(out: Path, capacity: pd.DataFrame, day_ahead: pd.DataFrame,
                     mean_mw: pd.DataFrame) -> None:
     """The tables that follow from the daily revenue of both markets, EUR per delivery day.
@@ -503,12 +560,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("study", choices=("ladder", "quantiles", "bids", "intraday", "quarters",
-                                          "afrr"))
+                                          "afrr", "scenarios"))
     parser.add_argument("--out", type=Path, default=ROOT / f"reports/validation_{VALIDATION_YEAR}")
     args = parser.parse_args()
+    args.out.mkdir(parents=True, exist_ok=True)
     {"ladder": ladder, "quantiles": quantile_study, "bids": bid_study,
      "intraday": intraday_study, "quarters": quarter_study,
-     "afrr": reserve_study}[args.study](args.out)
+     "afrr": reserve_study, "scenarios": scenario_study}[args.study](args.out)
 
 
 if __name__ == "__main__":

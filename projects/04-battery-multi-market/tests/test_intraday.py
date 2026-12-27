@@ -168,3 +168,82 @@ def test_missing_days_are_refused():
     with pytest.raises(ValueError, match="no intraday index"):
         intraday.trade_year({pd.Timestamp("2025-06-01"): np.zeros(24)}, frame, "day-ahead price",
                             slopes, BAT, workers=1)
+
+
+def _worth(c, d, price, held, spread, bat):
+    trade = d - c - held
+    return 0.25 * (price @ trade - spread * abs(trade).sum() - bat.wear_eur_mwh * (c + d).sum())
+
+
+def test_equal_paths_give_the_plan_on_the_mean():
+    rng = np.random.default_rng(5)
+    for n in (4, 24, 96):
+        price, held = rng.normal(60, 50, n), np.zeros(n)
+        c, d = intraday.replan(price, held, 6.0 if n > 4 else 2.0, BAT, 3.0)
+        c1, d1 = intraday.replan_on_paths(np.tile(price, (6, 1)), held, 6.0 if n > 4 else 2.0,
+                                          BAT, 3.0)
+        # the same worth: finish the day on the best plan from where the first hour ends
+        level = (6.0 if n > 4 else 2.0) + 0.25 * (0.95 * c1 - d1 / 0.95).sum()
+        if n > 4:
+            rest = intraday.replan(price[4:], held[4:], level, BAT, 3.0)
+            c1, d1 = np.append(c1, rest[0]), np.append(d1, rest[1])
+        assert _worth(c1, d1, price, held, 3.0, BAT) == pytest.approx(
+            _worth(c, d, price, held, 3.0, BAT), abs=1e-4)
+
+
+def test_paths_keep_energy_for_a_price_that_may_come():
+    """10 MWh in store, 60 now, later 20 or 130 with equal chance. A plan on a later price of 55
+    sells now. On the paths waiting is worth 75 per MWh, so nothing is sold."""
+    now, low, high = np.full(4, 60.0), np.full(4, 20.0), np.full(4, 130.0)
+    paths = np.array([np.append(now, low), np.append(now, high)])
+    held = np.zeros(8)
+    _, sell = intraday.replan(np.append(now, np.full(4, 55.0)), held, 10.0, LOSSLESS, 0.0)
+    assert sell[:4].sum() * 0.25 == pytest.approx(10.0)          # the mean says: now
+    c, d = intraday.replan_on_paths(paths, held, 10.0, LOSSLESS, 0.0)
+    assert (d - c).sum() * 0.25 == pytest.approx(0.0, abs=1e-6)  # the paths say: 75 on average
+
+
+def test_the_coming_hour_never_charges_and_discharges_at_once():
+    rng = np.random.default_rng(2)
+    paths = rng.normal(-300, 80, (5, 24))
+    c, d = intraday.replan_on_paths(paths, np.zeros(24), 9.0, BAT, 3.0)
+    assert np.minimum(c, d).max() < 1e-5
+
+
+def test_paths_do_not_move_the_mean_and_read_days_up_to_two_before():
+    price, index = _market()
+    frame, _ = intraday.market_frame(price, index, CUT)
+    paths = intraday.surprise_paths(frame, CUT)
+    assert paths[DAY].shape == (28, 96) and np.allclose(paths[DAY].mean(axis=0), 0)
+    today = pd.Timestamp(DAY).tz_localize(BERLIN)
+    yesterday = today - pd.Timedelta(days=1)
+    bad = intraday.market_frame(price, index.where(index.index < yesterday, 9999.0), CUT)[0]
+    assert np.array_equal(intraday.surprise_paths(bad, CUT)[DAY], paths[DAY])
+    # the check can fail: the day before yesterday is read
+    late = index.where(index.index < yesterday - pd.Timedelta(minutes=15), 9999.0)
+    late = intraday.market_frame(price, late, CUT)[0]
+    assert not np.array_equal(intraday.surprise_paths(late, CUT)[DAY], paths[DAY])
+
+
+def test_paths_after_a_restart_use_only_days_since_then():
+    price, index = _market()
+    frame, _ = intraday.market_frame(price, index, CUT)
+    paths = intraday.surprise_paths(frame, CUT, restart=CUT)
+    assert pd.Timestamp("2025-01-08") not in paths                    # only six days up to D-2
+    assert len(paths[pd.Timestamp("2025-01-09")]) == 7
+    assert len(paths[pd.Timestamp("2024-12-31")]) == 28
+
+
+def test_a_share_of_nothing_is_the_plan_on_the_mean():
+    price, index = _market()
+    frame, slopes = intraday.market_frame(price, index, CUT)
+    paths = intraday.surprise_paths(frame, CUT)
+    args = ({DAY: np.zeros(24)}, frame, intraday.SEEN, slopes, BAT)
+    mean = intraday.trade_year(*args, workers=1)["trading_eur"].iloc[0]
+    none = intraday.trade_year(*args, workers=1, surprises=paths, share=0.0)
+    full = intraday.trade_year(*args, workers=1, surprises=paths)
+    assert none["trading_eur"].iloc[0] == pytest.approx(mean, abs=0.01)
+    assert full["trading_eur"].iloc[0] != pytest.approx(mean, abs=0.01)
+    with pytest.raises(ValueError, match="no use for other paths"):
+        intraday.trade_year({DAY: np.zeros(24)}, frame, "realised index", slopes, BAT,
+                            workers=1, surprises=paths)

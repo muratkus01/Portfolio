@@ -192,6 +192,53 @@ def test_quarter_hour_tables_follow_from_the_daily_one() -> None:
         assert same == pytest.approx(bids[("hourly schedules", k)], abs=1)
 
 
+def test_scenario_tables_and_statements() -> None:
+    gain = _csv("scenarios_against_mean", "period", "intraday", "share")
+    net = _csv("scenarios_intraday", "period", "intraday", "share")["net_revenue_eur"]
+    blind, seen = "calibrated pattern", "coming hour's index seen"
+    chosen_on, year, late = "April to December 2024", "2025", "October to December 2025"
+    for kind, known in ((blind, "No"), (seen, "Yes")):
+        for share in (0.25, 0.5, 1.0):
+            a, b = gain.loc[(chosen_on, kind, share)], gain.loc[(year, kind, share)]
+            assert (f"| {known} | {100 * share:.0f} % | {_euro(a)} | {_interval(a)} | "
+                    f"{_euro(b)} | {_interval(b)} |") in TEXT
+        r = gain.loc[(late, kind, 1.0)]
+        assert (f"| {known} | {net[(late, kind, 0.0)]:,.0f} | {_euro(r)} | "
+                f"{_interval(r)} |") in TEXT
+    # the choice of 2024 is the best one in 2025 as well
+    for period in (chosen_on, year, late):
+        assert net[period][blind].idxmax() == 0.0 and net[period][seen].idxmax() == 1.0
+        assert gain.loc[(period, blind, 1.0), "ci_high_eur"] < 0
+        assert gain.loc[(period, seen, 1.0), "ci_low_eur"] > 0
+    b, u = gain.loc[(year, seen, 1.0)], gain.loc[(year, blind, 1.0)]
+    base = net[(year, seen, 0.0)]
+    more = 100 * b["difference_eur"] / base
+    assert f"{_euro(b)} EUR on top of {base:,.0f} EUR, or {more:.1f} %" in TEXT
+    assert f"it adds {_euro(b)} EUR in 2025 (95 % interval {_interval(b)} EUR)" in TEXT
+    assert f"it costs {-u['difference_eur']:,.0f} EUR against a plan on the forecast" in TEXT
+    mwh = _csv("scenarios_intraday", "period", "intraday", "share")["traded_mwh"][year][blind]
+    assert (f"trades more: {mwh[1.0]:,.0f} instead of {mwh[0.0]:,.0f} MWh in 2025 with full "
+            f"surprises. It earned {-u['difference_eur']:,.0f} EUR less") in TEXT
+    assert f"at up to {base - net[(year, blind, 0.0)]:,.0f} EUR in 2025" in TEXT
+
+
+def test_scenario_tables_follow_from_the_daily_one() -> None:
+    daily = pd.read_csv(REPORTS / "scenarios_daily_net_revenue_eur.csv", header=[0, 1, 2],
+                        index_col=0)
+    table = _csv("scenarios_intraday", "period", "intraday", "share")
+    assert len(daily.columns) == len(table)
+    for (period, kind, share), column in daily.items():
+        r = table.loc[(period, kind, float(share))]
+        assert column.sum() == pytest.approx(r["net_revenue_eur"], abs=0.1)
+        assert column.count() == r["days"]
+    # the plans on the forecast alone are those of sections 3 and 4
+    for period, name in (("2025", "intraday"), ("October to December 2025", "quarters_intraday")):
+        before = _csv(name, "auction", "intraday").loc["24 schedules", "net_revenue_eur"]
+        for kind in ("calibrated pattern", "coming hour's index seen"):
+            assert table.loc[(period, kind, 0.0), "net_revenue_eur"] == pytest.approx(
+                before[kind], abs=1)
+
+
 WITH_RESERVE, MOST = "aFRR and day-ahead", "24 schedules"
 SCHEDULES = ("fixed volumes", "4 schedules", MOST)
 RESERVE_RULES = {WITH_RESERVE: "1 hour, every MW sold once",

@@ -14,6 +14,9 @@ price of the coming hour while it trades. `SEEN` drops this one restriction; it 
 because the index also holds trades made after the decision. The truth lies between the two.
 
 The battery always ends up delivering its position, so no imbalance is left to settle.
+
+A plan can be made on the expected index alone (`replan`) or on many paths around it
+(`replan_on_paths`), which leaves later hours free to react to what the index turns out to be.
 """
 from __future__ import annotations
 
@@ -22,7 +25,7 @@ from itertools import repeat
 import numpy as np
 import pandas as pd
 from scipy.optimize import Bounds, LinearConstraint, milp
-from scipy.sparse import diags, eye, hstack
+from scipy.sparse import bmat, csr_matrix, diags, eye, hstack, kron
 
 from .battery import Battery
 from .features import BERLIN, delivery_day
@@ -33,6 +36,7 @@ DT = 1.0 / Q
 LEAD_H = 1                       # decision before the delivery hour starts
 PATTERN_DAYS = 28                # past days behind the quarter-hour pattern; not tuned
 RECENT = 4                       # ended quarter-hours behind the last deviation; not tuned
+MIN_PATHS = 7                    # past days that planning on paths needs; not tuned
 HALF_SPREAD = 3.0                # EUR/MWh, Project 03's `id_spread_eur_mwh`
 SEEN = "coming hour's index seen"
 FORECASTS = ("day-ahead price", "raw pattern", "calibrated pattern", "with last deviation",
@@ -76,6 +80,96 @@ def replan(price: np.ndarray, position: np.ndarray, level: float, bat: Battery,
     if res.status != 0:
         raise RuntimeError(f"intraday plan not solved to optimality: {res.message}")
     return res.x[:n], res.x[n:2 * n]
+
+
+def replan_on_paths(paths: np.ndarray, position: np.ndarray, level: float, bat: Battery,
+                    half_spread: float) -> tuple[np.ndarray, np.ndarray]:
+    """Charge and discharge power (MW) for the coming hour, planned on several index paths.
+
+    paths: one possible course of the index per row, EUR/MWh, each to the end of the day. The
+    coming hour's power is the same for all of them; what follows is planned per path, as if
+    the rest of the path were known once that hour is over. That is more than any later
+    decision will know, so wide paths make waiting look too good (`trade_year`, surprises).
+    The mean result over the paths is maximised. The other arguments are `replan`'s, and with
+    equal paths the plan is worth what `replan`'s is.
+    Charging and discharging at once is excluded in the coming hour only. Later hours are
+    planned again before they are traded.
+    """
+    paths = np.atleast_2d(paths)
+    count, n = paths.shape
+    mean, m = paths.mean(axis=0), n - Q
+    if m <= 0 or count == 1:
+        return tuple(x[:Q] for x in replan(mean, position, level, bat, half_spread))
+    p = bat.power_mw
+
+    def rules(k: int) -> csr_matrix:                 # charge, discharge, level, sold, bought
+        unit, zero = eye(k), csr_matrix((k, k))
+        before = diags([1.0], [-1], shape=(k, k))
+        return bmat([[-DT * bat.eta_c * unit, DT / bat.eta_d * unit, unit - before, zero, zero],
+                     [-unit, unit, zero, -unit, unit]]).tocsr()
+
+    def cost(price: np.ndarray) -> np.ndarray:
+        wear = np.full(len(price), bat.wear_eur_mwh)
+        return DT * np.concatenate([wear, wear, np.zeros(len(price)), half_spread - price,
+                                    price + half_spread])
+
+    def upper(k: int) -> np.ndarray:
+        return np.repeat([p, p, bat.usable_mwh, 2 * p, 2 * p], k)
+
+    # every path goes on from the level at the end of the coming hour
+    link = csr_matrix(([-1.0], ([0], [3 * Q - 1])), (2 * m, 5 * Q))
+    a = bmat([[rules(Q), None],
+              [kron(np.ones((count, 1)), link), kron(eye(count), rules(m))]]).tocsr()
+    right = np.concatenate([[level], np.zeros(Q - 1), position[:Q],
+                            np.tile(np.concatenate([np.zeros(m), position[Q:]]), count)])
+    c = np.concatenate([cost(mean[:Q]), *(cost(path[Q:]) / count for path in paths)])
+    later = upper(m)
+    later[3 * m - 1] = 0.0                           # empty at the end of the day
+    top = np.concatenate([upper(Q), np.tile(later, count)])
+    res = milp(c, constraints=LinearConstraint(a, right, right), bounds=Bounds(0.0, top))
+    if res.status == 0 and np.minimum(res.x[:Q], res.x[Q:2 * Q]).max() > 1e-6:
+        rest = csr_matrix((Q, len(c) - 2 * Q))
+        either = bmat([[eye(Q), 0 * eye(Q), rest, -p * eye(Q)],
+                       [0 * eye(Q), eye(Q), rest, p * eye(Q)]]).tocsr()
+        res = milp(np.append(c, np.zeros(Q)),
+                   constraints=[LinearConstraint(hstack([a, csr_matrix((a.shape[0], Q))]).tocsr(),
+                                                 right, right),
+                                LinearConstraint(either, -np.inf, np.repeat([0.0, p], Q))],
+                   bounds=Bounds(0.0, np.append(top, np.ones(Q))),
+                   integrality=np.repeat([0, 1], [len(c), Q]), options={"mip_rel_gap": 1e-7})
+    if res.status != 0:
+        raise RuntimeError(f"intraday plan on paths not solved to optimality: {res.message}")
+    return res.x[:Q], res.x[Q:2 * Q]
+
+
+def surprise_paths(frame: pd.DataFrame, until: pd.Timestamp, restart: pd.Timestamp | None = None,
+                   days: int = PATTERN_DAYS) -> dict[pd.Timestamp, np.ndarray]:
+    """Per delivery day, how the index of the `days` days up to D-2 differed from its pattern.
+
+    frame: `market_frame`'s. One row per past day and one column per quarter-hour of D. Whole
+    days keep how surprises follow each other. They are clipped like the pattern, with a limit
+    from before `until`, and their mean over the days is taken off, so that the paths spread
+    around a forecast without moving it. From `restart` on only days since then count. A day
+    with fewer than MIN_PATHS past days is left out.
+    """
+    surprise = frame["id_aep"] - frame["price"] - frame["usual"]
+    past = surprise[surprise.index < until].dropna()
+    limit = float(np.abs(past.quantile([0.01, 0.99])).max())
+    local = frame.index.tz_convert(BERLIN)
+    slot = np.asarray(local.hour * Q + local.minute // 15)
+    day = delivery_day(frame.index)
+    table = (surprise.clip(-limit, limit).groupby([day, slot]).mean().unstack()
+             .interpolate(axis=1).dropna())
+    first = None if restart is None else restart.tz_convert(BERLIN).tz_localize(None).normalize()
+    out = {}
+    for d in day.unique():
+        begin = d - pd.Timedelta(days=days + 1)
+        if first is not None and d >= first:
+            begin = max(begin, first)
+        rows = table.loc[begin:d - pd.Timedelta(days=2)].to_numpy()
+        if len(rows) >= MIN_PATHS:
+            out[d] = (rows - rows.mean(axis=0))[:, slot[day == d]]
+    return out
 
 
 def pattern(deviation: pd.Series, days: int = PATTERN_DAYS) -> pd.Series:
@@ -177,7 +271,8 @@ def market_frame(price: pd.Series, id_aep: pd.Series, until: pd.Timestamp,
 
 def _one_day(day_ahead: np.ndarray, raw: np.ndarray, usual: np.ndarray, recent: np.ndarray,
              real: np.ndarray, position: np.ndarray, kind: str, slopes: np.ndarray, bat: Battery,
-             half_spread: float) -> tuple[float, float, float]:
+             half_spread: float, surprises: np.ndarray | None = None
+             ) -> tuple[float, float, float]:
     """One delivery day, hour by hour. Returns (trading result after spread and all wear in EUR,
     energy discharged in MWh, energy traded in MWh)."""
     n, level, charge, discharge = len(real), 0.0, [], []
@@ -197,7 +292,12 @@ def _one_day(day_ahead: np.ndarray, raw: np.ndarray, usual: np.ndarray, recent: 
                 price += slopes[:rest] * recent[h // Q]
             if kind == SEEN:
                 price[:Q] = real[h:h + Q]
-        c, d = replan(price, held[h:], level, bat, half_spread)
+        if surprises is None:
+            c, d = replan(price, held[h:], level, bat, half_spread)
+        else:
+            paths = price + surprises[:, h:]
+            paths[:, :Q] = price[:Q]                 # one decision, so only its mean counts
+            c, d = replan_on_paths(paths, held[h:], level, bat, half_spread)
         charge.append(c[:step])
         discharge.append(d[:step])
         level = float(np.clip(level + DT * (bat.eta_c * c[:step] - d[:step] / bat.eta_d).sum(),
@@ -211,26 +311,33 @@ def _one_day(day_ahead: np.ndarray, raw: np.ndarray, usual: np.ndarray, recent: 
 
 def trade_year(positions: dict[pd.Timestamp, np.ndarray], frame: pd.DataFrame, kind: str,
                slopes: np.ndarray, bat: Battery, half_spread: float = HALF_SPREAD,
-               workers: int = 10) -> pd.DataFrame:
+               workers: int = 10, surprises: dict[pd.Timestamp, np.ndarray] | None = None,
+               share: float = 1.0) -> pd.DataFrame:
     """Every day of `positions`: trading result, energy discharged and energy traded.
 
     positions: per delivery day, the auction's net sale in MW per hour or quarter-hour. frame:
     quarter-hourly `price` (day-ahead), `raw` and `usual` (patterns), `recent` (last deviation,
-    read on full
-    hours) and `id_aep`. The result holds the wear of everything the battery does, but not the
-    auction's revenue.
+    read on full hours) and `id_aep`. The result holds the wear of everything the battery does,
+    but not the auction's revenue.
+    surprises: `surprise_paths`, to plan on the forecast plus `share` times each of them instead
+    of on the forecast alone, which days without paths still do. A share below 1 stands for the
+    part of a surprise that is known before the hours it falls in are decided.
     """
     if kind not in FORECASTS:
         raise ValueError(f"unknown intraday forecast {kind!r}, one of {FORECASTS}")
+    if surprises is not None and kind == FORECASTS[-1]:
+        raise ValueError("a plan that knows the index has no use for other paths")
     groups = {d: g for d, g in frame.groupby(delivery_day(frame.index)) if d in positions}
     days = list(groups)
     if len(days) < len(positions):
         raise ValueError(f"no intraday index for {len(positions) - len(days)} delivery days")
     columns = {c: [groups[d][c].to_numpy(float) for d in days] for c in frame.columns}
     recent = [r[::Q] for r in columns["recent"]]
+    around = [None if surprises is None or d not in surprises else share * surprises[d]
+              for d in days]
     with process_pool(workers) as pool:
         rows = list(pool.map(_one_day, columns["price"], columns["raw"], columns["usual"],
                              recent, columns["id_aep"], [positions[d] for d in days],
                              repeat(kind), repeat(slopes), repeat(bat), repeat(half_spread),
-                             chunksize=4))
+                             around, chunksize=4))
     return pd.DataFrame(rows, index=days, columns=["trading_eur", "discharged_mwh", "traded_mwh"])

@@ -1,6 +1,6 @@
 # Project 04 · Grid Battery: from Price Forecast to Euro
 
-> **Status: day-ahead forecast, group bids, intraday trading and aFRR capacity are built (work packages 1 to 4 of 6).** Schedules can be bid in quarter-hours, as the auction has traded them since October 2025. Still open: planning on scenarios after the auction. All results are for the validation year 2025. The test year 2026 is downloaded into separate folders and has not been evaluated. The plan is in [docs/12](../../docs/12-plan-projects-04-05.md).
+> **Status: day-ahead forecast, group bids, intraday trading and aFRR capacity are built (work packages 1 to 4 of 6).** Schedules can be bid in quarter-hours, as the auction has traded them since October 2025. Still open: how wear changes the result (work package 5). All results are for the validation year 2025. The test year 2026 is downloaded into separate folders and has not been evaluated. The plan is in [docs/12](../../docs/12-plan-projects-04-05.md).
 
 **In short.** A 10 MW / 20 MWh battery bids into the day-ahead auction at 12:00 on the day before, using only what is known by then. It may sell reserve capacity before that and trade intraday afterwards. All shares are of the day-ahead revenue that perfect price knowledge would have earned in 2025.
 
@@ -10,6 +10,7 @@
 - **With many schedules the forecast is hardly needed at all.** Offering the best schedules of the last 24 days, without any forecast, earns 98.0 %. The forecast's lead over that is 571 EUR, and the interval includes zero (-2,944 to 4,152 EUR). With four schedules the lead is 18,757 EUR (12,959 to 25,098 EUR).
 - **Intraday trading added 60,935 EUR in 2025 (95 % interval 29,241 to 99,704 EUR), but only until September.** Since October 2025 the auction trades quarter-hours itself, and the same rule lost 8,269 EUR in those three months.
 - **Bidding in quarter-hours is worth more than intraday trading now.** From October to December 2025 it added 13,072 EUR with 24 schedules (95 % interval 5,557 to 22,334 EUR) and 16,392 EUR with fixed volumes (9,561 to 25,394 EUR). Intraday trading on top showed no reliable gain.
+- **Planning intraday trades on scenarios pays only if the battery sees prices before it decides.** Then it adds 18,764 EUR in 2025 (95 % interval 11,632 to 26,178 EUR). Without that it costs 59,315 EUR against a plan on the forecast alone.
 - **An uncalibrated intraday forecast shows no gain** (-18,160 EUR, interval -71,189 to 45,664 EUR), although perfect knowledge would have added 804,562 EUR.
 - **LightGBM alone does not beat the linear regression** in euro. The plain mean of the two weather models had the highest revenue with fixed volumes.
 - **The raw quantile forecast was too narrow** (18.2 % of hours below its 10 % quantile). After recalibration on past errors it is 12.0 %.
@@ -259,7 +260,37 @@ Negative reserve from 12 to 16 h alone brings 35.4 % of the capacity revenue. By
 
 **How much is offered.** Part of the weather forecast used at 12:00 is published after 09:00. The offer therefore uses only the day-ahead prices of the last 28 days, as 28 scenarios, and weighs the capacity payment against what the best schedules would lose. The 28 days were set, not tuned.
 
-## 6. How uncertain the forecast is
+## 6. After the auction: planning on scenarios
+
+Sections 3 and 4 plan each hour on one expected course of the intraday index. This section plans on 28 courses at once. The forecast stays the same; around it lie the surprises of the last 28 days, each taken as a whole day. The coming hour gets one decision for all courses, and the hours after it may react to each course differently. The mean of the courses is the forecast itself, so any difference comes from the scenarios alone.
+
+Two settings are compared. In the first the battery does not know the index of the coming hour when it decides, in the second it does (the row "coming hour's index seen" of section 3). A second number is the share of each surprise that enters the plan. A plan on full surprises acts as if the rest of the day were known one hour later, which is too much.
+
+Gain over planning on the forecast alone, with 24 hourly schedules in the auction ([`scenarios_against_mean.csv`](reports/validation_2025/scenarios_against_mean.csv)):
+
+| Coming hour's index known | Share of the surprises | April to December 2024 EUR | 95 % interval | 2025 EUR | 95 % interval |
+|---|---:|---:|---|---:|---|
+| No | 25 % | -2,107 | -8,527 to 3,885 | -5,156 | -9,521 to -1,102 |
+| No | 50 % | -13,523 | -24,597 to -4,390 | -13,128 | -20,167 to -5,904 |
+| No | 100 % | -40,335 | -65,002 to -19,606 | -59,315 | -77,549 to -43,981 |
+| Yes | 25 % | 5,910 | 2,701 to 9,419 | 3,570 | 875 to 6,333 |
+| Yes | 50 % | 12,076 | 8,296 to 15,922 | 8,096 | 3,838 to 12,818 |
+| Yes | 100 % | 23,533 | 16,301 to 30,759 | 18,764 | 11,632 to 26,178 |
+
+- **2024 made the choice, 2025 checked it.** On 2024 the best share was zero without the coming price, which means no scenarios, and all of the surprises with it. Both held in 2025. No forecast covers 2024, so its auction positions come from the control without a forecast (section 2). The quarter-hour pattern was calibrated on 2024 too, which affects both plans alike.
+- **Without the coming price, scenarios cost money.** The plan counts on reacting to prices it will not see in time, and trades more: 24,692 instead of 16,975 MWh in 2025 with full surprises. It earned 59,315 EUR less.
+- **With the coming price they pay:** 18,764 EUR on top of 1,153,565 EUR, or 1.6 %. Full surprises are the largest share that was tried.
+
+Since the auction trades quarter-hours (October to December 2025, quarter-hourly schedules of section 4, full surprises):
+
+| Coming hour's index known | Plan on the forecast EUR | Gain from scenarios EUR | 95 % interval |
+|---|---:|---:|---|
+| No | 129,556 | -15,372 | -19,752 to -11,144 |
+| Yes | 202,898 | 4,514 | 1,992 to 7,003 |
+
+This fits the argument in the [plan](../../docs/12-plan-projects-04-05.md): scenarios earn only where a decision can still react to the price. What a trader sees while trading is worth far more than how the plan treats uncertainty. Section 3 puts the first at up to 338,082 EUR in 2025.
+
+## 7. How uncertain the forecast is
 
 Share of 2025's hours at or below the quantile; a calibrated forecast shows 10, 50 and 90 % ([`quantiles.csv`](reports/validation_2025/quantiles.csv)):
 
@@ -272,31 +303,34 @@ Share of 2025's hours at or below the quantile; a calibrated forecast shows 10, 
 
 Recalibration shifts each quantile, per hour of the day, by what would have made it right over the last 90 days. The upper quantiles are now close to their target. The lower and middle ones still lie a little too high.
 
-## 7. Method
+## 8. Method
 
 - **Forecast.** Prices of D-1 and D-7, the TSO load forecast and the calendar come from Project 02. Wind, radiation and temperature forecasts for D come from Open-Meteo's archive of past model runs through Project 03's loader. Each hour reads the newest run that was already published at 12:00 on D-1, with six hours allowed for publication.
 - **Training.** The models are refitted each month on all earlier delivery days since February 2024, when the weather archive begins. The LightGBM settings are Project 02's and were not tuned.
 - **Battery.** 95 % efficiency each way, state of charge between 5 and 95 %, 3 EUR wear per MWh charged and discharged. A mixed-integer programme plans hourly volumes per day. The battery starts and ends each day empty.
 - **aFRR.** Capacity results of regelleistung.net, German average and marginal prices. A bid up to the marginal price counts as accepted. The offer is planned as if every bid were accepted; a refused bid only frees the battery. Calls are left out.
 - **Intraday.** Trades for an hour are decided one hour before it starts. The day's auction prices are known by then, and so is the index of every quarter-hour that has ended. The pattern uses days up to D-2. Clipping limits and scaling factors are fitted on 2024 and stay fixed.
+- **Scenarios after the auction.** The surprises are the index minus auction price and pattern, clipped like the pattern, of days up to D-2. Since the pattern starts over on 1 October 2025, so do they, and until seven days exist the plan uses the forecast alone.
 - **Settlement.** Every executed schedule is paid at the realised hourly price. Since 1 October 2025 the auction trades quarter-hours. Hourly schedules are then paid the mean of the four, which is what a constant hourly volume earns; quarter-hourly schedules are paid each quarter-hour's price.
 
-## 8. Checks
+## 9. Checks
 
 - Tests corrupt everything published after the gate and require the features, the calibration and the offered schedules to stay the same. Two of them also show that the check can fail.
 - The quarter-hour forecast gets the same test: prices from the delivery day on and the index from the day before on are corrupted, and forecast and scenarios have to stay the same.
 - The same is done for intraday trading: the index is corrupted from the moment of a decision on, and every plan made up to then has to stay the same.
 - aFRR offers get the same test: prices from the delivery day on are corrupted, and the offers have to stay the same. A separate test checks from the physics that every schedule can deliver the sold reserve for an hour from any moment.
 - Without aFRR, the study of section 5 earns to the euro what sections 2 and 4 found for the same days.
+- Scenario plans get the corruption test as well. With equal courses they have to be worth what the plan on the forecast is, and a case solved by hand shows a plan that waits where the forecast alone would sell.
 - Every offered schedule can be delivered in full, and the battery always delivers its position after intraday trades, so nothing is left for imbalance settlement.
 - The plan is compared with a hand calculation and with every schedule on a grid. No bid may earn more than perfect knowledge.
 - Every table in this README is compared with the committed ones. The bid tables follow from one table of daily revenues ([`bids_daily_net_revenue_eur.csv`](reports/validation_2025/bids_daily_net_revenue_eur.csv)).
 
-## 9. Limits
+## 10. Limits
 
 - **2025 is the validation year.** The choice between forecasts was made on it, so its figures are not a final result. The calibrated pattern was added after the raw one had lost money on 2025. Its numbers were fitted on 2024 only, but the idea was not blind.
 - **The quarter-hour results rest on 92 days**, all in autumn and winter.
 - **Intraday prices are an index.** ID AEP is an average over trades. The model assumes that the battery's full power can be traded at it, plus or minus the half-spread, without moving the price. No open order book data was found to test this.
+- **Planning on scenarios is better than planning on the forecast only with the generous assumption** that the coming hour's index is known. The index also holds trades made after the decision, so the gain is an upper reference.
 - **The number of schedules is a parameter.** The brochure gives no maximum for a group, and I have not found the exchange's current limit, nor its block rules for quarter-hours. The gain with fixed volumes does not depend on them. The table shows the result for small groups for that reason.
 - **The auction may reject a block that is in the money**, because one price must clear every order. This is not modelled and makes the bids look better than they would be. Fixed volumes do not carry that risk.
 - **aFRR is capacity only.** No call for balancing energy is modelled, so neither its revenue nor its wear and losses are in the figures. A call also moves the state of charge, which the storage management would have to correct at intraday prices.
@@ -307,7 +341,7 @@ Recalibration shifts each quantile, per hour of the day, by what would have made
 - Emptying the battery every midnight costs little: a yearly plan without that rule earns at most 771,114 EUR under perfect knowledge ([`run.json`](reports/validation_2025/run.json)).
 - Network charges, taxes and the marketing fee are not included.
 
-## 10. Run it
+## 11. Run it
 
 ```bash
 pip install -e "projects/02-utility-hybrid-plant-dispatch" -e "projects/03-probabilistic-forecast-to-bid"
@@ -317,7 +351,8 @@ python -m bessbid.cli bids         # section 2; a few minutes
 python -m bessbid.cli intraday     # section 3; a few minutes, needs ID AEP (see below)
 python -m bessbid.cli quarters     # section 4; about two minutes, needs ID AEP too
 python -m bessbid.cli afrr         # section 5; about ten minutes, needs ID AEP too
-python -m bessbid.cli quantiles    # section 6
+python -m bessbid.cli scenarios    # section 6; about ten minutes, needs ID AEP too
+python -m bessbid.cli quantiles    # section 7
 pytest projects/04-battery-multi-market/tests -q
 ```
 
