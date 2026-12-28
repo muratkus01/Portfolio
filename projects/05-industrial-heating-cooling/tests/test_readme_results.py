@@ -266,6 +266,75 @@ def test_sizes() -> None:
             f"{share[2.0]:.0f} %") in TEXT
 
 
+def _peak(name: str, *index: str) -> pd.DataFrame:
+    return pd.read_csv(ROOT / f"reports/peak/{name}.csv").set_index(list(index))
+
+
+NONE, CHOSEN, BEST = "no limit", "chosen on 2024", "best in hindsight"
+RESERVED, GAS = "rolling plan with a cold reserve", "gas boiler, no heat pump"
+
+
+def test_peak_table() -> None:
+    t = _peak("demand_charge", "charge_eur_per_kw", "controller", "limit")
+    names = t.index.get_level_values("controller").unique()
+    assert len(names) == 5
+    for name in names:
+        free, chosen, best = (t.loc[(181.32, name, k)] for k in (NONE, CHOSEN, BEST))
+        assert (f"| {_label(name)} | {free['peak_kw']:.1f} | {free['cost_eur']:,.0f} | "
+                f"{chosen['limit_kw']:.0f} | {chosen['peak_kw']:.1f} | "
+                f"{chosen['cost_eur']:,.0f} | {best['cost_eur']:,.0f} |") in TEXT
+    cost = t["cost_eur"].unstack("controller")
+    for charge in cost.index.get_level_values(0).unique():
+        x = cost.loc[charge]
+        heat_pump, plan = 100 * (1 - x[BASE] / x[GAS]), x[BASE] - x[PLAN]
+        assert (f"| {charge:g} | {heat_pump[NONE]:.0f} % | {heat_pump[BEST]:.0f} % | "
+                f"{plan[NONE]:,.0f} | {plan[BEST]:,.0f} |") in TEXT
+
+
+def test_peak_study_matches_work_package_4() -> None:
+    """Without a limit both studies ran the same site, and every load was served."""
+    earlier = _run("without_electric_boiler", "controller")["cost_eur"]
+    now = _peak("limits_2025", "controller", "limit_kw")
+    for name in (BASE, PLAN):
+        assert now.loc[(name, float("inf")), "cost_eur"] == pytest.approx(earlier[name])
+    for year in (2024, 2025):
+        assert (_peak(f"limits_{year}", "controller")["not_served_kwh"].abs() < 1e-6).all()
+
+
+def test_peak_statements() -> None:
+    t = _peak("demand_charge", "charge_eur_per_kw", "controller", "limit")
+    top, energy = t.loc[181.32], _peak("limits_2025", "controller", "limit_kw")
+    cost, none = top["cost_eur"], float("inf")
+    base, plan = cost[BASE], cost[PLAN]
+    assert (f"the fixed setpoint saves {base[NONE] - base[CHOSEN]:,.0f} EUR, with the best one "
+            f"{base[NONE] - base[BEST]:,.0f} EUR. Planning without a limit saves "
+            f"{base[NONE] - plan[NONE]:,.0f} EUR") in TEXT
+    without = t["cost_eur"].loc[0.0]
+    assert (f"the plan saves {base[NONE] - plan[NONE]:,.0f} EUR instead of "
+            f"{without[BASE][NONE] - without[PLAN][NONE]:,.0f} EUR. A limit chosen on 2024 "
+            f"lowers its cost by another {plan[NONE] - plan[CHOSEN]:,.0f} EUR") in TEXT
+    free, capped = energy.loc[(PLAN, none)], energy.loc[(PLAN, 65.0)]
+    extra, less = capped["cost_eur"] - free["cost_eur"], free["peak_kw"] - capped["peak_kw"]
+    assert (f"from {free['peak_kw']:.1f} to {capped['peak_kw']:.1f} kW and costs {extra:.0f} EUR "
+            f"a year. That pays from {extra / less:.2f} EUR per kW") in TEXT
+    assert top.loc[(BASE, CHOSEN), "limit_kw"] == 55
+    assert f"cooling alone took {energy.loc[(GAS, 55.0), 'peak_kw']:.1f} kW in one hour" in TEXT
+    held = energy.loc[(RESERVED, 65.0)]
+    assert held["peak_kw"] == pytest.approx(65)
+    assert (f"costs {held['cost_eur'] - capped['cost_eur']:.0f} EUR of energy to save "
+            f"{181.32 * (capped['peak_kw'] - held['peak_kw']):.0f} EUR of peak charge") in TEXT
+    higher = free["peak_kw"] - energy.loc[(BASE, none), "peak_kw"]
+    assert f"its highest hour is {higher:.1f} kW above the setpoint's" in TEXT
+    assert f"chosen on 2024 the plan leads by {base[CHOSEN] - plan[CHOSEN]:,.0f} EUR" in TEXT
+    boiler = _run("ladder", "controller").loc[PLAN]
+    assert (f"would cost {181.32 * (boiler['peak_kw'] - free['peak_kw']):,.0f} EUR more at this "
+            f"charge, for {free['cost_eur'] - boiler['cost_eur']:.0f} EUR a year") in TEXT
+    hours = energy.xs(none, level="limit_kw").eval("1000 * electricity_mwh / peak_kw")
+    assert hours[GAS] < 2500 < hours[[BASE, PLAN]].min()
+    summer = _peak("quarter_hours", "week").loc["summer", "ratio"]
+    assert f"cooling lies {100 * (summer - 1):.0f} % above its highest hour" in TEXT
+
+
 def test_settings_were_chosen_on_2024() -> None:
     rules, planner = _run("tuning_rules", "controller"), _run("tuning_planner", "controller")
     for _, g in rules.groupby(level=0):

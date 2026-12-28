@@ -1,13 +1,14 @@
 # Project 05 · Industrial Heating and Cooling: Loads, Machines, Controllers
 
-> **Status: work packages 1, 2 and 4 of 6: the measured loads, the models of the machines, and the controllers.** The load forecast (3), sensor faults in operation (5) and peak charges (6) are open. The plan is in [docs/12](../../docs/12-plan-projects-04-05.md).
+> **Status: work packages 1, 2, 4 and 6 of 6: the measured loads, the models of the machines, the controllers, and peak charges.** The load forecast (3) and sensor faults in operation (5) are open. The plan is in [docs/12](../../docs/12-plan-projects-04-05.md).
 
-**The question of the whole project.** How much does an industrial site save when heat pump, chillers, boilers and storage follow the electricity price and the weather instead of fixed setpoints? And how much of that survives forecast errors and faulty sensors? Before a controller can be trusted, the measurements it reads have to be. And the models of its machines have to fit real ones. Sections 1 to 5 cover both, section 6 answers the first question for a model site.
+**The question of the whole project.** How much does an industrial site save when heat pump, chillers, boilers and storage follow the electricity price and the weather instead of fixed setpoints? And how much of that survives forecast errors and faulty sensors? Before a controller can be trusted, the measurements it reads have to be. And the models of its machines have to fit real ones. Sections 1 to 5 cover both, sections 6 and 7 answer the first question for a model site.
 
-**In short.** The data are one winter and one summer week of measured loads from a Norwegian dairy. For section 6 they are repeated over 2025 with German prices.
+**In short.** The data are one winter and one summer week of measured loads from a Norwegian dairy. For sections 6 and 7 they are repeated over 2025 with German prices.
 
 - **The machine matters more than its controller.** A heat pump on the chiller's waste heat cuts the model site's energy cost by 36 %. Planning its operation on prices and expected loads saves another 5.2 %, simple price rules about 1 %.
 - **The plan misses 43 % of what perfect foresight would save.** Wrong load forecasts cause 85 % of that gap, not the prices.
+- **A peak charge halves the plan's saving, a limit on the electricity is worth more than the plan.** At 181.32 EUR per kW and year the plan saves 1,008 EUR instead of 2,031 EUR. A limit chosen on 2024 lowers its cost by another 4,245 EUR.
 - **The published units are wrong, and the numbers themselves show it.** The record calls every flow a mass flow in kg/s. The glycol flow is in m³/h and the hot-water flow in kg/h.
 - **The winter week looks like minute data but is not.** Its values lie on straight lines between points 15 minutes apart. Only the summer week has a new reading every minute.
 - **A load calculated from the sensors cannot check those sensors.** A flow in the wrong unit falsifies 72 % of the energy and is never found that way. With a separate heat meter, 99 % of such faults lasting 24 hours are found.
@@ -167,7 +168,7 @@ The heat pump would need 65 % of the waste heat in winter and 34 % in summer. Th
 | Assumption | Value | Where it comes from |
 |---|---:|---|
 | Electricity | Day-ahead price plus 60 EUR/MWh | [Levies of 26.51 EUR/MWh in 2025](https://www.ihk.de/giessen-friedberg/geschaeftsbereiche/innovation/energie/energiekosten-senken/spitzenausgleich-anerkennung-von-systemen-zur-foerderung-der-en-3153132); the rest, for grid energy charge, tax and margin, is assumed |
-| Peak charge | None | Left to work package 6 |
+| Peak charge | None | Section 7 adds one |
 | Gas | 86 EUR/MWh | [Destatis, companies using 1,000 to 10,000 GJ, 2025](https://www.destatis.de/DE/Presse/Pressemitteilungen/2026/03/PD26_111_61243.html), CO2 price included |
 | CO2 of gas | 181.4 g/kWh | [EBeV 2030, Annex 2](https://www.gesetze-im-internet.de/ebev_2030/anlage_2.html), gross calorific value |
 | CO2 of electricity | Hourly German mix | [Energy-Charts](data/raw/year/SOURCE.md) |
@@ -218,7 +219,44 @@ Costs of 2025 with 95 % intervals from resampled weeks ([`ladder.csv`](reports/o
 - **More cold storage is worth more than more hot storage.** With the plan, 80 instead of 20 m³ of glycol lowers the yearly cost by 2,595 EUR. 40 instead of 10 m³ of hot water lowers it by 568 EUR. The chiller uses most of the electricity, and only the cold tank can move it. Glycol that warms up by 2 K stores little, 80 m³ hold 171 kWh of cooling. The tanks' prices are not included.
 - **The surcharge hardly changes the saving**, because it is the same in every hour.
 
-## 7. Method
+## 7. Peak charges: what the highest hour changes
+
+**The charge.** Larger customers also pay for their highest load of the year. One network operator, EAM Netz, asked 181.32 EUR per kW in 2025 from customers between medium and low voltage who use their connection for 2,500 hours or more ([price sheet, page 4](https://www.eam-netz.de/fileadmin/user_upload/Ueber_Uns/Netzinformation/Netzentgelte/strom/Preisblatt_EAM_Netz_Strom_2025.pdf)). The energy charge in the same row is 3.07 ct/kWh, with the levies that makes 57 of the 60 EUR/MWh of section 6.
+
+**The load control.** The site gets a limit on its electricity per hour. Above it, the control turns down the heat pump, and the gas boiler takes over once the hot tank is empty. The cold tank helps the chiller. Cooling comes first, so a hot hour can still break the limit. The plan knows the limit and avoids it in advance. The electric boiler of section 6 is left out. With it, the plan's peak would cost 14,346 EUR more at this charge, for 43 EUR a year of saved energy.
+
+**How the limit is set.** The rules were run with seven limits from 50 to 80 kW and the plan with 55, 60 and 65 kW, on 2024 and on 2025 ([`limits_2024.csv`](reports/peak/limits_2024.csv), [`limits_2025.csv`](reports/peak/limits_2025.csv)). The limit that was cheapest on 2024 is then used on 2025. The last column takes the limit that turned out best in 2025, which nobody could have known.
+
+Energy and peak charge of 2025 at 181.32 EUR per kW ([`demand_charge.csv`](reports/peak/demand_charge.csv)):
+
+| Controller | Peak without limit kW | Cost without limit EUR | Limit chosen on 2024 kW | Peak with it kW | Cost with it EUR | Cost with the best limit EUR |
+|---|---:|---:|---:|---:|---:|---:|
+| Gas boiler, no heat pump | 68.0 | 75,131 | 55 | 67.8 | 75,107 | 74,580 |
+| Fixed setpoint | 87.9 | 55,862 | 55 | 67.8 | 53,262 | 51,771 |
+| Cheapest hours of the day | 87.9 | 55,492 | 55 | 67.8 | 53,206 | 51,477 |
+| Rolling plan | 93.5 | 54,854 | 60 | 67.8 | 50,609 | 50,331 |
+| Rolling plan with a cold reserve | 93.5 | 54,854 | 55 | 67.8 | 51,848 | 50,409 |
+
+- **A limit is worth more than the plan.** With the limit chosen on 2024 the fixed setpoint saves 2,600 EUR, with the best one 4,091 EUR. Planning without a limit saves 1,008 EUR.
+- **Cutting the peak costs little energy.** A limit of 65 kW lowers the plan's peak from 93.5 to 67.8 kW and costs 131 EUR a year. That pays from 5.11 EUR per kW.
+- **Too low a limit does not hold.** For the setpoint, 55 kW was cheapest on 2024. In 2025 cooling alone took 67.8 kW in one hour, because the cold tank was empty, so the site paid for the gas and for the peak. A limit taken from one past year needs a margin.
+- **Holding back cold does not pay.** The last row always keeps the cold tank half full for loads nobody expected. That holds 65 kW in 2025, but costs 591 EUR of energy to save 514 EUR of peak charge.
+
+What is left of the savings at other charges, 2025:
+
+| Peak charge EUR per kW | Heat pump saves, no limit | Heat pump saves, best limits | Plan saves, no limit EUR | Plan saves, best limits EUR |
+|---:|---:|---:|---:|---:|
+| 0 | 36 % | 36 % | 2,031 | 2,030 |
+| 50 | 33 % | 35 % | 1,749 | 1,811 |
+| 100 | 30 % | 33 % | 1,466 | 1,670 |
+| 150 | 27 % | 31 % | 1,184 | 1,528 |
+| 181.32 | 26 % | 31 % | 1,008 | 1,439 |
+
+- **The heat pump stays worth it.** Its saving against the gas boiler falls from 36 % to 31 % with the best limits, and to 26 % without.
+- **The plan stays ahead, by less.** Without a limit half of its saving is lost at 181.32 EUR per kW, because its highest hour is 5.6 kW above the setpoint's.
+- **With the limits chosen on 2024 the plan leads by 2,652 EUR.** The difference to the last column comes from the setpoint's badly chosen limit, not from better planning.
+
+## 8. Method
 
 - **Checks.** Missing values, a value that stays the same for more than twice as long as in the reference days, temperatures and flows outside the reference range plus 10 %, negative flow, a temperature difference with the wrong sign, and a load that differs from flow times temperature difference by more than 5 % and 1 kW.
 - **One rule was changed after the first run.** The range check first objected to 1,103 minutes in summer. In all of them the pump stood still and the pipe had warmed up. It now looks at a circuit only while its pump runs.
@@ -227,9 +265,10 @@ Costs of 2025 with 95 % intervals from resampled weeks ([`ladder.csv`](reports/o
 - **A chiller below its lowest load** switches on and off within the hour and pays for running at its lowest load that share of the time.
 - **The plan** uses whole on/off decisions for its first 6 hours and allows partly running machines after that. By then it has been made anew.
 - **Two flaws were found and removed before 2025 was run.** The plan first burned gas in advance for peaks it only expected. And the first simulated site kept all of the chiller's waste heat at 35 °C even if the heat pump needed little of it.
+- **2025 was seen before section 7 was finished.** In a first run the plan broke every limit in one hour of July 2025. The variant with a cold reserve was added after looking at that hour. It did not pay, and the rolling plan's own yearly costs moved by less than 1 EUR.
 - **Tests** check each rule and each model on made-up data where the answer is known, and that every table here equals the committed one.
 
-## 8. Limits
+## 9. Limits
 
 - **Two weeks of one small dairy.** They show daily patterns, not a year. Section 6 repeats them, so its intervals cover the prices and the weather, not the loads. Norwegian loads are combined with German prices and weather.
 - **The heat meter in section 3 is perfect.** A real one has an error of its own, so small sensor offsets would be found less often than the table says.
@@ -241,10 +280,15 @@ Costs of 2025 with 95 % intervals from resampled weeks ([`ladder.csv`](reports/o
 - **The load forecast knows the season.** It is the mean of the other days of the measured week, and it never contains the day itself. Real loads change more from week to week, so a real forecast would be worse.
 - **The outdoor temperature is taken as known** by the plan. It only moves the chiller's efficiency.
 - **The hot water is heated from 10 °C by the heat pump alone.** Preheating with the 35 °C water directly would save electricity and is not modelled.
+- **The peak is a mean over an hour.** Networks bill the highest quarter-hour. In the summer week the dairy's highest quarter-hour of cooling lies 7 % above its highest hour ([`quarter_hours.csv`](reports/peak/quarter_hours.csv)). Real peaks and limits would be higher.
+- **One hour decides the peak charge**, and the loads of both years are the same two weeks. The savings in section 7 have no interval for that reason.
+- **The model site has a meter of its own.** On a real one, the peak of everything else behind the meter counts too.
+- **Every site pays the same charges.** The site without a heat pump uses its connection for fewer than 2,500 hours and would get another tariff, with a lower peak charge and a higher energy charge.
+- **The plan does not learn from its own peak.** If a hot hour breaks the limit, a real operator could raise it for the rest of the year.
 - **CO2 uses the mean mix of each hour**, not the power plant that reacts to a change.
 - **Free cooling** is left out of section 6, because the glycol is too cold for it: 2025 had 6 suitable hours. It is only a rule with an assumed 5 K between outdoor air and water. No published curve was found to test it.
 
-## 9. Run it
+## 10. Run it
 
 ```bash
 pip install -e "projects/05-industrial-heating-cooling[dev]"
@@ -255,6 +299,7 @@ python -m heatcool.cli tuning
 python -m heatcool.cli operation
 python -m heatcool.cli boiler
 python -m heatcool.cli sizes
+python -m heatcool.cli peak        # section 7; 25 minutes on 12 processes
 pytest projects/05-industrial-heating-cooling/tests -q
 ```
 

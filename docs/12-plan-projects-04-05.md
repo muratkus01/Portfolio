@@ -1,6 +1,6 @@
 # Plan: Projects 04 and 05
 
-Written 2026-12-26. Both are being built; Project 05 started on 2026-12-27; work packages 1, 2 and 4 are built. No result is quoted
+Written 2026-12-26. Both are being built; Project 05 started on 2026-12-27; its work packages 1, 2, 4 and 6 are built. No result is quoted
 here: results live in each project's README and come from its committed CSVs.
 
 ## Project 04 · Grid battery from price forecast to euro
@@ -95,7 +95,7 @@ say so.
 | 3 | Heat load forecast against a same-hour-last-week baseline | error on a held-out period is committed |
 | 4 | Ladder B0 to B3 in euro and CO2 for one year of prices. **Built 2026-12-27** on the dairy weeks, repeated over 2025. Minimum up and down times were left out: a step is an hour, and starts cost money | ladder table with paired differences |
 | 5 | Commissioning view: which sensor fault costs how much, and how a shadow run would find it | one table of faults against cost |
-| 6 | Network charges: annual peak price against energy price flexibility | sweep over the peak price |
+| 6 | Network charges: annual peak price against energy price flexibility. **Built 2026-12-28** with a load control that caps the site's electricity | sweep over the peak price |
 
 **Start condition.** The factory file is downloaded and covers at least several weeks at hourly
 resolution. If it is too short, WP3 changes to the electric profiles. WP1 and WP2 do not need it.
@@ -105,6 +105,8 @@ resolution. If it is too short, WP3 changes to the electric profiles. WP1 and WP
 **What WP2 found.** One published formula covers both machines: tied to a nameplate, it follows the temperature curves of real screw chillers closely. Part load is the weaker part, and with a common line for all screw chillers a tenth of the errors are above 15 %. On weekly averages the chiller's waste heat would be enough for the dairy's hot water, so WP4 has to ask about the hours and the size of the tank, not about the amount.
 
 **What WP4 found.** The heat pump saves far more than any way of running it. Planning every hour adds a few per cent, and simple price rules about one. The gap to perfect foresight comes mostly from the load forecast, so WP3 has a value in euro now. The electric boiler earns almost nothing and doubles the highest hour of electricity; WP6 should start without it. More cold storage helps the plan more than more hot storage. Free cooling was left out, because the glycol is too cold for it in nearly every hour.
+
+**What WP6 found.** With a real peak charge of 2025, a limit on the site's electricity saves more than planning without one, and it costs little energy. The plan stays the cheapest controller, but its lead shrinks. The heat pump stays worth it. The limit has to be chosen with a margin: the one that was cheapest on 2024 could not be held on one hot day of 2025. Keeping the cold tank half full as a reserve did not pay. The peak is a mean over an hour, so a bill by quarter-hours would be higher.
 
 ## What this means for the archive
 

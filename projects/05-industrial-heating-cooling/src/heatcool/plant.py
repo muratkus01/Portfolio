@@ -42,6 +42,7 @@ class Site:
     gas_price: float = 86.0             # EUR/MWh, gross calorific value, CO2 price included
     gas_co2: float = 181.4              # g/kWh, gross calorific value
     start_cost: float = 1.0             # EUR per start of the heat pump
+    limit_kw: float = np.inf            # electricity the load control allows per hour
 
     @property
     def hot_kwh(self) -> float:
@@ -98,6 +99,14 @@ class Site:
         per_kw = (line.standby + (1 - line.standby) * load) / (load * self.chiller_kw)
         return per_kw * (kept * full[0] + rejected * full[1])
 
+    def cooling_within(self, limit: float, full: float) -> float:
+        """Most cooling the chiller makes with this much electricity; `full` at full load."""
+        line = self.chiller_line
+        at_lowest = full * (line.standby + (1 - line.standby) * line.lowest)
+        if limit < at_lowest:                               # it cycles at its lowest load
+            return line.lowest * self.chiller_kw * limit / at_lowest
+        return min((limit / full - line.standby) / (1 - line.standby), 1.0) * self.chiller_kw
+
 
 @dataclass
 class State:
@@ -110,11 +119,14 @@ class State:
 class Orders:
     """What a controller asks for in one hour, in kW. `chiller=None`: just follow the load.
 
+    `cold_floor` is a level of the cold tank in kWh. The chiller makes more than it was asked for
+    if the real load would otherwise take the tank below it.
     Nobody orders gas: the boiler starts within minutes, so it runs only once the tank is empty.
     """
     heat_pump: float = 0.0
     electric: float = 0.0
     chiller: float | None = None
+    cold_floor: float = 0.0
 
 
 def operate(site: Site, state: State, orders: Orders, cooling: float, hot: float,
@@ -123,15 +135,21 @@ def operate(site: Site, state: State, orders: Orders, cooling: float, hot: float
 
     Cooling has priority: the chiller makes up what the cold tank lacks. The heat pump gets no
     more than the chiller's waste heat. The gas boiler makes up what the hot tank lacks.
+
+    Above `limit_kw` the load control first stops the electric boiler, then turns down the heat
+    pump, and lets the cold tank help the chiller. Cooling that is still missing is made anyway.
     """
     stored = state.cold * (1 - site.cold_loss)
-    wanted = cooling + site.cold_kwh * site.cold_loss if orders.chiller is None \
-        else orders.chiller
-    if orders.chiller is None and site.cold_kwh:
+    if orders.chiller is None:
+        wanted = cooling + site.cold_kwh * site.cold_loss
         wanted += 0.0 if stored >= site.cold_kwh / 2 else min(site.cold_kwh / 2 - stored, 20.0)
+    else:
+        wanted = max(orders.chiller, cooling - stored + orders.cold_floor)
     made = float(np.clip(wanted, max(cooling - stored, 0.0),
                          max(cooling - stored + site.cold_kwh, 0.0)))
     made = min(made, site.chiller_kw)
+    if site.chiller_power(0.0, made, full) > site.limit_kw:
+        made = min(made, max(cooling - stored, site.cooling_within(site.limit_kw, full[1])))
     cold = stored + made - cooling
     warm = max(-cold, 0.0)
     cold = max(cold, 0.0)
@@ -147,12 +165,21 @@ def operate(site: Site, state: State, orders: Orders, cooling: float, hot: float
     electric = min(orders.electric, max(room - heat, 0.0))
     if heat > room + 1e-9:
         heat = room if room >= lowest else 0.0
+
+    def power(heat: float) -> float:
+        """Electricity of chiller and heat pump together."""
+        kept = min((heat - site.heat_pump_power(heat)) / waste_per_kw, made)
+        return site.chiller_power(kept, made - kept, full) + site.heat_pump_power(heat)
+
+    if heat > 0 and power(heat) > site.limit_kw:            # a straight line above `lowest`
+        least, most = power(lowest), power(heat)
+        heat = lowest + (site.limit_kw - least) / (most - least) * (heat - lowest) \
+            if least <= site.limit_kw else 0.0
+    electric = min(electric, max(site.limit_kw - power(heat), 0.0) * site.electric_boiler)
     gas = min(max(hot - level - heat - electric, 0.0), site.gas_boiler_kw)
     level += heat + electric + gas - hot
     short = max(-level, 0.0)
-    kept = min((heat - site.heat_pump_power(heat)) / waste_per_kw, made)
-    electricity = (site.chiller_power(kept, made - kept, full) + site.heat_pump_power(heat)
-                   + electric / site.electric_boiler)
+    electricity = power(heat) + electric / site.electric_boiler
     start = heat > 0 and not state.running
     return State(max(level, 0.0), cold, heat > 0), {
         "electricity": electricity, "gas": gas / site.gas_boiler, "start": float(start),

@@ -110,10 +110,12 @@ def known_prices(ctx: Context, t: int, end: int) -> np.ndarray:
 
 
 def rolling(ctx: Context, horizon: int = 24, exact: int = 6, loads_known: bool = False,
-            reserve: float = 0.0, gap: float = 5e-3) -> Controller:
+            reserve: float = 0.0, cold_reserve: float = 0.0,
+            gap: float = 5e-3) -> Controller:
     """Plans anew every hour on known prices and expected loads, and does the first hour.
 
-    `reserve` is the share of the hot tank it keeps against a wrong load forecast.
+    `reserve` and `cold_reserve` are the shares of the tanks it keeps against a wrong forecast.
+    The chiller itself also holds the cold one, whatever the plan expected.
     """
     cooling = ctx.cooling if loads_known else ctx.cooling_forecast
     hot = ctx.hot if loads_known else ctx.hot_forecast
@@ -122,8 +124,9 @@ def rolling(ctx: Context, horizon: int = 24, exact: int = 6, loads_known: bool =
         end = min(t + horizon, len(ctx.spot))
         p = planner.plan(ctx.site, state, known_prices(ctx, t, end) + ctx.site.surcharge,
                          cooling[t:end], hot[t:end], ctx.outdoor[t:end], ctx.heat_value, gap,
-                         exact, reserve * ctx.site.hot_kwh)
-        return planner.orders(p, 0)
+                         exact, reserve * ctx.site.hot_kwh,
+                         cold_reserve * ctx.site.cold_kwh)
+        return planner.orders(p, 0, cold_reserve * ctx.site.cold_kwh)
     return decide
 
 

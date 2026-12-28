@@ -5,6 +5,7 @@
     python -m heatcool.cli tuning        settings of the controllers, chosen on 2024
     python -m heatcool.cli operation     controllers from fixed setpoint to perfect foresight
     python -m heatcool.cli boiler        setpoint and rolling plan without the electric boiler
+    python -m heatcool.cli peak          demand charge and a limit on the electricity
     python -m heatcool.cli sizes         the same for other tanks and electricity tariffs
 """
 from __future__ import annotations
@@ -17,7 +18,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import chillers, components, faults, ladder, quality, validation
+from . import chillers, components, faults, ladder, peak, quality, validation
 from .controllers import run_years
 from .dairy import CIRCUITS, HOT_WATER, WEEKS, download, load
 from .plant import Site
@@ -265,6 +266,18 @@ def boiler_study(out: Path) -> None:
         Site(), build(ladder.TEST), _tuned(out)))
 
 
+def peak_study(out: Path) -> None:
+    settings, tables = _tuned(REPORTS / "operation"), {}
+    for year in (ladder.TUNING, ladder.TEST):
+        tables[year] = peak.limits(Site(), build(year), settings)
+        _write(out, f"limits_{year}", tables[year].set_index(["controller", "limit_kw"]))
+    _write(out, "demand_charge", peak.compare(tables[ladder.TUNING], tables[ladder.TEST])
+           .set_index(["charge_eur_per_kw", "controller", "limit"]))
+    loads = [c.load for c in CIRCUITS.values()]
+    _write(out, "quarter_hours", pd.DataFrame(
+        {week: peak.quarter_hours(load(week), loads) for week in WEEKS}).T.rename_axis("week"))
+
+
 def sizes_study(out: Path) -> None:
     settings = _tuned(out)
     table = ladder.sensitivity(Site(), build(ladder.TEST), settings)
@@ -275,6 +288,7 @@ STUDIES = {"quality": (quality_study, "data_quality"),
            "tuning": (tuning_study, "operation"),
            "operation": (operation_study, "operation"),
            "boiler": (boiler_study, "operation"),
+           "peak": (peak_study, "peak"),
            "sizes": (sizes_study, "operation"),
            "components": (components_study, "components")}
 
@@ -283,7 +297,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("study", choices=STUDIES)
     parser.add_argument("--out", type=Path, help="default: this project's reports folder")
+    parser.add_argument("--workers", type=int, default=ladder.WORKERS,
+                        help="processes for the planned years")
     args = parser.parse_args()
+    ladder.WORKERS = args.workers
     study, folder = STUDIES[args.study]
     out = args.out or REPORTS / folder
     out.mkdir(parents=True, exist_ok=True)

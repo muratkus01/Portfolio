@@ -120,3 +120,9 @@ def test_front_page_quotes_the_projects_in_progress() -> None:
     assert f"cuts the energy cost by {100 * (1 - base / gas):.0f} %" in text
     more = 100 * (1 - plan / base)
     assert f"Planning its operation every hour saves another {more:.1f} %" in text
+    peak = pd.read_csv(P05 / "peak/demand_charge.csv").set_index(
+        ["charge_eur_per_kw", "controller", "limit"])["cost_eur"].loc[181.32]
+    setpoint = peak["fixed setpoint"]
+    limit_saves = setpoint["no limit"] - setpoint["chosen on 2024"]
+    assert limit_saves > setpoint["no limit"] - peak["rolling plan"]["no limit"] > 0
+    assert "With a peak charge of 181 EUR per kW and year, a limit on the site's" in text

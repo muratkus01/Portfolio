@@ -8,21 +8,24 @@ from scipy.sparse import coo_matrix
 from .plant import Orders, Site, State
 
 NAMES = ("run", "run_kept", "run_out", "q_kept", "q_out", "cyc_kept", "cyc_out", "hp_on",
-         "hp_start", "hp", "electric", "gas", "hot", "cold", "short", "warm", "under")
+         "hp_start", "hp", "electric", "gas", "hot", "cold", "short", "warm", "under",
+         "under_cold", "over")
 WHOLE = ("run", "hp_on")
 PENALTY = 10.0                          # EUR/kWh for load that is not served
 BELOW_RESERVE = 0.05                    # EUR per kWh and hour below the reserve
+OVER_LIMIT = 20.0                       # EUR per kW of the plan's highest hour above the limit
 
 
 def plan(site: Site, state: State, tariff: np.ndarray, cooling: np.ndarray, hot: np.ndarray,
          outdoor: np.ndarray, heat_value: float, gap: float = 1e-3,
          exact_hours: int | None = None,
-         reserve: float = 0.0) -> dict[str, np.ndarray]:
+         reserve: float = 0.0, cold_reserve: float = 0.0) -> dict[str, np.ndarray]:
     """Plan for known or expected loads; `tariff` in EUR/MWh, everything else in kW and kWh.
 
     `heat_value` is what a kWh of heat left in the hot tank at the end is worth, in EUR. After
     `exact_hours` machines may be partly on, which solves faster; by then a new plan is made.
-    `reserve` is heat, in kWh, that the plan keeps in the hot tank against a wrong load forecast.
+    `reserve` and `cold_reserve` are what the plan keeps in the tanks, in kWh, against a wrong
+    load forecast.
     The chiller may change its mode within an hour, so `run` splits into two shares.
     """
     n = len(tariff)
@@ -51,7 +54,8 @@ def plan(site: Site, state: State, tariff: np.ndarray, cooling: np.ndarray, hot:
     c[at["electric"]] = now / site.electric_boiler
     c[at["gas"]] = site.gas_price / 1000 / site.gas_boiler
     c[at["short"]] = c[at["warm"]] = PENALTY
-    c[at["under"]] = BELOW_RESERVE
+    c[at["under"]] = c[at["under_cold"]] = BELOW_RESERVE
+    c[at["over"][0]] = OVER_LIMIT                       # one number for the whole plan
     c[at["hot"][-1]] = -heat_value
     high[at["electric"]], high[at["gas"]] = site.electric_boiler_kw, site.gas_boiler_kw
     high[at["hot"]], high[at["cold"]] = site.hot_kwh, site.cold_kwh
@@ -65,7 +69,7 @@ def plan(site: Site, state: State, tariff: np.ndarray, cooling: np.ndarray, hot:
         for name, factor, *back in terms:
             b = back[0] if back else 0
             rows.append(count + eye[b:])
-            cols.append(at[name][:n - b])
+            cols.append(np.full(n, at[name][0]) if name == "over" else at[name][:n - b])
             values.append(np.broadcast_to(factor, n)[b:])
         least.append(np.broadcast_to(np.asarray(lo, float), n))
         most.append(np.broadcast_to(np.asarray(hi, float), n))
@@ -95,6 +99,13 @@ def plan(site: Site, state: State, tariff: np.ndarray, cooling: np.ndarray, hot:
           ("short", -1)], -need, -need)
 
     rule([("hot", 1), ("under", 1)], reserve, np.inf)
+    if cold_reserve:
+        rule([("cold", 1), ("under_cold", 1)], cold_reserve, np.inf)
+    if np.isfinite(site.limit_kw):
+        rule([(f"{kind}_{m}", factor[m]) for kind, factor in (
+            ("run", per_on), ("q", per_kw), ("cyc", per_cycled)) for m in full]
+             + [("hp_on", hp_on), ("hp", hp_kw), ("electric", 1 / site.electric_boiler),
+                ("over", -1)], -np.inf, site.limit_kw)
 
     a = coo_matrix((np.concatenate(values), (np.concatenate(rows), np.concatenate(cols))),
                    (count, size)).tocsr()
@@ -108,8 +119,7 @@ def plan(site: Site, state: State, tariff: np.ndarray, cooling: np.ndarray, hot:
     return out
 
 
-def orders(p: dict[str, np.ndarray], hour: int) -> Orders:
+def orders(p: dict[str, np.ndarray], hour: int, cold_floor: float = 0.0) -> Orders:
     """The planned hour as orders to the machines."""
     return Orders(p["hp"][hour] if p["hp_on"][hour] > 0.5 else 0.0, p["electric"][hour],
-                  sum(p[q][hour] for q in ("q_kept", "q_out", "cyc_kept",
-                                           "cyc_out")))
+                  sum(p[q][hour] for q in ("q_kept", "q_out", "cyc_kept", "cyc_out")), cold_floor)
