@@ -1,0 +1,6 @@
+use,source_in_c,sink_out_c,lift_k,cop,standard_deviation
+"chiller, glycol of the winter week",-0.861062485840823,35.0,35.861062485840826,3.3789268787192235,0.28
+"chiller, glycol of the summer week",-1.6082849233051275,35.0,36.60828492330513,3.30384616538167,0.28
+"chiller, chilled water back at 12",12.0,35.0,23.0,4.9557907233505425,0.28
+heat pump on the condenser's water,35.0,65.0,30.0,5.025868835437621,0.28
+heat pump on cold water at 10,10.0,65.0,55.0,2.8629265040914254,0.28

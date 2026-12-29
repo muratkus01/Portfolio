@@ -10,6 +10,8 @@ testpaths = [
     "projects/01-prosumer-pv-bess-mpc-rl/tests",
     "projects/02-utility-hybrid-plant-dispatch/tests",
     "projects/03-probabilistic-forecast-to-bid/tests",
+    "projects/04-battery-multi-market/tests",
+    "projects/05-industrial-heating-cooling/tests",
     # Archived 2026-10-09: no longer part of the portfolio, kept under test so the
     # history stays green and the code stays runnable. See archive/README.md.
     "archive/02-pumped-storage-rl-multimarket/tests",
@@ -22,6 +24,8 @@ pythonpath = [
     "projects/01-prosumer-pv-bess-mpc-rl/src",
     "projects/02-utility-hybrid-plant-dispatch/src",
     "projects/03-probabilistic-forecast-to-bid/src",
+    "projects/04-battery-multi-market/src",
+    "projects/05-industrial-heating-cooling/src",
     # archived, see above
     "archive/02-pumped-storage-rl-multimarket/src",
     "archive/03-smart-ev-charging-14a/src",
@@ -29,7 +33,7 @@ pythonpath = [
 ]
 
 [tool.coverage.run]
-source = ["prosumer", "hybrid", "f2b", "psw", "evc", "rec"]
+source = ["prosumer", "hybrid", "f2b", "bessbid", "heatcool", "psw", "evc", "rec"]
 omit = ["*/tests/*"]
 
 [tool.coverage.report]

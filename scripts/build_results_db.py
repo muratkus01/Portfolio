@@ -24,6 +24,7 @@ PROJECT_PREFIX = {
     "01-prosumer-pv-bess-mpc-rl": "p01",
     "02-utility-hybrid-plant-dispatch": "p02",
     "03-probabilistic-forecast-to-bid": "p03",
+    "04-battery-multi-market": "p04",
 }
 
 

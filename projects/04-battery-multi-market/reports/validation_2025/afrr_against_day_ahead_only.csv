@@ -1,0 +1,10 @@
+schedules,markets,reference,difference_eur,ci_low_eur,ci_high_eur,days_better,days_worse
+fixed volumes,aFRR and day-ahead,day-ahead only,633647.8280310421,510596.6913958118,764188.4265943827,323,42
+fixed volumes,no power kept for recharging,day-ahead only,876852.2186393351,701826.2886933851,1059410.167927036,338,27
+fixed volumes,"four hours of energy, no recharging",day-ahead only,102477.42370341065,64498.503560509846,144345.49514694992,233,132
+4 schedules,aFRR and day-ahead,day-ahead only,624710.2512942125,501877.76813521,753972.406867472,317,48
+4 schedules,no power kept for recharging,day-ahead only,865970.4250916427,691309.1454405418,1048096.3706970236,335,30
+4 schedules,"four hours of energy, no recharging",day-ahead only,98363.45793248003,60076.1467153084,140387.48219365522,232,133
+24 schedules,aFRR and day-ahead,day-ahead only,617670.5362968675,494710.2957248929,748322.783125764,317,48
+24 schedules,no power kept for recharging,day-ahead only,856904.5934914302,681378.8323787261,1038971.3845930017,332,33
+24 schedules,"four hours of energy, no recharging",day-ahead only,97118.68543762004,58681.89555011552,139150.28654149408,232,133

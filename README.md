@@ -5,8 +5,10 @@
 **In one minute** · [Deutsche Kurzfassung](README.de.md)
 
 - **[01 · Home PV and battery, 15-minute control](projects/01-prosumer-pv-bess-mpc-rl/).** A rolling MPC that uses only what a home system knows when it decides captures **89.4 %** of the perfect-foresight gain over a rule-based controller, on a measured household over 20.5 months out of sample. A reinforcement learning agent (SAC) is benchmarked against it.
-- **[02 · Wind, PV and battery behind one grid connection](projects/02-utility-hybrid-plant-dispatch/).** Day-ahead dispatch under the EEG negative-price rule of each plant vintage, plus aFRR capacity for the battery priced on real auction results. The rolling MPC recovers on average **94.4 %** and **95.3 %** of the perfect-foresight gain in two 30-day windows of 2025, planning on synthetic forecasts.
+- **[02 · Wind, PV and battery behind one grid connection](projects/02-utility-hybrid-plant-dispatch/).** Day-ahead dispatch under the EEG negative-price rule of each plant vintage, plus aFRR capacity for the battery priced on real auction results. Planning on a day-ahead price forecast known at gate closure, the rolling MPC recovers **19.5 to 34.3 %** (January 2025) and **64.0 to 71.0 %** (July 2025) of the perfect-foresight gain, depending on the forecast model. On synthetic price forecasts it recovers on average 94.4 % and 95.3 %, so the price forecast is where most of the value is lost. Its wind and PV forecasts are synthetic in both cases.
 - **[03 · Forecast to bid](projects/03-probabilistic-forecast-to-bid/).** A LightGBM quantile forecast of wind and PV output, tested once on a frozen 2026 window, has a day-ahead pinball loss of **2.41 MW** against 7.29 MW for climatology, and is settled at real intraday and reBAP prices. The TSOs' published forecast is still better (1.56 MW); the project measures why better forecasts do not always earn more.
+- **In progress: [04 · Grid battery from price forecast to euro](projects/04-battery-multi-market/).** Built so far, on the 2025 validation year: day-ahead price forecasts known at gate closure, bids that offer several schedules at once, aFRR capacity sold before the auction, and intraday trading after it. Selling aFRR capacity first adds 617,671 EUR to the 767,619 EUR a 10 MW battery earns day-ahead, if its storage management recharges it during a call, and 97,119 EUR if not; calls are not modelled. How the battery bids turned out to matter more than which forecast it uses, and intraday trading paid only until the auction began to trade quarter-hours in October 2025. Since then, bidding in quarter-hours adds more. Planning those trades on scenarios instead of one forecast helps only if the battery sees prices before it decides. The assumed cost of battery wear moves the result more than any forecast: at 15 instead of 3 EUR per MWh charged and discharged, the day-ahead revenue falls from 754,548 to 530,527 EUR. It ties Projects 02 and 03 together ([plan](docs/12-plan-projects-04-05.md)).
+- **In progress: [05 · Industrial heating and cooling](projects/05-industrial-heating-cooling/).** Built so far: the measured loads of a dairy and the checks on them, models of chiller, heat pump and storage tank, and controllers compared on the prices of 2025. On a model site, a heat pump on the chiller's waste heat cuts the energy cost by 36 %. Planning its operation every hour saves another 5.2 %, and wrong load forecasts cost most of the rest. With a peak charge of 181 EUR per kW and year, a limit on the site's electricity saves more than the planning does. The published flow units turned out to be wrong, and a flow sensor in the wrong unit falsifies 72 % of the cooling energy without being noticed if the load is calculated from the same sensors. A published heat pump formula, tied to one nameplate number, predicts the electricity of 19 real screw chillers at other temperatures with a median error of 1.3 %.
 - **What this shows:** optimisation models formulated, tested against a perfect-information bound and run on real German data; forecasting with an honest validation protocol; regulation turned into constraints. Python, PuLP with CBC, LightGBM, Gymnasium and Stable-Baselines3, pytest, GitHub Actions.
 - **How it was built:** with an AI coding agent, under checks that every result must pass first; three errors those checks found are in [Working with an AI coding agent](docs/10-working-with-ai-agents.md).
 
@@ -56,7 +58,7 @@ flowchart TB
         F1["Benchmark ladders: every method against simpler rungs and a perfect-information bound"]
         F2["15-minute settlement on DE-LU day-ahead prices in every project (through a dynamic tariff in 01), plus intraday (ID AEP) and reBAP in 03"]
         F3["German Regulatory Constraint Layer (§41a, §51, reBAP)"]
-        F4["Issue-time forecasts with an information-set test in 01 and 03 (synthetic forecasts for B3 in 02)"]
+        F4["Issue-time forecasts with an information-set test in 01 and 03 (in 02, B3's price forecast is known at gate closure, its wind and PV forecasts are synthetic)"]
     end
 
     subgraph BTM["Behind the Meter"]
@@ -79,7 +81,7 @@ flowchart TB
 | # | Project Dossier | Core Method | Asset / Scale | Regulatory Framework | Quickstart Command |
 |:---:|---|---|---|---|---|
 | **01** | [**Prosumer PV+BESS Energy Management**](projects/01-prosumer-pv-bess-mpc-rl/) | Fast LP-MPC + Rescaled SAC RL | 8 kWp PV, 9.37 kWh BESS, 5.63 kW Inverter | §41a EnWG dynamic tariff. §14a EnWG modules and dimming and the §51 EEG negative-price rule are options in the code, off in every published run (`para_14a_module` and `negative_price_rule` are `"none"`) | `prosumer rolling-eval` |
-| **02** | [**Utility Hybrid Wind+PV+BESS Plant**](projects/02-utility-hybrid-plant-dispatch/) | Benchmark ladder from B0 (no battery) to B3, an LP rolling MPC on synthetic forecasts; the negative-price rule of each EEG vintage (the whole run loses the premium once it reaches the vintage's threshold, and from 25 Feb 2025 every negative period does); the market premium per technology on proxy market values, paid as one blended plant rate, which understates what a rule removes. Stops at B3 by design | 50 MW onshore wind + 30 MWp PV + 20 MW / 40 MWh battery behind one 60 MW connection; national capacity factors, not a real site | EEG §51 negative-price rule by vintage, EEG 2023 market premium | `python -m hybrid.cli ladder --year 2025 --start 01-01 --days 30` |
+| **02** | [**Utility Hybrid Wind+PV+BESS Plant**](projects/02-utility-hybrid-plant-dispatch/) | Benchmark ladder from B0 (no battery) to B3, an LP rolling MPC on synthetic forecasts or on a day-ahead price forecast known at gate closure; the negative-price rule of each EEG vintage (the whole run loses the premium once it reaches the vintage's threshold, and from 25 Feb 2025 every negative period does); the market premium per technology on proxy market values, paid as one blended plant rate, which understates what a rule removes. Stops at B3 by design | 50 MW onshore wind + 30 MWp PV + 20 MW / 40 MWh battery behind one 60 MW connection; national capacity factors, not a real site | EEG §51 negative-price rule by vintage, EEG 2023 market premium | `python -m hybrid.cli ladder --year 2025 --start 01-01 --days 30` |
 | **03** | [**Probabilistic Forecast-to-Bid**](projects/03-probabilistic-forecast-to-bid/) | Quantile forecast ladder (climatology to LightGBM, TSO forecast as benchmark), settled at real day-ahead, intraday (ID AEP) and reBAP prices | 200 MW wind + 100 MW PV, fleet-shaped | German single-price reBAP | `python -m f2b.cli backtest --phase validation` |
 
 Project 03's backtest needs the `[forecast]` extra (LightGBM, SciPy) and one `python -m f2b.cli build-data` run first. For its euro results, download reBAP and ID AEP by hand from netztransparenz.de into its `data/raw/netztransparenz/` folder before that run, because `build-data` reads them into the dataset ([its README](projects/03-probabilistic-forecast-to-bid/README.md), section 6).
@@ -121,7 +123,7 @@ Every method is measured against simpler rungs on the same data and against a pe
 | **B0** | No Battery | The same site without storage: PV only in Project 01; in Project 02 the same generation, curtailed only when it must be. Neither project replays historical operation. |
 | **B1** | Rule-Based Expert Baseline | Industry-standard heuristic (e.g. greedy self-consumption, threshold shaving). |
 | **B2** | Perfect-Foresight Optimization | Theoretical performance ceiling over the entire simulation horizon. |
-| **B3** | Rolling-Horizon MPC | **The classical benchmark** under imperfect lookahead. Deployable in Project 01, where it plans only on what a home system knows when it decides. In Project 02 it plans on synthetic forecasts and knows the true negative-price mask, so its recovery there is optimistic. |
+| **B3** | Rolling-Horizon MPC | **The classical benchmark** under imperfect lookahead. Deployable in Project 01, where it plans only on what a home system knows when it decides. In Project 02 its main ladder plans on synthetic forecasts and knows the true negative-price mask, so that recovery is optimistic; on a day-ahead price forecast, with the mask from that forecast, it is much lower ([section 0.4](projects/02-utility-hybrid-plant-dispatch/README.md#b3-on-a-day-ahead-price-forecast)). |
 | **RL** | Learned Policy (SAC, Project 01 only) | **Must beat B3 on out-of-sample data** to justify algorithmic deployment. |
 
 Project 03 climbs a forecast ladder instead: climatology, persistence, linear quantile regression and LightGBM, with the forecast the transmission system operators publish as a benchmark. Every forecast is traded by the same policy rules (day-ahead only, intraday to the median, and a deadband rule whose band is tuned per forecast on the validation window) and compared with the perfect forecast.
@@ -166,17 +168,19 @@ Portfolio/
 ├── datakit/                           ← Shared market data loaders & spot price connectors
 ├── deploy/                            ← Daily schedule run: script and Dockerfile
 ├── docs/                              ← Energy market primers, regulatory guides & math
-├── projects/                          ← The three active projects (650 tests)
+├── projects/                          ← The three active projects, and Projects 04 and 05 in progress (843 tests)
 │   ├── 01-prosumer-pv-bess-mpc-rl/    ← Package: prosumer (220 tests; data tests skip without the gitignored data)
 │   ├── 02-utility-hybrid-plant-dispatch/ ← Package: hybrid (327 tests)
-│   └── 03-probabilistic-forecast-to-bid/ ← Package: f2b (103 tests)
+│   ├── 03-probabilistic-forecast-to-bid/ ← Package: f2b (103 tests)
+│   ├── 04-battery-multi-market/       ← Package: bessbid (114 tests), in progress
+│   └── 05-industrial-heating-cooling/ ← Package: heatcool (79 tests), in progress
 └── archive/                           ← Set aside 2026-10-09, still tested (88 tests)
     ├── 02-pumped-storage-rl-multimarket/ ← Package: psw (27 tests)
     ├── 03-smart-ev-charging-14a/      ← Package: evc (20 tests)
     └── 04-energy-sharing-rec/         ← Package: rec (41 tests)
 ```
 
-Test counts as `pytest --collect-only` gave them on 2026-12-25: 763 in all, 25 of them in the root `tests/` folder. Started without the gitignored data and with network access, the full suite gave 726 passed and 37 skipped, all 37 of them Project 01's data tests. Project 01's tests download two public inputs from GitHub when they are missing: the BDEW H0 table and the thesis input year. CI installs Project 03's forecast extra, so it runs the LightGBM test as well.
+Test counts as `pytest --collect-only` gave them on 2026-12-28: 957 in all, 26 of them in the root `tests/` folder. Started without the gitignored data and with network access, the full suite gave 920 passed and 37 skipped, all 37 of them Project 01's data tests. Project 01's tests download two public inputs from GitHub when they are missing: the BDEW H0 table and the thesis input year. CI installs Project 03's forecast extra, so it runs the LightGBM test as well.
 
 ---
 

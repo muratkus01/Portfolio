@@ -1,0 +1,13 @@
+week,circuit,heat_per_flow,minutes_between_readings,implied_temperature_drop_k
+winter,process cooling,1.0727908150048469,15.0,
+winter,air conditioning and cold rooms,1.0716270532674355,15.0,
+winter,cleaning in place,0.06340062164682997,15.0,54.52514045116767
+winter,truck hall,0.06340062164904448,15.0,54.52514045307217
+winter,process hot water,0.06340062164705881,15.0,54.525140451364486
+winter,surplus,0.06340062164795458,15.0,54.525140452134856
+summer,process cooling,1.0726791278733139,1.0,
+summer,air conditioning and cold rooms,1.0715572683411383,1.0,
+summer,cleaning in place,0.06340062164705881,1.0,54.525140451364486
+summer,truck hall,0.06340062164948454,1.0,54.52514045345063
+summer,process hot water,0.06340062165644172,1.0,54.52514045943388
+summer,surplus,0.02898676185501066,1.0,24.92889218300009

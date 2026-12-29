@@ -1,0 +1,5 @@
+week,circuit,missing,frozen,out of range,negative flow,wrong direction,balance,any,minutes
+winter,process cooling,0,0,0,0,71,0,71,5760
+winter,air conditioning and cold rooms,0,112,0,0,0,0,112,5760
+summer,process cooling,0,0,0,0,9,0,9,5760
+summer,air conditioning and cold rooms,0,0,1,0,0,0,1,5760

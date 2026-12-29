@@ -1,0 +1,50 @@
+controller,low,high,cost_eur,starts,hours,floor,chosen
+fixed setpoint,0.2,0.5,38482.09730979956,,,,False
+fixed setpoint,0.2,0.7,38365.99005252145,,,,False
+fixed setpoint,0.2,0.9,38559.756671184456,,,,False
+fixed setpoint,0.35,0.5,38359.87158724337,,,,False
+fixed setpoint,0.35,0.7,38036.56584342556,,,,True
+fixed setpoint,0.35,0.9,38233.04813467224,,,,False
+fixed setpoint,0.5,0.7,38169.35273011218,,,,False
+fixed setpoint,0.5,0.9,38077.43817576364,,,,False
+fixed setpoint,0.7,0.9,38172.4015618283,,,,False
+fixed time window,,,39584.519193977,"(1, 12)",4.0,0.1,False
+fixed time window,,,38816.16926801268,"(1, 12)",4.0,0.2,False
+fixed time window,,,37887.93846647851,"(1, 12)",4.0,0.3,False
+fixed time window,,,38010.39811991364,"(1, 12)",4.0,0.4,False
+fixed time window,,,37757.86472772108,"(1, 12)",4.0,0.5,False
+fixed time window,,,39352.50894579118,"(0, 11)",6.0,0.1,False
+fixed time window,,,38520.16897128693,"(0, 11)",6.0,0.2,False
+fixed time window,,,37705.17572180119,"(0, 11)",6.0,0.3,False
+fixed time window,,,37793.73953691325,"(0, 11)",6.0,0.4,False
+fixed time window,,,37771.435217745166,"(0, 11)",6.0,0.5,False
+fixed time window,,,39026.09286500743,"(23, 10)",8.0,0.1,False
+fixed time window,,,38371.14634503655,"(23, 10)",8.0,0.2,False
+fixed time window,,,37616.00351227283,"(23, 10)",8.0,0.3,True
+fixed time window,,,37788.164457004765,"(23, 10)",8.0,0.4,False
+fixed time window,,,37788.77498810223,"(23, 10)",8.0,0.5,False
+fixed time window,,,38893.31942965897,"(21, 8)",10.0,0.1,False
+fixed time window,,,38138.24714059739,"(21, 8)",10.0,0.2,False
+fixed time window,,,37734.39369395957,"(21, 8)",10.0,0.3,False
+fixed time window,,,37734.49850821255,"(21, 8)",10.0,0.4,False
+fixed time window,,,37785.16735190645,"(21, 8)",10.0,0.5,False
+cheapest hours of the day,,,39107.995253679306,,6.0,0.1,False
+cheapest hours of the day,,,38304.97204556671,,6.0,0.2,False
+cheapest hours of the day,,,37716.87360958842,,6.0,0.3,False
+cheapest hours of the day,,,37764.89069802496,,6.0,0.4,False
+cheapest hours of the day,,,37732.131963556094,,6.0,0.5,False
+cheapest hours of the day,,,38871.25487403742,,8.0,0.1,False
+cheapest hours of the day,,,38114.00924837908,,8.0,0.2,False
+cheapest hours of the day,,,37643.89947687343,,8.0,0.3,True
+cheapest hours of the day,,,37719.94846991458,,8.0,0.4,False
+cheapest hours of the day,,,37734.484681469155,,8.0,0.5,False
+cheapest hours of the day,,,38793.66687525589,,10.0,0.1,False
+cheapest hours of the day,,,38076.681183558496,,10.0,0.2,False
+cheapest hours of the day,,,37694.150681269486,,10.0,0.3,False
+cheapest hours of the day,,,37672.89312714504,,10.0,0.4,False
+cheapest hours of the day,,,37694.90317480616,,10.0,0.5,False
+cheapest hours of the day,,,38295.36595164302,,14.0,0.1,False
+cheapest hours of the day,,,37904.13875068865,,14.0,0.2,False
+cheapest hours of the day,,,37717.293367340506,,14.0,0.3,False
+cheapest hours of the day,,,37692.2370118761,,14.0,0.4,False
+cheapest hours of the day,,,37773.03406376291,,14.0,0.5,False
